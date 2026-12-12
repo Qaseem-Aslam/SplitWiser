@@ -19,6 +19,7 @@ import {
   ChevronUp,
   Clock,
   Eye,
+  GitMerge,
   HelpCircle,
   Landmark,
   Mail,
@@ -410,9 +411,9 @@ export function GroupWorkspace({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="flex flex-col sm:items-end gap-2 shrink-0">
             {!group.isArchived && (
-              <>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => onOpenSettleUp()}
@@ -429,8 +430,51 @@ export function GroupWorkspace({
                   <Plus className="w-4 h-4" />
                   <span>Add Expense</span>
                 </button>
-              </>
+              </div>
             )}
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={group.simplifyDebts}
+              disabled={group.isArchived || togglingSimplify}
+              onClick={() => void handleToggleSimplifyDebts()}
+              title={
+                group.isArchived
+                  ? 'Unarchive group to change debt simplification'
+                  : group.simplifyDebts
+                    ? 'Minimizing transfers per currency — click to switch to pairwise balances'
+                    : 'Showing direct pairwise balances — click to enable simplified debts'
+              }
+              className={`inline-flex items-center justify-between sm:justify-start gap-2.5 px-3 py-1.5 min-h-[44px] sm:min-h-[32px] w-full sm:w-auto rounded-[6px] border text-[12px] font-medium transition-colors ${
+                group.simplifyDebts
+                  ? 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8] hover:bg-[#DBEAFE]'
+                  : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9]'
+              } ${group.isArchived ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer'} disabled:opacity-60`}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <GitMerge className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {togglingSimplify
+                    ? 'Updating simplified debts…'
+                    : group.simplifyDebts
+                      ? 'Simplified debts enabled'
+                      : 'Simplified debts off'}
+                </span>
+              </span>
+              <span
+                aria-hidden="true"
+                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                  group.simplifyDebts ? 'bg-[#2563EB]' : 'bg-[#94A3B8]'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 rounded-full bg-white transition-transform ${
+                    group.simplifyDebts ? 'translate-x-3.5' : 'translate-x-0.5'
+                  }`}
+                />
+              </span>
+            </button>
           </div>
         </div>
 
