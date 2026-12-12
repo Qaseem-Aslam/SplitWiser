@@ -1,0 +1,35 @@
+import crypto from 'node:crypto';
+
+export const SESSION_COOKIE_NAME = 'sw_session';
+
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+export const LOGIN_MAGIC_LINK_TTL_MS = 15 * 60 * 1000; // 15 minutes
+export const INVITE_MAGIC_LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+export const MAGIC_LINK_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+export const MAGIC_LINK_MAX_PER_WINDOW = 5;
+
+export function getWebOrigin(): string {
+  return (process.env.WEB_ORIGIN ?? 'http://localhost:5173').replace(/\/+$/, '');
+}
+
+/**
+ * Generates a cryptographically secure 256-bit (32-byte) URL-safe random token.
+ */
+export function generateSecureToken(): string {
+  return crypto.randomBytes(32).toString('base64url');
+}
+
+/**
+ * Hashes a raw token using SHA-256 hex digest for safe persistence at rest.
+ */
+export function hashToken(rawToken: string): string {
+  return crypto.createHash('sha256').update(rawToken, 'utf8').digest('hex');
+}
+
+/**
+ * Generates a prefixed cryptographically random ID (e.g. `exp_...`).
+ */
+export function generateEntityId(prefix: string): string {
+  return `${prefix}_${crypto.randomBytes(12).toString('hex')}`;
+}

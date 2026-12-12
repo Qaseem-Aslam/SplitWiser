@@ -1,0 +1,563 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import {
+  formatMinorUnits,
+  isSupportedCurrency,
+  type Settlement,
+  type SettlementPaymentMethod,
+  type User,
+} from '@splitwiser/shared';
+import { AuthService } from '../auth/auth.service.js';
+import { getWebOrigin } from '../common/constants.js';
+import { AppHttpException } from '../common/exceptions.js';
+import { DATABASE_PROVIDER, type IDatabaseProvider } from '../database/index.js';
+import { EMAIL_PROVIDER, type IEmailProvider } from '../email/email.interface.js';
+import { GroupsService } from '../groups/groups.service.js';
+
+const VALID_PAYMENT_METHODS = new Set<SettlementPaymentMethod>(['CASH', 'BANK_TRANSFER']);
+
+export interface CreateSettlementPayload {
+  fromUserId?: unknown;
+  toUserId?: unknown;
+  amount?: unknown;
+  currencyCode?: unknown;
+  paymentMethod?: unknown;
+  payoutMethodLabel?: unknown;
+  note?: unknown;
+  idempotencyKey?: unknown;
+}
+
+export interface CreateSettlementResponse {
+  settlement: Settlement;
+  duplicatePendingWarning: boolean;
+  idempotentReplay: boolean;
+}
+
+function formatMethodLabel(method: SettlementPaymentMethod): string {
+  return method === 'BANK_TRANSFER' ? 'Bank Transfer' : 'Cash';
+}
+
+@Injectable()
+export class SettlementsService {
+  constructor(
+    @Inject(DATABASE_PROVIDER)
+    private readonly db: IDatabaseProvider,
+    @Inject(EMAIL_PROVIDER)
+    private readonly emailProvider: IEmailProvider,
+    @Inject(GroupsService)
+    private readonly groupsService: GroupsService,
+    @Inject(AuthService)
+    private readonly authService: AuthService,
+  ) {}
+
+  async createSettlement(
+    actor: User,
+    groupId: string,
+    payload: CreateSettlementPayload,
+  ): Promise<CreateSettlementResponse> {
+    const group = await this.groupsService.requireActiveGroupMember(groupId, actor.id);
+    this.groupsService.requireWritableGroup(group);
+
+    if (typeof payload.fromUserId !== 'string' || typeof payload.toUserId !== 'string') {
+      throw new AppHttpException(
+        HttpStatus.BAD_REQUEST,
+        'VALIDATION_ERROR',
+        'fromUserId and toUserId are required.',
+      );
+    }
+
+    const fromUserId = payload.fromUserId.trim();
+    const toUserId = payload.toUserId.trim();
+    if (!fromUserId || !toUserId || fromUserId === toUserId) {
+      throw new AppHttpException(
+        HttpStatus.BAD_REQUEST,
+        'VALIDATION_ERROR',
+        'fromUserId and toUserId must be two distinct users.',
+      );
+    }
+
+    if (actor.id !== fromUserId && actor.id !== toUserId) {
+      throw new AppHttpException(
+        HttpStatus.FORBIDDEN,
+        'FORBIDDEN',
+        'You must be either the payer or the payee to record a settlement.',
+      );
+    }
+
+    if (
+      typeof payload.amount !== 'number' ||
+      !Number.isSafeInteger(payload.amount) ||
+      payload.amount <= 0
+    ) {
+      throw new AppHttpException(
+        HttpStatus.BAD_REQUEST,
+        'VALIDATION_ERROR',
+        'Settlement amount must be a positive integer in minor units.',
+      );
+    }
+
+    if (
+      typeof payload.currencyCode !== 'string' ||
+      !isSupportedCurrency(payload.currencyCode)
+    ) {
+      throw new AppHttpException(
+        HttpStatus.BAD_REQUEST,
+        'UNSUPPORTED_CURRENCY',
+        `Unsupported currency: "${String(payload.currencyCode ?? '')}".`,
+      );
+    }
+    const currencyCode = payload.currencyCode.toUpperCase();
+
+    if (
+      typeof payload.paymentMethod !== 'string' ||
+      !VALID_PAYMENT_METHODS.has(payload.paymentMethod as SettlementPaymentMethod)
+    ) {
+      throw new AppHttpException(
+        HttpStatus.BAD_REQUEST,
+        'VALIDATION_ERROR',
+        'paymentMethod must be CASH or BANK_TRANSFER.',
+      );
+    }
+    const paymentMethod = payload.paymentMethod as SettlementPaymentMethod;
+
+    let payoutMethodLabel: string | null = null;
+    if (payload.payoutMethodLabel !== undefined && payload.payoutMethodLabel !== null) {
+      if (typeof payload.payoutMethodLabel !== 'string') {
+        throw new AppHttpException(
+          HttpStatus.BAD_REQUEST,
+          'VALIDATION_ERROR',
+          'payoutMethodLabel must be a string.',
+        );
+      }
+      const trimmed = payload.payoutMethodLabel.trim();
+      if (trimmed.length > 100) {
+        throw new AppHttpException(
+          HttpStatus.BAD_REQUEST,
+          'VALIDATION_ERROR',
+          'payoutMethodLabel must be at most 100 characters.',
+        );
+      }
+      payoutMethodLabel = trimmed.length > 0 ? trimmed : null;
+    }
+
+    let note = '';
+    if (payload.note !== undefined && payload.note !== null) {
+      if (typeof payload.note !== 'string') {
+        throw new AppHttpException(
+          HttpStatus.BAD_REQUEST,
+          'VALIDATION_ERROR',
+          'note must be a string.',
+        );
+      }
+      note = payload.note.trim();
+      if (note.length > 300) {
+        throw new AppHttpException(
+          HttpStatus.BAD_REQUEST,
+          'VALIDATION_ERROR',
+          'note must be at most 300 characters.',
+        );
+      }
+    }
+
+    let idempotencyKey: string | null = null;
+    if (payload.idempotencyKey !== undefined && payload.idempotencyKey !== null) {
+      if (typeof payload.idempotencyKey !== 'string') {
+        throw new AppHttpException(
+          HttpStatus.BAD_REQUEST,
+          'VALIDATION_ERROR',
+          'idempotencyKey must be a string.',
+        );
+      }
+      const trimmed = payload.idempotencyKey.trim();
+      if (trimmed.length > 120) {
+        throw new AppHttpException(
+          HttpStatus.BAD_REQUEST,
+          'VALIDATION_ERROR',
+          'idempotencyKey must be at most 120 characters.',
+        );
+      }
+      idempotencyKey = trimmed.length > 0 ? trimmed : null;
+    }
+
+    // Check idempotency replay before creating
+    if (idempotencyKey) {
+      const existing = await this.db.repos.settlements.findByIdempotencyKey(
+        groupId,
+        idempotencyKey,
+      );
+      if (existing) {
+        return {
+          settlement: existing,
+          duplicatePendingWarning: false,
+          idempotentReplay: true,
+        };
+      }
+    }
+
+    const [fromMember, toMember] = await Promise.all([
+      this.db.repos.groups.getActiveMembership(groupId, fromUserId),
+      this.db.repos.groups.getActiveMembership(groupId, toUserId),
+    ]);
+
+    if (!fromMember || !toMember) {
+      throw new AppHttpException(
+        HttpStatus.BAD_REQUEST,
+        'INVALID_MEMBER',
+        'Both payer and payee must be active members of this group.',
+      );
+    }
+
+    const existingPending = await this.db.repos.settlements.listPendingForPair(
+      groupId,
+      fromUserId,
+      toUserId,
+      currencyCode,
+    );
+    const duplicatePendingWarning = existingPending.length > 0;
+
+    const counterparty = actor.id === fromUserId ? toMember : fromMember;
+    const formattedAmount = formatMinorUnits(payload.amount, currencyCode);
+    const methodLabel = formatMethodLabel(paymentMethod);
+
+    let inviteActionUrl: string | undefined;
+    let inviteRawToken: string | undefined;
+
+    const settlement = await this.db.transaction(async (repos) => {
+      const created = await repos.settlements.create({
+        groupId,
+        fromUserId,
+        toUserId,
+        initiatedBy: actor.id,
+        amount: payload.amount as number,
+        currencyCode,
+        paymentMethod,
+        payoutMethodLabel,
+        note,
+        idempotencyKey,
+      });
+
+      await repos.activities.append({
+        groupId,
+        eventType: 'SETTLEMENT_REQUESTED',
+        actorUserId: actor.id,
+        subjectSettlementId: created.id,
+        summary: `${fromMember.displayName} recorded ${formattedAmount} (${methodLabel}) to ${toMember.displayName} — awaiting confirmation`,
+        metadata: {
+          amount: created.amount,
+          currencyCode: created.currencyCode,
+          paymentMethod: created.paymentMethod,
+          fromUserId,
+          toUserId,
+        },
+      });
+
+      // FR-SET-05: Settling with an INVITED user issues a Magic Link so they can sign in & confirm
+      if (counterparty.status === 'INVITED') {
+        const invite = await this.authService.issueInviteMagicLink(
+          repos,
+          counterparty.email,
+          groupId,
+        );
+        inviteActionUrl = invite.actionUrl;
+        inviteRawToken = invite.rawToken;
+      }
+
+      return created;
+    });
+
+    // FR-SET-04 & FR-SET-05: Email counterparty
+    if (counterparty.status === 'INVITED' && inviteActionUrl && inviteRawToken) {
+      await this.emailProvider.sendEmail({
+        to: counterparty.email,
+        subject: `${actor.displayName} recorded a ${formattedAmount} settlement with you in "${group.name}"`,
+        body: `${actor.displayName} recorded a ${formattedAmount} ${methodLabel} settlement with you in "${group.name}".\n\nSign in via the Magic Link below to confirm or reject this settlement. Balances update only after your confirmation.\n\n${inviteActionUrl}`,
+        actionUrl: inviteActionUrl,
+        token: inviteRawToken,
+      });
+    } else {
+      const groupUrl = `${getWebOrigin()}/groups/${group.id}`;
+      await this.emailProvider.sendEmail({
+        to: counterparty.email,
+        subject: `Confirm ${formattedAmount} settlement in "${group.name}"`,
+        body: `${actor.displayName} recorded a ${formattedAmount} ${methodLabel} settlement (${fromMember.displayName} → ${toMember.displayName}) in "${group.name}".\n\nOpen the group to confirm or reject it:\n${groupUrl}`,
+        actionUrl: groupUrl,
+      });
+    }
+
+    return {
+      settlement,
+      duplicatePendingWarning,
+      idempotentReplay: false,
+    };
+  }
+
+  async confirmSettlement(
+    actor: User,
+    groupId: string,
+    settlementId: string,
+  ): Promise<{ settlement: Settlement }> {
+    const group = await this.groupsService.requireActiveGroupMember(groupId, actor.id);
+    this.groupsService.requireWritableGroup(group);
+
+    const existing = await this.db.repos.settlements.findById(settlementId);
+    if (!existing || existing.groupId !== groupId) {
+      throw new AppHttpException(
+        HttpStatus.NOT_FOUND,
+        'SETTLEMENT_NOT_FOUND',
+        'Settlement not found.',
+      );
+    }
+
+    if (actor.id !== existing.fromUserId && actor.id !== existing.toUserId) {
+      throw new AppHttpException(
+        HttpStatus.FORBIDDEN,
+        'FORBIDDEN',
+        'Only participants of this settlement can confirm it.',
+      );
+    }
+
+    // CRITICAL FR-SET-02: Initiator CANNOT self-confirm
+    if (existing.initiatedBy === actor.id) {
+      throw new AppHttpException(
+        HttpStatus.FORBIDDEN,
+        'CANNOT_SELF_CONFIRM',
+        'You cannot confirm a settlement you initiated. The counterparty must confirm it.',
+      );
+    }
+
+    if (existing.status !== 'PENDING_CONFIRMATION') {
+      throw new AppHttpException(
+        HttpStatus.CONFLICT,
+        'SETTLEMENT_ALREADY_RESOLVED',
+        `Settlement is already ${existing.status}.`,
+      );
+    }
+
+    const formattedAmount = formatMinorUnits(existing.amount, existing.currencyCode);
+    const methodLabel = formatMethodLabel(existing.paymentMethod);
+
+    const confirmed = await this.db.transaction(async (repos) => {
+      const res = await repos.settlements.transitionStatus({
+        id: settlementId,
+        nextStatus: 'CONFIRMED',
+        resolvedBy: actor.id,
+      });
+
+      if (!res.transitioned) {
+        throw new AppHttpException(
+          HttpStatus.CONFLICT,
+          'SETTLEMENT_ALREADY_RESOLVED',
+          'Settlement was already resolved.',
+        );
+      }
+
+      await repos.activities.append({
+        groupId,
+        eventType: 'SETTLEMENT_CONFIRMED',
+        actorUserId: actor.id,
+        subjectSettlementId: res.settlement.id,
+        summary: `${actor.displayName} confirmed ${formattedAmount} (${methodLabel}) settlement`,
+        metadata: {
+          amount: res.settlement.amount,
+          currencyCode: res.settlement.currencyCode,
+        },
+      });
+
+      return res.settlement;
+    });
+
+    const initiator = await this.db.repos.users.findById(existing.initiatedBy);
+    if (initiator) {
+      const groupUrl = `${getWebOrigin()}/groups/${group.id}`;
+      await this.emailProvider.sendEmail({
+        to: initiator.email,
+        subject: `${actor.displayName} confirmed your ${formattedAmount} settlement in "${group.name}"`,
+        body: `${actor.displayName} confirmed your ${formattedAmount} ${methodLabel} settlement in "${group.name}". Your balances have been updated.\n\n${groupUrl}`,
+        actionUrl: groupUrl,
+      });
+    }
+
+    return { settlement: confirmed };
+  }
+
+  async rejectSettlement(
+    actor: User,
+    groupId: string,
+    settlementId: string,
+    rawRejectionNote?: unknown,
+  ): Promise<{ settlement: Settlement }> {
+    const group = await this.groupsService.requireActiveGroupMember(groupId, actor.id);
+    this.groupsService.requireWritableGroup(group);
+
+    let rejectionNote: string | null = null;
+    if (rawRejectionNote !== undefined && rawRejectionNote !== null) {
+      if (typeof rawRejectionNote !== 'string') {
+        throw new AppHttpException(
+          HttpStatus.BAD_REQUEST,
+          'VALIDATION_ERROR',
+          'rejectionNote must be a string.',
+        );
+      }
+      const trimmed = rawRejectionNote.trim();
+      if (trimmed.length > 300) {
+        throw new AppHttpException(
+          HttpStatus.BAD_REQUEST,
+          'VALIDATION_ERROR',
+          'rejectionNote must be at most 300 characters.',
+        );
+      }
+      rejectionNote = trimmed.length > 0 ? trimmed : null;
+    }
+
+    const existing = await this.db.repos.settlements.findById(settlementId);
+    if (!existing || existing.groupId !== groupId) {
+      throw new AppHttpException(
+        HttpStatus.NOT_FOUND,
+        'SETTLEMENT_NOT_FOUND',
+        'Settlement not found.',
+      );
+    }
+
+    if (actor.id !== existing.fromUserId && actor.id !== existing.toUserId) {
+      throw new AppHttpException(
+        HttpStatus.FORBIDDEN,
+        'FORBIDDEN',
+        'Only participants of this settlement can reject it.',
+      );
+    }
+
+    if (existing.initiatedBy === actor.id) {
+      throw new AppHttpException(
+        HttpStatus.FORBIDDEN,
+        'CANNOT_SELF_REJECT',
+        'You initiated this settlement — use cancel instead of reject.',
+      );
+    }
+
+    if (existing.status !== 'PENDING_CONFIRMATION') {
+      throw new AppHttpException(
+        HttpStatus.CONFLICT,
+        'SETTLEMENT_ALREADY_RESOLVED',
+        `Settlement is already ${existing.status}.`,
+      );
+    }
+
+    const formattedAmount = formatMinorUnits(existing.amount, existing.currencyCode);
+    const methodLabel = formatMethodLabel(existing.paymentMethod);
+
+    const rejected = await this.db.transaction(async (repos) => {
+      const res = await repos.settlements.transitionStatus({
+        id: settlementId,
+        nextStatus: 'REJECTED',
+        resolvedBy: actor.id,
+        rejectionNote,
+      });
+
+      if (!res.transitioned) {
+        throw new AppHttpException(
+          HttpStatus.CONFLICT,
+          'SETTLEMENT_ALREADY_RESOLVED',
+          'Settlement was already resolved.',
+        );
+      }
+
+      await repos.activities.append({
+        groupId,
+        eventType: 'SETTLEMENT_REJECTED',
+        actorUserId: actor.id,
+        subjectSettlementId: res.settlement.id,
+        summary: rejectionNote
+          ? `${actor.displayName} rejected ${formattedAmount} (${methodLabel}) settlement: "${rejectionNote}"`
+          : `${actor.displayName} rejected ${formattedAmount} (${methodLabel}) settlement`,
+        metadata: {
+          amount: res.settlement.amount,
+          currencyCode: res.settlement.currencyCode,
+          rejectionNote,
+        },
+      });
+
+      return res.settlement;
+    });
+
+    const initiator = await this.db.repos.users.findById(existing.initiatedBy);
+    if (initiator) {
+      const groupUrl = `${getWebOrigin()}/groups/${group.id}`;
+      const noteLine = rejectionNote ? `\nReason: "${rejectionNote}"` : '';
+      await this.emailProvider.sendEmail({
+        to: initiator.email,
+        subject: `${actor.displayName} rejected your ${formattedAmount} settlement in "${group.name}"`,
+        body: `${actor.displayName} rejected your ${formattedAmount} ${methodLabel} settlement in "${group.name}".${noteLine}\n\nOpen the group to review:\n${groupUrl}`,
+        actionUrl: groupUrl,
+      });
+    }
+
+    return { settlement: rejected };
+  }
+
+  async cancelSettlement(
+    actor: User,
+    groupId: string,
+    settlementId: string,
+  ): Promise<{ settlement: Settlement }> {
+    const group = await this.groupsService.requireActiveGroupMember(groupId, actor.id);
+    this.groupsService.requireWritableGroup(group);
+
+    const existing = await this.db.repos.settlements.findById(settlementId);
+    if (!existing || existing.groupId !== groupId) {
+      throw new AppHttpException(
+        HttpStatus.NOT_FOUND,
+        'SETTLEMENT_NOT_FOUND',
+        'Settlement not found.',
+      );
+    }
+
+    if (existing.initiatedBy !== actor.id) {
+      throw new AppHttpException(
+        HttpStatus.FORBIDDEN,
+        'FORBIDDEN',
+        'Only the user who initiated a settlement can cancel it.',
+      );
+    }
+
+    if (existing.status !== 'PENDING_CONFIRMATION') {
+      throw new AppHttpException(
+        HttpStatus.CONFLICT,
+        'SETTLEMENT_ALREADY_RESOLVED',
+        `Settlement is already ${existing.status}.`,
+      );
+    }
+
+    const formattedAmount = formatMinorUnits(existing.amount, existing.currencyCode);
+
+    const cancelled = await this.db.transaction(async (repos) => {
+      const res = await repos.settlements.transitionStatus({
+        id: settlementId,
+        nextStatus: 'CANCELLED',
+        resolvedBy: actor.id,
+      });
+
+      if (!res.transitioned) {
+        throw new AppHttpException(
+          HttpStatus.CONFLICT,
+          'SETTLEMENT_ALREADY_RESOLVED',
+          'Settlement was already resolved.',
+        );
+      }
+
+      await repos.activities.append({
+        groupId,
+        eventType: 'SETTLEMENT_CANCELLED',
+        actorUserId: actor.id,
+        subjectSettlementId: res.settlement.id,
+        summary: `${actor.displayName} cancelled pending ${formattedAmount} settlement`,
+        metadata: {
+          amount: res.settlement.amount,
+          currencyCode: res.settlement.currencyCode,
+        },
+      });
+
+      return res.settlement;
+    });
+
+    return { settlement: cancelled };
+  }
+}

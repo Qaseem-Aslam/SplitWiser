@@ -1,0 +1,905 @@
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+import type { INestApplication } from '@nestjs/common';
+import type { AddressInfo } from 'node:net';
+import type {
+  ApiErrorPayload,
+  CurrencyBalanceBreakdown,
+  DevEmailMessage,
+  Expense,
+  ExpenseRevision,
+  Group,
+  GroupMember,
+  GroupSummary,
+  PayoutMethod,
+  Settlement,
+  User,
+} from '@splitwiser/shared';
+import { createApp } from '../src/app.factory.js';
+import { hashToken } from '../src/common/constants.js';
+import { DATABASE_PROVIDER, type IDatabaseProvider } from '../src/database/index.js';
+
+/**
+ * Lightweight stateful HTTP client with per-user cookie jar for real E2E tests.
+ */
+class HttpClient {
+  private readonly cookies = new Map<string, string>();
+
+  constructor(private readonly baseUrl: string) {}
+
+  async request<T = unknown>(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ status: number; data: T; headers: Headers }> {
+    const headers: Record<string, string> = {};
+    if (this.cookies.size > 0) {
+      headers.cookie = Array.from(this.cookies.entries())
+        .map(([k, v]) => `${k}=${v}`)
+        .join('; ');
+    }
+    if (body !== undefined) {
+      headers['content-type'] = 'application/json';
+    }
+
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+    const setCookies = res.headers.getSetCookie?.() ?? [];
+    for (const raw of setCookies) {
+      const firstPart = raw.split(';')[0] ?? '';
+      const eqIdx = firstPart.indexOf('=');
+      if (eqIdx > 0) {
+        const name = firstPart.slice(0, eqIdx).trim();
+        const val = firstPart.slice(eqIdx + 1).trim();
+        if (val === '' || raw.toLowerCase().includes('max-age=0')) {
+          this.cookies.delete(name);
+        } else {
+          this.cookies.set(name, val);
+        }
+      }
+    }
+
+    const text = await res.text();
+    const data = (text ? JSON.parse(text) : null) as T;
+    return { status: res.status, data, headers: res.headers };
+  }
+
+  get<T = unknown>(path: string) {
+    return this.request<T>('GET', path);
+  }
+
+  post<T = unknown>(path: string, body?: unknown) {
+    return this.request<T>('POST', path, body);
+  }
+
+  patch<T = unknown>(path: string, body?: unknown) {
+    return this.request<T>('PATCH', path, body);
+  }
+
+  delete<T = unknown>(path: string, body?: unknown) {
+    return this.request<T>('DELETE', path, body);
+  }
+}
+
+async function signInViaMagicLink(
+  client: HttpClient,
+  email: string,
+  displayName?: string,
+): Promise<{ user: User; isNewUser: boolean; groupId?: string }> {
+  const reqRes = await client.post<{ sent: true; email: string }>('/api/auth/magic-link', {
+    email,
+  });
+  assert.equal(reqRes.status, 200, `Expected 200 requesting magic link for ${email}`);
+
+  const inboxRes = await client.get<{ messages: DevEmailMessage[] }>(
+    `/api/dev/inbox?email=${encodeURIComponent(reqRes.data.email)}`,
+  );
+  assert.equal(inboxRes.status, 200);
+  const latest = inboxRes.data.messages[0];
+  assert.ok(latest?.token, 'Expected magic link token in dev inbox');
+
+  const verifyRes = await client.post<{ user: User; isNewUser: boolean; groupId?: string }>(
+    '/api/auth/verify',
+    { token: latest.token },
+  );
+  assert.equal(verifyRes.status, 200, `Expected 200 verifying magic link for ${email}`);
+
+  if (displayName) {
+    const patchRes = await client.patch<{ user: User }>('/api/auth/me', { displayName });
+    assert.equal(patchRes.status, 200);
+    return { ...verifyRes.data, user: patchRes.data.user };
+  }
+
+  return verifyRes.data;
+}
+
+describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
+  let app: INestApplication;
+  let baseUrl: string;
+  let db: IDatabaseProvider;
+
+  before(async () => {
+    process.env.NODE_ENV = 'test';
+    app = await createApp({
+      dbConfig: { driver: 'sqlite', sqlitePath: ':memory:', autoMigrate: true },
+      seedDemo: false,
+      silent: true,
+    });
+    await app.listen(0, '127.0.0.1');
+    const addr = app.getHttpServer().address() as AddressInfo;
+    baseUrl = `http://127.0.0.1:${addr.port}`;
+    db = app.get<IDatabaseProvider>(DATABASE_PROVIDER);
+  });
+
+  after(async () => {
+    await app.close();
+  });
+
+  it('exposes /api/health, /api/currencies, and guards protected routes with 401', async () => {
+    const anon = new HttpClient(baseUrl);
+
+    const health = await anon.get<{ status: string; driver: string }>('/api/health');
+    assert.equal(health.status, 200);
+    assert.equal(health.data.status, 'ok');
+    assert.equal(health.data.driver, 'sqlite');
+
+    const currencies = await anon.get<{ currencies: Array<{ code: string; exponent: number }> }>(
+      '/api/currencies',
+    );
+    assert.equal(currencies.status, 200);
+    assert.ok(currencies.data.currencies.some((c) => c.code === 'USD' && c.exponent === 2));
+    assert.ok(currencies.data.currencies.some((c) => c.code === 'JPY' && c.exponent === 0));
+    assert.ok(currencies.data.currencies.some((c) => c.code === 'KWD' && c.exponent === 3));
+
+    const me = await anon.get<ApiErrorPayload>('/api/auth/me');
+    assert.equal(me.status, 401);
+    assert.equal(me.data.error.code, 'UNAUTHORIZED');
+  });
+
+  it('supports canonical Magic Link auth, single-use tokens, expired-link recovery, rate limiting, and zero-leakage INVITED -> ACTIVE inheritance across multiple groups', async () => {
+    const mayaClient = new HttpClient(baseUrl);
+    const omarClient = new HttpClient(baseUrl);
+    const samClient = new HttpClient(baseUrl);
+
+    // 1. Maya signs in with mixed case + whitespace email
+    const mayaAuth = await signInViaMagicLink(mayaClient, '  Maya.Lin@Example.COM  ', 'Maya Lin');
+    assert.equal(mayaAuth.user.email, 'maya.lin@example.com');
+    assert.equal(mayaAuth.user.status, 'ACTIVE');
+    assert.equal(mayaAuth.isNewUser, true);
+
+    // 2. Replaying Maya's used Magic Link token fails cleanly
+    const mayaInbox = await mayaClient.get<{ messages: DevEmailMessage[] }>(
+      '/api/dev/inbox?email=maya.lin@example.com',
+    );
+    const usedToken = mayaInbox.data.messages[0]!.token!;
+    const replayRes = await new HttpClient(baseUrl).post<ApiErrorPayload>('/api/auth/verify', {
+      token: usedToken,
+    });
+    assert.equal(replayRes.status, 400);
+    assert.equal(replayRes.data.error.code, 'MAGIC_LINK_USED');
+
+    // 3. Expired Magic Link returns MAGIC_LINK_EXPIRED with email for 1-tap recovery (FR-AUTH-06)
+    const expiredRawToken = 'expired_test_token_1234567890abcdef';
+    await db.repos.magicLinks.create({
+      tokenHash: hashToken(expiredRawToken),
+      email: 'expired.user@example.com',
+      purpose: 'INVITE',
+      expiresAt: '2020-01-01T00:00:00.000Z',
+    });
+    const expiredRes = await new HttpClient(baseUrl).post<ApiErrorPayload>('/api/auth/verify', {
+      token: expiredRawToken,
+    });
+    assert.equal(expiredRes.status, 400);
+    assert.equal(expiredRes.data.error.code, 'MAGIC_LINK_EXPIRED');
+    assert.deepEqual(expiredRes.data.error.details, { email: 'expired.user@example.com' });
+
+    // 4. Rate limiting on magic-link requests (max 5 per 15 min)
+    const rateClient = new HttpClient(baseUrl);
+    for (let i = 0; i < 5; i++) {
+      const r = await rateClient.post('/api/auth/magic-link', {
+        email: 'ratelimit@example.com',
+      });
+      assert.equal(r.status, 200);
+    }
+    const blockedRate = await rateClient.post<ApiErrorPayload>('/api/auth/magic-link', {
+      email: 'ratelimit@example.com',
+    });
+    assert.equal(blockedRate.status, 429);
+    assert.equal(blockedRate.data.error.code, 'RATE_LIMITED');
+
+    // 5. Maya creates Group A inviting Sam (unregistered INVITED) with mixed case
+    const groupARes = await mayaClient.post<{ group: Group; members: GroupMember[] }>(
+      '/api/groups',
+      {
+        name: 'Lisbon Trip',
+        defaultCurrency: 'EUR',
+        initialMembers: [{ email: '  Sam.K@Example.COM ', displayName: 'Sam' }],
+      },
+    );
+    assert.equal(groupARes.status, 201);
+    const groupA = groupARes.data.group;
+    const samInA = groupARes.data.members.find((m) => m.email === 'sam.k@example.com')!;
+    assert.equal(samInA.status, 'INVITED');
+
+    // Maya logs €30.00 expense split equally with INVITED Sam
+    const expARes = await mayaClient.post<{ expense: Expense }>(
+      `/api/groups/${groupA.id}/expenses`,
+      {
+        title: 'Airport Shuttle',
+        totalAmount: 3000,
+        currencyCode: 'EUR',
+        expenseDate: '2026-04-01',
+        splitMode: 'EQUAL',
+        payers: [{ userId: mayaAuth.user.id, amountPaid: 3000 }],
+        participants: [{ userId: mayaAuth.user.id }, { userId: samInA.userId }],
+      },
+    );
+    assert.equal(expARes.status, 201);
+
+    // 6. Omar creates Group B and invites the SAME sam.k@example.com — zero cross-group leakage
+    const omarAuth = await signInViaMagicLink(omarClient, 'omar@example.com', 'Omar');
+    const groupBRes = await omarClient.post<{ group: Group; members: GroupMember[] }>(
+      '/api/groups',
+      {
+        name: 'Weekend Cabin',
+        defaultCurrency: 'USD',
+        initialMembers: [{ email: 'sam.k@example.com' }],
+      },
+    );
+    assert.equal(groupBRes.status, 201);
+    const groupB = groupBRes.data.group;
+    const samInB = groupBRes.data.members.find((m) => m.email === 'sam.k@example.com')!;
+    assert.equal(samInB.userId, samInA.userId, 'Must link the exact same canonical INVITED user');
+
+    // Omar cannot access Group A; Maya cannot access Group B
+    assert.equal((await omarClient.get(`/api/groups/${groupA.id}`)).status, 403);
+    assert.equal((await mayaClient.get(`/api/groups/${groupB.id}`)).status, 403);
+
+    // Omar logs $40.00 USD expense with INVITED Sam
+    const expBRes = await omarClient.post<{ expense: Expense }>(
+      `/api/groups/${groupB.id}/expenses`,
+      {
+        title: 'Cabin Groceries',
+        totalAmount: 4000,
+        currencyCode: 'USD',
+        expenseDate: '2026-04-02',
+        splitMode: 'EQUAL',
+        payers: [{ userId: omarAuth.user.id, amountPaid: 4000 }],
+        participants: [{ userId: omarAuth.user.id }, { userId: samInB.userId }],
+      },
+    );
+    assert.equal(expBRes.status, 201);
+
+    // 7. Sam signs in via Magic Link -> automatically transitions INVITED -> ACTIVE & inherits BOTH groups!
+    const samAuth = await signInViaMagicLink(samClient, 'SAM.K@EXAMPLE.COM', 'Sam Khan');
+    assert.equal(samAuth.user.id, samInA.userId);
+    assert.equal(samAuth.user.status, 'ACTIVE');
+    assert.equal(samAuth.isNewUser, true);
+
+    const samGroups = await samClient.get<{ groups: GroupSummary[] }>('/api/groups');
+    assert.equal(samGroups.status, 200);
+    assert.equal(samGroups.data.groups.length, 2);
+
+    const summaryA = samGroups.data.groups.find((g) => g.id === groupA.id)!;
+    const summaryB = samGroups.data.groups.find((g) => g.id === groupB.id)!;
+    assert.deepEqual(summaryA.myBalances, [{ currencyCode: 'EUR', netMinor: -1500 }]);
+    assert.deepEqual(summaryB.myBalances, [{ currencyCode: 'USD', netMinor: -2000 }]);
+
+    // Logout destroys session cleanly
+    const logoutRes = await omarClient.post('/api/auth/logout');
+    assert.equal(logoutRes.status, 200);
+    assert.equal((await omarClient.get('/api/auth/me')).status, 401);
+  });
+
+  it('supports all 4 split modes, penny rounding, multi-payer where payer owes 0, Edit History diffs, 409 optimistic lock conflict, and soft-delete + restore', async () => {
+    const saraClient = new HttpClient(baseUrl);
+    const bilalClient = new HttpClient(baseUrl);
+    const aliceClient = new HttpClient(baseUrl);
+
+    const sara = (await signInViaMagicLink(saraClient, 'sara.exp@example.com', 'Sara Costa')).user;
+    const bilal = (await signInViaMagicLink(bilalClient, 'bilal.exp@example.com', 'Bilal Ahmad')).user;
+    const alice = (await signInViaMagicLink(aliceClient, 'alice.exp@example.com', 'Alice Wu')).user;
+
+    const grpRes = await saraClient.post<{ group: Group }>('/api/groups', {
+      name: 'Euro Roadtrip',
+      defaultCurrency: 'EUR',
+      initialMembers: [{ email: bilal.email }, { email: alice.email }],
+    });
+    assert.equal(grpRes.status, 201);
+    const groupId = grpRes.data.group.id;
+
+    // 1. EQUAL split with penny rounding ($10.00 / 3 = 334 + 333 + 333)
+    const equalRes = await saraClient.post<{ expense: Expense }>(
+      `/api/groups/${groupId}/expenses`,
+      {
+        title: 'Coffee Round',
+        totalAmount: 1000,
+        currencyCode: 'USD',
+        expenseDate: '2026-04-03',
+        splitMode: 'EQUAL',
+        payers: [{ userId: sara.id, amountPaid: 1000 }],
+        participants: [{ userId: sara.id }, { userId: bilal.id }, { userId: alice.id }],
+      },
+    );
+    assert.equal(equalRes.status, 201);
+    const equalAmounts = equalRes.data.expense.splits.map((s) => s.amountOwed).sort((a, b) => a - b);
+    assert.deepEqual(equalAmounts, [333, 333, 334]);
+
+    // 2. Multi-payer + EXACT split, then Edit -> Revision #2 diffs -> 409 Conflict on stale expectedVersion
+    const dinnerRes = await saraClient.post<{ expense: Expense }>(
+      `/api/groups/${groupId}/expenses`,
+      {
+        title: 'Dinner at Time Out',
+        totalAmount: 10000,
+        currencyCode: 'EUR',
+        expenseDate: '2026-04-03',
+        notes: 'Food hall',
+        splitMode: 'EXACT',
+        payers: [
+          { userId: sara.id, amountPaid: 6000 },
+          { userId: bilal.id, amountPaid: 4000 },
+        ],
+        participants: [
+          { userId: alice.id, inputValue: 2000 },
+          { userId: bilal.id, inputValue: 4500 },
+          { userId: sara.id, inputValue: 3500 },
+        ],
+      },
+    );
+    assert.equal(dinnerRes.status, 201);
+    const dinnerId = dinnerRes.data.expense.id;
+    assert.equal(dinnerRes.data.expense.version, 1);
+
+    // Bilal edits v1 -> v2
+    const editRes = await bilalClient.patch<{ expense: Expense; revision: ExpenseRevision }>(
+      `/api/groups/${groupId}/expenses/${dinnerId}`,
+      {
+        expectedVersion: 1,
+        title: 'Dinner at Time Out',
+        totalAmount: 10500,
+        currencyCode: 'EUR',
+        expenseDate: '2026-04-03',
+        notes: 'Food hall + dessert',
+        splitMode: 'EXACT',
+        payers: [
+          { userId: sara.id, amountPaid: 6000 },
+          { userId: bilal.id, amountPaid: 4500 },
+        ],
+        participants: [
+          { userId: alice.id, inputValue: 2000 },
+          { userId: bilal.id, inputValue: 5000 },
+          { userId: sara.id, inputValue: 3500 },
+        ],
+      },
+    );
+    assert.equal(editRes.status, 200);
+    assert.equal(editRes.data.expense.version, 2);
+
+    // Verify full Edit History on Transaction Details endpoint
+    const detailRes = await aliceClient.get<{ expense: Expense; revisions: ExpenseRevision[] }>(
+      `/api/groups/${groupId}/expenses/${dinnerId}`,
+    );
+    assert.equal(detailRes.status, 200);
+    assert.equal(detailRes.data.revisions.length, 2);
+    assert.equal(detailRes.data.revisions[0]!.eventType, 'CREATED');
+    assert.equal(detailRes.data.revisions[0]!.actorName, 'Sara Costa');
+    assert.equal(detailRes.data.revisions[1]!.eventType, 'UPDATED');
+    assert.equal(detailRes.data.revisions[1]!.actorName, 'Bilal Ahmad');
+
+    const diffFields = detailRes.data.revisions[1]!.diffs.map((d) => d.field);
+    assert.ok(diffFields.includes('totalAmount'));
+    assert.ok(diffFields.includes('payers'));
+    assert.ok(diffFields.includes('splits'));
+    assert.ok(diffFields.includes('notes'));
+
+    const totalDiff = detailRes.data.revisions[1]!.diffs.find((d) => d.field === 'totalAmount')!;
+    assert.equal(totalDiff.before, '€100.00');
+    assert.equal(totalDiff.after, '€105.00');
+
+    // Alice tries stale edit with expectedVersion = 1 -> 409 CONFLICT_VERSION with latest expense & lastEditorName!
+    const staleRes = await aliceClient.patch<ApiErrorPayload>(
+      `/api/groups/${groupId}/expenses/${dinnerId}`,
+      {
+        expectedVersion: 1,
+        title: 'Stale overwrite attempt',
+        totalAmount: 10000,
+        currencyCode: 'EUR',
+        expenseDate: '2026-04-03',
+        splitMode: 'EQUAL',
+        payers: [{ userId: sara.id, amountPaid: 10000 }],
+        participants: [{ userId: sara.id }, { userId: bilal.id }],
+      },
+    );
+    assert.equal(staleRes.status, 409);
+    assert.equal(staleRes.data.error.code, 'CONFLICT_VERSION');
+    const conflictDetails = staleRes.data.error.details as {
+      currentExpense: Expense;
+      lastEditorName: string;
+    };
+    assert.equal(conflictDetails.currentExpense.version, 2);
+    assert.equal(conflictDetails.currentExpense.totalAmount, 10500);
+    assert.equal(conflictDetails.lastEditorName, 'Bilal Ahmad');
+
+    // 3. PERCENTAGE split + Multi-payer where payer owes 0
+    const pctRes = await aliceClient.post<{ expense: Expense }>(
+      `/api/groups/${groupId}/expenses`,
+      {
+        title: 'Gift Basket for Friends',
+        totalAmount: 6000,
+        currencyCode: 'GBP',
+        expenseDate: '2026-04-04',
+        splitMode: 'PERCENTAGE',
+        payers: [{ userId: alice.id, amountPaid: 6000 }], // Alice owes £0!
+        participants: [
+          { userId: bilal.id, inputValue: 5000 }, // 50%
+          { userId: sara.id, inputValue: 5000 }, // 50%
+        ],
+      },
+    );
+    assert.equal(pctRes.status, 201);
+    assert.equal(pctRes.data.expense.splits.length, 2);
+
+    // 4. SHARES split (1 share vs 2 shares = 600 vs 1200)
+    const sharesRes = await saraClient.post<{ expense: Expense }>(
+      `/api/groups/${groupId}/expenses`,
+      {
+        title: 'Tram Passes',
+        totalAmount: 1800,
+        currencyCode: 'JPY',
+        expenseDate: '2026-04-04',
+        splitMode: 'SHARES',
+        payers: [{ userId: sara.id, amountPaid: 1800 }],
+        participants: [
+          { userId: sara.id, inputValue: 100 },
+          { userId: bilal.id, inputValue: 200 },
+        ],
+      },
+    );
+    assert.equal(sharesRes.status, 201);
+    const bilalShare = sharesRes.data.expense.splits.find((s) => s.userId === bilal.id)!;
+    assert.equal(bilalShare.amountOwed, 1200);
+
+    // 5. Soft-delete GBP expense -> GBP balance disappears; Restore -> GBP balance returns!
+    const gbpId = pctRes.data.expense.id;
+    const beforeDelBal = await aliceClient.get<{ balances: CurrencyBalanceBreakdown[] }>(
+      `/api/groups/${groupId}/balances`,
+    );
+    assert.ok(beforeDelBal.data.balances.some((b) => b.currencyCode === 'GBP'));
+
+    // Stale delete fails with 409
+    const staleDel = await aliceClient.delete<ApiErrorPayload>(
+      `/api/groups/${groupId}/expenses/${gbpId}`,
+      { expectedVersion: 99 },
+    );
+    assert.equal(staleDel.status, 409);
+
+    // Valid delete excludes GBP from active balances
+    const delRes = await aliceClient.delete<{ expense: Expense }>(
+      `/api/groups/${groupId}/expenses/${gbpId}`,
+      { expectedVersion: 1 },
+    );
+    assert.equal(delRes.status, 200);
+    assert.equal(delRes.data.expense.isDeleted, true);
+    assert.equal(delRes.data.expense.version, 2);
+
+    const afterDelBal = await aliceClient.get<{ balances: CurrencyBalanceBreakdown[] }>(
+      `/api/groups/${groupId}/balances`,
+    );
+    assert.ok(!afterDelBal.data.balances.some((b) => b.currencyCode === 'GBP'));
+
+    // Restore brings GBP balance back and creates revision #3 (RESTORED)
+    const restoreRes = await bilalClient.post<{ expense: Expense }>(
+      `/api/groups/${groupId}/expenses/${gbpId}/restore`,
+      { expectedVersion: 2 },
+    );
+    assert.equal(restoreRes.status, 200);
+    assert.equal(restoreRes.data.expense.isDeleted, false);
+    assert.equal(restoreRes.data.expense.version, 3);
+
+    const afterRestoreBal = await aliceClient.get<{ balances: CurrencyBalanceBreakdown[] }>(
+      `/api/groups/${groupId}/balances`,
+    );
+    const gbpAfter = afterRestoreBal.data.balances.find((b) => b.currencyCode === 'GBP')!;
+    assert.equal(
+      gbpAfter.memberBalances.find((m) => m.userId === alice.id)!.netMinor,
+      6000,
+    );
+  });
+
+  it('enforces FR-PAY-04 strict shared-group privacy boundary on payout details, including immediate revocation after leaving', async () => {
+    const ownerClient = new HttpClient(baseUrl);
+    const peerClient = new HttpClient(baseUrl);
+    const outsiderClient = new HttpClient(baseUrl);
+
+    const owner = (await signInViaMagicLink(ownerClient, 'payout.owner@example.com', 'Owner')).user;
+    const peer = (await signInViaMagicLink(peerClient, 'payout.peer@example.com', 'Peer')).user;
+    await signInViaMagicLink(outsiderClient, 'payout.outsider@example.com', 'Outsider');
+
+    // Owner creates 2 payout methods (second set as preferred)
+    const p1 = await ownerClient.post<{ payoutMethod: PayoutMethod }>('/api/payout-methods', {
+      methodType: 'BANK_IBAN',
+      accountHolderName: 'Owner Name',
+      accountIdentifier: 'DE89 3704 0044 0532 0130 00',
+      institutionName: 'Commerzbank',
+      label: 'EUR Bank',
+    });
+    assert.equal(p1.status, 201);
+    assert.equal(p1.data.payoutMethod.isPreferred, true);
+
+    const p2 = await ownerClient.post<{ payoutMethod: PayoutMethod }>('/api/payout-methods', {
+      methodType: 'VENMO',
+      accountHolderName: 'Owner Name',
+      accountIdentifier: '@owner-handle',
+      isPreferred: true,
+    });
+    assert.equal(p2.status, 201);
+
+    // Outsider (no shared group) -> 403 FORBIDDEN_PAYOUT
+    const outsiderCheck = await outsiderClient.get<ApiErrorPayload>(
+      `/api/users/${owner.id}/payout-methods`,
+    );
+    assert.equal(outsiderCheck.status, 403);
+    assert.equal(outsiderCheck.data.error.code, 'FORBIDDEN_PAYOUT');
+
+    // Peer before sharing a group -> 403 FORBIDDEN_PAYOUT
+    assert.equal(
+      (await peerClient.get(`/api/users/${owner.id}/payout-methods`)).status,
+      403,
+    );
+
+    // Owner creates group with Peer
+    const grp = await ownerClient.post<{ group: Group }>('/api/groups', {
+      name: 'Payout Privacy Test',
+      defaultCurrency: 'USD',
+      initialMembers: [{ email: peer.email }],
+    });
+    const groupId = grp.data.group.id;
+
+    // Shared-group Peer -> 200 OK with Preferred method first!
+    const peerAllowed = await peerClient.get<{ payoutMethods: PayoutMethod[] }>(
+      `/api/users/${owner.id}/payout-methods`,
+    );
+    assert.equal(peerAllowed.status, 200);
+    assert.equal(peerAllowed.data.payoutMethods.length, 2);
+    assert.equal(peerAllowed.data.payoutMethods[0]!.methodType, 'VENMO');
+    assert.equal(peerAllowed.data.payoutMethods[0]!.isPreferred, true);
+
+    // Peer leaves the last shared group (balance is 0) -> access IMMEDIATELY revoked (403)!
+    const leaveRes = await peerClient.delete(`/api/groups/${groupId}/members/${peer.id}`);
+    assert.equal(leaveRes.status, 200);
+
+    const peerRevoked = await peerClient.get<ApiErrorPayload>(
+      `/api/users/${owner.id}/payout-methods`,
+    );
+    assert.equal(peerRevoked.status, 403);
+    assert.equal(peerRevoked.data.error.code, 'FORBIDDEN_PAYOUT');
+  });
+
+  it('enforces two-sided settlement state machine, blocks self-confirmation, handles idempotency, INVITED settlement emails, and FR-GRP-04 leave-group guardrails', async () => {
+    const mayaClient = new HttpClient(baseUrl);
+    const bilalClient = new HttpClient(baseUrl);
+
+    const maya = (await signInViaMagicLink(mayaClient, 'settle.maya@example.com', 'Maya')).user;
+    const bilal = (await signInViaMagicLink(bilalClient, 'settle.bilal@example.com', 'Bilal')).user;
+
+    const grpRes = await mayaClient.post<{ group: Group; members: GroupMember[] }>(
+      '/api/groups',
+      {
+        name: 'Settlement Lab',
+        defaultCurrency: 'EUR',
+        initialMembers: [
+          { email: bilal.email },
+          { email: 'settle.invited@example.com', displayName: 'Invited Friend' },
+        ],
+      },
+    );
+    const groupId = grpRes.data.group.id;
+    const invitedMember = grpRes.data.members.find(
+      (m) => m.email === 'settle.invited@example.com',
+    )!;
+
+    // Maya pays €60.00 split equally between Maya & Bilal -> Bilal owes €30.00
+    await mayaClient.post(`/api/groups/${groupId}/expenses`, {
+      title: 'Hotel Room',
+      totalAmount: 6000,
+      currencyCode: 'EUR',
+      expenseDate: '2026-04-05',
+      splitMode: 'EQUAL',
+      payers: [{ userId: maya.id, amountPaid: 6000 }],
+      participants: [{ userId: maya.id }, { userId: bilal.id }],
+    });
+
+    // Leave guardrail #1: Bilal cannot leave with non-zero balance (€30.00 owed)
+    const blockedLeaveBal = await bilalClient.delete<ApiErrorPayload>(
+      `/api/groups/${groupId}/members/${bilal.id}`,
+    );
+    assert.equal(blockedLeaveBal.status, 409);
+    assert.equal(blockedLeaveBal.data.error.code, 'LEAVE_BLOCKED');
+
+    // Bilal initiates €30.00 Bank Transfer settlement with idempotencyKey
+    const s1 = await bilalClient.post<{
+      settlement: Settlement;
+      duplicatePendingWarning: boolean;
+    }>(`/api/groups/${groupId}/settlements`, {
+      fromUserId: bilal.id,
+      toUserId: maya.id,
+      amount: 3000,
+      currencyCode: 'EUR',
+      paymentMethod: 'BANK_TRANSFER',
+      payoutMethodLabel: 'Wise EUR IBAN',
+      note: 'Ref #SEPA-991',
+      idempotencyKey: 'idem-bilal-001',
+    });
+    assert.equal(s1.status, 201);
+    assert.equal(s1.data.settlement.status, 'PENDING_CONFIRMATION');
+    assert.equal(s1.data.duplicatePendingWarning, false);
+
+    // Idempotent replay with same key returns 200 and same settlement ID
+    const s1Replay = await bilalClient.post<{ settlement: Settlement }>(
+      `/api/groups/${groupId}/settlements`,
+      {
+        fromUserId: bilal.id,
+        toUserId: maya.id,
+        amount: 3000,
+        currencyCode: 'EUR',
+        paymentMethod: 'BANK_TRANSFER',
+        idempotencyKey: 'idem-bilal-001',
+      },
+    );
+    assert.equal(s1Replay.status, 200);
+    assert.equal(s1Replay.data.settlement.id, s1.data.settlement.id);
+
+    // Second pending settlement for same pair/currency triggers duplicatePendingWarning = true
+    const s2 = await bilalClient.post<{
+      settlement: Settlement;
+      duplicatePendingWarning: boolean;
+    }>(`/api/groups/${groupId}/settlements`, {
+      fromUserId: bilal.id,
+      toUserId: maya.id,
+      amount: 500,
+      currencyCode: 'EUR',
+      paymentMethod: 'CASH',
+    });
+    assert.equal(s2.status, 201);
+    assert.equal(s2.data.duplicatePendingWarning, true);
+
+    // Pending settlement does NOT alter confirmed balances yet
+    const balPending = await bilalClient.get<{ balances: CurrencyBalanceBreakdown[] }>(
+      `/api/groups/${groupId}/balances`,
+    );
+    assert.equal(
+      balPending.data.balances[0]!.memberBalances.find((m) => m.userId === bilal.id)!.netMinor,
+      -3000,
+    );
+
+    // CRITICAL FR-SET-02: Initiator (Bilal) CANNOT self-confirm!
+    const selfConfirm = await bilalClient.post<ApiErrorPayload>(
+      `/api/groups/${groupId}/settlements/${s1.data.settlement.id}/confirm`,
+    );
+    assert.equal(selfConfirm.status, 403);
+    assert.equal(selfConfirm.data.error.code, 'CANNOT_SELF_CONFIRM');
+
+    // Counterparty (Maya) CANNOT cancel Bilal's settlement -> 403
+    assert.equal(
+      (
+        await mayaClient.post(
+          `/api/groups/${groupId}/settlements/${s2.data.settlement.id}/cancel`,
+        )
+      ).status,
+      403,
+    );
+
+    // Maya confirms s1 -> balances become 0, BUT s2 is still pending!
+    const confirmRes = await mayaClient.post<{ settlement: Settlement }>(
+      `/api/groups/${groupId}/settlements/${s1.data.settlement.id}/confirm`,
+    );
+    assert.equal(confirmRes.status, 200);
+    assert.equal(confirmRes.data.settlement.status, 'CONFIRMED');
+
+    // Confirmed settlement is immutable -> cannot be rejected or cancelled
+    assert.equal(
+      (
+        await mayaClient.post(
+          `/api/groups/${groupId}/settlements/${s1.data.settlement.id}/reject`,
+        )
+      ).status,
+      409,
+    );
+
+    // Leave guardrail #2: Bilal's confirmed balance is now €0.00, BUT s2 is still PENDING_CONFIRMATION -> BLOCKED (409)!
+    const blockedLeavePending = await bilalClient.delete<ApiErrorPayload>(
+      `/api/groups/${groupId}/members/${bilal.id}`,
+    );
+    assert.equal(blockedLeavePending.status, 409);
+    assert.equal(blockedLeavePending.data.error.code, 'LEAVE_BLOCKED');
+    assert.deepEqual(
+      (blockedLeavePending.data.error.details as { pendingSettlementsCount: number })
+        .pendingSettlementsCount,
+      1,
+    );
+
+    // Maya rejects s2 with a note -> initiator emailed & pending count becomes 0
+    const rejectRes = await mayaClient.post<{ settlement: Settlement }>(
+      `/api/groups/${groupId}/settlements/${s2.data.settlement.id}/reject`,
+      { rejectionNote: 'Already settled in full via Wise' },
+    );
+    assert.equal(rejectRes.status, 200);
+    assert.equal(rejectRes.data.settlement.status, 'REJECTED');
+    assert.equal(rejectRes.data.settlement.rejectionNote, 'Already settled in full via Wise');
+
+    // Now Bilal has 0 balance AND 0 pending settlements -> leaving SUCCEEDS!
+    const leaveOk = await bilalClient.delete(`/api/groups/${groupId}/members/${bilal.id}`);
+    assert.equal(leaveOk.status, 200);
+
+    // FR-SET-05: Settling with an INVITED user stays PENDING_CONFIRMATION & emails a Magic Link
+    await mayaClient.delete('/api/dev/inbox');
+    const invitedSettlement = await mayaClient.post<{ settlement: Settlement }>(
+      `/api/groups/${groupId}/settlements`,
+      {
+        fromUserId: invitedMember.userId,
+        toUserId: maya.id,
+        amount: 1200,
+        currencyCode: 'EUR',
+        paymentMethod: 'CASH',
+      },
+    );
+    assert.equal(invitedSettlement.status, 201);
+    assert.equal(invitedSettlement.data.settlement.status, 'PENDING_CONFIRMATION');
+
+    const invitedInbox = await mayaClient.get<{ messages: DevEmailMessage[] }>(
+      '/api/dev/inbox?email=settle.invited@example.com',
+    );
+    assert.equal(invitedInbox.data.messages.length, 1);
+    assert.ok(invitedInbox.data.messages[0]!.token, 'Expected Magic Link token in INVITED settlement email');
+
+    // Initiator (Maya) cancels the invited settlement
+    const cancelRes = await mayaClient.post<{ settlement: Settlement }>(
+      `/api/groups/${groupId}/settlements/${invitedSettlement.data.settlement.id}/cancel`,
+    );
+    assert.equal(cancelRes.status, 200);
+    assert.equal(cancelRes.data.settlement.status, 'CANCELLED');
+  });
+
+  it('toggles Simplify Debts ON/OFF without mutating expenses or balances, and enforces archived read-only mode', async () => {
+    const aClient = new HttpClient(baseUrl);
+    const bClient = new HttpClient(baseUrl);
+    const cClient = new HttpClient(baseUrl);
+
+    const userA = (await signInViaMagicLink(aClient, 'chain.a@example.com', 'User A')).user;
+    const userB = (await signInViaMagicLink(bClient, 'chain.b@example.com', 'User B')).user;
+    const userC = (await signInViaMagicLink(cClient, 'chain.c@example.com', 'User C')).user;
+
+    const grp = await aClient.post<{ group: Group }>('/api/groups', {
+      name: 'Debt Chain',
+      defaultCurrency: 'EUR',
+      simplifyDebts: true,
+      initialMembers: [{ email: userB.email }, { email: userC.email }],
+    });
+    const groupId = grp.data.group.id;
+
+    // B pays €20 solely for A -> A owes B €20
+    await bClient.post(`/api/groups/${groupId}/expenses`, {
+      title: 'Bus Ticket',
+      totalAmount: 2000,
+      currencyCode: 'EUR',
+      expenseDate: '2026-04-06',
+      splitMode: 'EXACT',
+      payers: [{ userId: userB.id, amountPaid: 2000 }],
+      participants: [{ userId: userA.id, inputValue: 2000 }],
+    });
+
+    // C pays €20 solely for B -> B owes C €20
+    await cClient.post(`/api/groups/${groupId}/expenses`, {
+      title: 'Museum Entry',
+      totalAmount: 2000,
+      currencyCode: 'EUR',
+      expenseDate: '2026-04-06',
+      splitMode: 'EXACT',
+      payers: [{ userId: userC.id, amountPaid: 2000 }],
+      participants: [{ userId: userB.id, inputValue: 2000 }],
+    });
+
+    // With simplifyDebts = true: only 1 active transfer (A -> C €20)
+    const simplified = await aClient.get<{
+      simplifyDebts: boolean;
+      balances: CurrencyBalanceBreakdown[];
+    }>(`/api/groups/${groupId}/balances`);
+    assert.equal(simplified.data.simplifyDebts, true);
+    assert.equal(simplified.data.balances[0]!.activeTransfers.length, 1);
+    assert.equal(simplified.data.balances[0]!.activeTransfers[0]!.fromUserId, userA.id);
+    assert.equal(simplified.data.balances[0]!.activeTransfers[0]!.toUserId, userC.id);
+    assert.equal(simplified.data.balances[0]!.activeTransfers[0]!.amount, 2000);
+
+    // Toggle simplifyDebts OFF -> 2 pairwise active transfers, exact same net balances!
+    const toggleRes = await aClient.patch<{ group: Group }>(`/api/groups/${groupId}`, {
+      simplifyDebts: false,
+    });
+    assert.equal(toggleRes.status, 200);
+    assert.equal(toggleRes.data.group.simplifyDebts, false);
+
+    const pairwise = await aClient.get<{
+      simplifyDebts: boolean;
+      balances: CurrencyBalanceBreakdown[];
+    }>(`/api/groups/${groupId}/balances`);
+    assert.equal(pairwise.data.simplifyDebts, false);
+    assert.equal(pairwise.data.balances[0]!.activeTransfers.length, 2);
+    assert.deepEqual(
+      pairwise.data.balances[0]!.memberBalances,
+      simplified.data.balances[0]!.memberBalances,
+    );
+
+    // Archive group -> hidden by default, shown with includeArchived=true, blocks writes (400)
+    const archRes = await aClient.post<{ group: Group }>(`/api/groups/${groupId}/archive`);
+    assert.equal(archRes.status, 200);
+    assert.equal(archRes.data.group.isArchived, true);
+
+    const activeList = await aClient.get<{ groups: GroupSummary[] }>('/api/groups');
+    assert.ok(!activeList.data.groups.some((g) => g.id === groupId));
+
+    const allList = await aClient.get<{ groups: GroupSummary[] }>(
+      '/api/groups?includeArchived=true',
+    );
+    assert.ok(allList.data.groups.some((g) => g.id === groupId && g.hasUnsettledBalances));
+
+    const writeWhileArchived = await aClient.post<ApiErrorPayload>(
+      `/api/groups/${groupId}/expenses`,
+      {
+        title: 'Blocked Expense',
+        totalAmount: 500,
+        currencyCode: 'EUR',
+        expenseDate: '2026-04-06',
+        splitMode: 'EQUAL',
+        payers: [{ userId: userA.id, amountPaid: 500 }],
+        participants: [{ userId: userA.id }, { userId: userB.id }],
+      },
+    );
+    assert.equal(writeWhileArchived.status, 400);
+    assert.equal(writeWhileArchived.data.error.code, 'GROUP_ARCHIVED');
+
+    // Unarchive restores writability
+    const unarchRes = await aClient.post<{ group: Group }>(`/api/groups/${groupId}/unarchive`);
+    assert.equal(unarchRes.status, 200);
+    assert.equal(unarchRes.data.group.isArchived, false);
+  });
+
+  it('supports seeded demo data and /api/dev/demo-login with real sessions', async () => {
+    const seededApp = await createApp({
+      dbConfig: { driver: 'sqlite', sqlitePath: ':memory:', autoMigrate: true },
+      seedDemo: true,
+      silent: true,
+    });
+    await seededApp.listen(0, '127.0.0.1');
+    const addr = seededApp.getHttpServer().address() as AddressInfo;
+    const seededUrl = `http://127.0.0.1:${addr.port}`;
+
+    try {
+      const client = new HttpClient(seededUrl);
+      const loginRes = await client.post<{ user: User }>('/api/dev/demo-login', {
+        email: 'maya@splitwiser.app',
+      });
+      assert.equal(loginRes.status, 200);
+      assert.equal(loginRes.data.user.displayName, 'Maya Lin');
+
+      const groupsRes = await client.get<{ groups: GroupSummary[] }>('/api/groups');
+      assert.equal(groupsRes.status, 200);
+      const lisbon = groupsRes.data.groups.find((g) => g.name === 'Lisbon Trip');
+      assert.ok(lisbon, 'Expected seeded Lisbon Trip group');
+      assert.equal(lisbon.pendingConfirmationsForMe, 1);
+
+      // Verify INVITED user (Omar) cannot use demo-login directly
+      const omarDemo = await new HttpClient(seededUrl).post<ApiErrorPayload>(
+        '/api/dev/demo-login',
+        { email: 'omar@splitwiser.app' },
+      );
+      assert.equal(omarDemo.status, 400);
+      assert.equal(omarDemo.data.error.code, 'USER_NOT_ACTIVE');
+    } finally {
+      await seededApp.close();
+    }
+  });
+});
