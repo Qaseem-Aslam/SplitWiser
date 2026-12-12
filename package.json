@@ -1,0 +1,22 @@
+{
+  "name": "splitwiser",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@splitwiser/api",
+    "dev:web": "npm run dev --workspace=@splitwiser/web",
+    "build": "npm run build --workspace=@splitwiser/shared && npm run build --workspace=@splitwiser/api && npm run build --workspace=@splitwiser/web",
+    "typecheck": "npm run typecheck --workspace=@splitwiser/shared && npm run typecheck --workspace=@splitwiser/api && npm run typecheck --workspace=@splitwiser/web",
+    "test": "npm run test --workspace=@splitwiser/shared && npm run test --workspace=@splitwiser/api",
+    "db:migrate": "npm run db:migrate --workspace=@splitwiser/api",
+    "db:seed": "npm run db:seed --workspace=@splitwiser/api"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

@@ -1,0 +1,247 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  canonicalizeEmail,
+  computeExpenseSplits,
+  computeGroupBalances,
+  formatMinorUnits,
+  parseToMinorUnits,
+  simplifyDebtsForCurrency,
+  validatePayers,
+} from '../src/index.js';
+import type { Expense, Settlement } from '../src/types.js';
+
+test('canonicalizeEmail trims whitespace and lowercases (FR-AUTH-02)', () => {
+  assert.equal(canonicalizeEmail('  Sara.K@Gmail.COM  '), 'sara.k@gmail.com');
+  assert.equal(canonicalizeEmail('Alex@Site.com'), 'alex@site.com');
+});
+
+test('currency formatting and parsing obey ISO minor-unit exponents without floats', () => {
+  assert.equal(formatMinorUnits(1050, 'USD'), '$10.50');
+  assert.equal(formatMinorUnits(-4500, 'EUR'), '-€45.00');
+  assert.equal(formatMinorUnits(1500, 'JPY'), '¥1,500');
+  assert.equal(formatMinorUnits(12345, 'KWD'), 'KD 12.345');
+
+  assert.equal(parseToMinorUnits('45.50', 'EUR'), 4550);
+  assert.equal(parseToMinorUnits('1500', 'JPY'), 1500);
+  assert.equal(parseToMinorUnits('12.345', 'KWD'), 12345);
+  assert.throws(() => parseToMinorUnits('12.345', 'USD'));
+});
+
+test('Equal split of $10.00 / 3 distributes extra penny deterministically (FR-EXP-06)', () => {
+  const s1 = computeExpenseSplits({
+    expenseId: 'exp-1',
+    totalAmount: 1000,
+    splitMode: 'EQUAL',
+    participants: [{ userId: 'u-maya' }, { userId: 'u-bilal' }, { userId: 'u-sara' }],
+  });
+  const s2 = computeExpenseSplits({
+    expenseId: 'exp-1',
+    totalAmount: 1000,
+    splitMode: 'EQUAL',
+    participants: [{ userId: 'u-sara' }, { userId: 'u-maya' }, { userId: 'u-bilal' }],
+  });
+
+  const sum1 = s1.reduce((acc, s) => acc + s.amountOwed, 0);
+  assert.equal(sum1, 1000);
+  assert.deepEqual(
+    s1.map((s) => s.amountOwed).sort((a, b) => a - b),
+    [333, 333, 334],
+  );
+
+  // Order-independent deterministic assignment for the same expenseId
+  const map1 = new Map(s1.map((s) => [s.userId, s.amountOwed]));
+  const map2 = new Map(s2.map((s) => [s.userId, s.amountOwed]));
+  assert.deepEqual(map1, map2);
+});
+
+test('Exact, Percentage, and Shares split modes preserve exact integer sum', () => {
+  const exact = computeExpenseSplits({
+    expenseId: 'exp-exact',
+    totalAmount: 10000,
+    splitMode: 'EXACT',
+    participants: [
+      { userId: 'u1', inputValue: 6000 },
+      { userId: 'u2', inputValue: 4000 },
+    ],
+  });
+  assert.equal(exact[0]?.amountOwed, 6000);
+  assert.equal(exact[1]?.amountOwed, 4000);
+
+  const pct = computeExpenseSplits({
+    expenseId: 'exp-pct',
+    totalAmount: 10001,
+    splitMode: 'PERCENTAGE',
+    participants: [
+      { userId: 'u1', inputValue: 3333 },
+      { userId: 'u2', inputValue: 3333 },
+      { userId: 'u3', inputValue: 3334 },
+    ],
+  });
+  assert.equal(
+    pct.reduce((acc, s) => acc + s.amountOwed, 0),
+    10001,
+  );
+
+  const shares = computeExpenseSplits({
+    expenseId: 'exp-shares',
+    totalAmount: 1000,
+    splitMode: 'SHARES',
+    participants: [
+      { userId: 'u1', inputValue: 200 }, // 2 shares
+      { userId: 'u2', inputValue: 100 }, // 1 share
+      { userId: 'u3', inputValue: 100 }, // 1 share
+    ],
+  });
+  assert.deepEqual(
+    shares.map((s) => s.amountOwed),
+    [500, 250, 250],
+  );
+});
+
+test('validatePayers enforces sum(paid) === totalAmount and allows multi-payer', () => {
+  assert.doesNotThrow(() =>
+    validatePayers(10500, [
+      { userId: 'sara', amountPaid: 6000 },
+      { userId: 'bilal', amountPaid: 4500 },
+    ]),
+  );
+  assert.throws(() =>
+    validatePayers(10500, [
+      { userId: 'sara', amountPaid: 6000 },
+      { userId: 'bilal', amountPaid: 4000 },
+    ]),
+  );
+});
+
+test('Debt simplification minimizes transfers and maintains strict balance invariance (FR-BAL-03)', () => {
+  // Classic 3-person chain: A owes B 50, B owes C 50 -> simplifies to A pays C 50 (1 transfer!)
+  const simplified = simplifyDebtsForCurrency(
+    [
+      { userId: 'A', netMinor: -5000 },
+      { userId: 'B', netMinor: 0 },
+      { userId: 'C', netMinor: 5000 },
+    ],
+    'EUR',
+  );
+  assert.equal(simplified.length, 1);
+  assert.deepEqual(simplified[0], {
+    fromUserId: 'A',
+    toUserId: 'C',
+    amount: 5000,
+    currencyCode: 'EUR',
+  });
+
+  // Two disjoint zero-sum pairs in a 4-person group: optimal is 2 transfers (not 3)
+  const disjoint = simplifyDebtsForCurrency(
+    [
+      { userId: 'A', netMinor: -3000 },
+      { userId: 'B', netMinor: 3000 },
+      { userId: 'C', netMinor: -7000 },
+      { userId: 'D', netMinor: 7000 },
+    ],
+    'USD',
+  );
+  assert.equal(disjoint.length, 2);
+});
+
+test('computeGroupBalances isolates currencies and ignores pending settlements & deleted expenses', () => {
+  const expenses: Expense[] = [
+    {
+      id: 'e1',
+      groupId: 'g1',
+      title: 'Taxi',
+      totalAmount: 4500,
+      currencyCode: 'EUR',
+      expenseDate: '2026-12-10',
+      notes: '',
+      splitMode: 'EQUAL',
+      version: 1,
+      isDeleted: false,
+      createdBy: 'maya',
+      createdAt: '2026-12-10T10:00:00Z',
+      updatedAt: '2026-12-10T10:00:00Z',
+      payers: [{ userId: 'maya', amountPaid: 4500 }],
+      splits: [
+        { userId: 'maya', amountOwed: 1500, inputValue: null },
+        { userId: 'bilal', amountOwed: 1500, inputValue: null },
+        { userId: 'sara', amountOwed: 1500, inputValue: null },
+      ],
+    },
+    {
+      id: 'e2',
+      groupId: 'g1',
+      title: 'Deleted Coffee',
+      totalAmount: 900,
+      currencyCode: 'EUR',
+      expenseDate: '2026-12-10',
+      notes: '',
+      splitMode: 'EQUAL',
+      version: 2,
+      isDeleted: true,
+      createdBy: 'maya',
+      createdAt: '2026-12-10T11:00:00Z',
+      updatedAt: '2026-12-10T11:05:00Z',
+      payers: [{ userId: 'maya', amountPaid: 900 }],
+      splits: [
+        { userId: 'maya', amountOwed: 450, inputValue: null },
+        { userId: 'bilal', amountOwed: 450, inputValue: null },
+      ],
+    },
+    {
+      id: 'e3',
+      groupId: 'g1',
+      title: 'Airport Lounge',
+      totalAmount: 6000,
+      currencyCode: 'USD',
+      expenseDate: '2026-12-10',
+      notes: '',
+      splitMode: 'EQUAL',
+      version: 1,
+      isDeleted: false,
+      createdBy: 'bilal',
+      createdAt: '2026-12-10T12:00:00Z',
+      updatedAt: '2026-12-10T12:00:00Z',
+      payers: [{ userId: 'bilal', amountPaid: 6000 }],
+      splits: [
+        { userId: 'maya', amountOwed: 3000, inputValue: null },
+        { userId: 'bilal', amountOwed: 3000, inputValue: null },
+      ],
+    },
+  ];
+
+  const settlements: Settlement[] = [
+    {
+      id: 's1',
+      groupId: 'g1',
+      fromUserId: 'bilal',
+      toUserId: 'maya',
+      initiatedBy: 'bilal',
+      amount: 1500,
+      currencyCode: 'EUR',
+      paymentMethod: 'BANK_TRANSFER',
+      payoutMethodLabel: 'Maya Wise',
+      note: 'Pending transfer',
+      status: 'PENDING_CONFIRMATION',
+      rejectionNote: null,
+      idempotencyKey: 'k1',
+      createdAt: '2026-12-11T10:00:00Z',
+      resolvedAt: null,
+      resolvedBy: null,
+    },
+  ];
+
+  const balances = computeGroupBalances({ expenses, settlements, simplifyDebts: true });
+  assert.equal(balances.length, 2);
+
+  const eur = balances.find((b) => b.currencyCode === 'EUR')!;
+  const usd = balances.find((b) => b.currencyCode === 'USD')!;
+
+  // Pending settlement must NOT have reduced Bilal's EUR debt yet
+  assert.equal(eur.memberBalances.find((m) => m.userId === 'bilal')?.netMinor, -1500);
+  assert.equal(eur.memberBalances.find((m) => m.userId === 'maya')?.netMinor, 3000);
+
+  // USD isolated separately from EUR
+  assert.equal(usd.memberBalances.find((m) => m.userId === 'bilal')?.netMinor, 3000);
+  assert.equal(usd.memberBalances.find((m) => m.userId === 'maya')?.netMinor, -3000);
+});
