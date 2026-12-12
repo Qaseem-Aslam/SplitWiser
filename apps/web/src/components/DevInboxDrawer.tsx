@@ -1,0 +1,309 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { DevEmailMessage } from '@splitwiser/shared';
+import {
+  Mail,
+  RefreshCw,
+  Trash2,
+  X,
+  ExternalLink,
+  Copy,
+  Check,
+  KeyRound,
+} from 'lucide-react';
+import { api, ApiClientError } from '../api/client.js';
+import { copyTextToClipboard, formatDateTime } from '../utils/format.js';
+
+interface DevInboxDrawerProps {
+  open: boolean;
+  onClose: () => void;
+  onUseMagicToken: (token: string) => Promise<void>;
+  onNavigateGroup?: (groupId: string) => void;
+  onNotify: (message: string, tone?: 'default' | 'success' | 'error') => void;
+  onCountChange?: (count: number) => void;
+}
+
+export function DevInboxDrawer({
+  open,
+  onClose,
+  onUseMagicToken,
+  onNavigateGroup,
+  onNotify,
+  onCountChange,
+}: DevInboxDrawerProps) {
+  const [messages, setMessages] = useState<DevEmailMessage[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [filterEmail, setFilterEmail] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const loadMessages = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.getDevInbox(filterEmail.trim() || undefined);
+      setMessages(res.messages);
+      if (!filterEmail.trim()) {
+        onCountChange?.(res.messages.length);
+      }
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Unable to load Dev Mail Inbox.');
+    } finally {
+      setLoading(false);
+    }
+  }, [filterEmail, onCountChange]);
+
+  useEffect(() => {
+    if (open) {
+      void loadMessages();
+    }
+  }, [open, loadMessages]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const extractToken = (msg: DevEmailMessage): string | null => {
+    if (msg.token) return msg.token;
+    if (msg.actionUrl) {
+      try {
+        const parsed = new URL(msg.actionUrl);
+        return parsed.searchParams.get('token');
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  };
+
+  const extractGroupId = (msg: DevEmailMessage): string | null => {
+    if (!msg.actionUrl) return null;
+    const match = msg.actionUrl.match(/\/groups\/([^/?#]+)/);
+    return match?.[1] ?? null;
+  };
+
+  const handleOpenLink = async (msg: DevEmailMessage) => {
+    const token = extractToken(msg);
+    if (token) {
+      setBusyId(msg.id);
+      try {
+        await onUseMagicToken(token);
+        onClose();
+      } finally {
+        setBusyId(null);
+      }
+      return;
+    }
+
+    const groupId = extractGroupId(msg);
+    if (groupId && onNavigateGroup) {
+      onNavigateGroup(groupId);
+      onClose();
+    }
+  };
+
+  const handleCopy = async (msg: DevEmailMessage) => {
+    const text = msg.actionUrl ?? msg.token ?? msg.body;
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
+      setCopiedId(msg.id);
+      onNotify('Copied link to clipboard', 'success');
+      window.setTimeout(() => setCopiedId((prev) => (prev === msg.id ? null : prev)), 1800);
+    }
+  };
+
+  const handleClear = async () => {
+    try {
+      await api.clearDevInbox();
+      setMessages([]);
+      onCountChange?.(0);
+      onNotify('Dev Mail Inbox cleared');
+    } catch (err) {
+      onNotify(
+        err instanceof ApiClientError ? err.message : 'Unable to clear inbox',
+        'error',
+      );
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[70] flex justify-end">
+      <div
+        className="fixed inset-0 bg-slate-900/45"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Dev Mail Inbox"
+        className="relative z-10 w-full max-w-[460px] h-full bg-white border-l border-[#E3E8EF] flex flex-col"
+      >
+        <div className="px-5 py-4 border-b border-[#E3E8EF] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-[8px] bg-[#131A2B] text-[#E8EDF5] flex items-center justify-center shrink-0">
+              <Mail className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-semibold text-[#0F172A] leading-tight">
+                Dev Mail Inbox
+              </h2>
+              <p className="text-[12px] text-[#526277] truncate">
+                Local emails captured by SplitWiser API
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void loadMessages()}
+              className="btn btn-secondary btn-sm"
+              aria-label="Refresh inbox"
+              disabled={loading}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn btn-ghost btn-sm"
+              aria-label="Close Dev Mail Inbox"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="px-5 py-3 border-b border-[#E3E8EF] bg-[#F9FAFC] flex items-center gap-2">
+          <input
+            type="search"
+            value={filterEmail}
+            onChange={(e) => setFilterEmail(e.target.value)}
+            placeholder="Filter by recipient email..."
+            className="field-input flex-1"
+            aria-label="Filter emails by recipient"
+          />
+          {messages.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void handleClear()}
+              className="btn btn-danger-outline btn-sm shrink-0"
+              title="Clear all captured emails"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Clear</span>
+            </button>
+          )}
+        </div>
+
+        <div className="flex-1 overflow-y-auto divide-y divide-[#E3E8EF]">
+          {error && (
+            <div className="p-4">
+              <div className="notice-conflict p-3 text-[13px]">{error}</div>
+            </div>
+          )}
+
+          {!loading && messages.length === 0 && !error && (
+            <div className="px-6 py-14 text-center">
+              <div className="w-10 h-10 rounded-[8px] bg-[#F1F5F9] border border-[#E2E8F0] text-[#526277] mx-auto flex items-center justify-center mb-3">
+                <Mail className="w-5 h-5" />
+              </div>
+              <p className="text-[14px] font-medium text-[#0F172A]">No emails captured yet</p>
+              <p className="text-[13px] text-[#526277] mt-1 max-w-xs mx-auto">
+                Request a Magic Link, invite a group member, or record a settlement to inspect outgoing emails here.
+              </p>
+            </div>
+          )}
+
+          {messages.map((msg) => {
+            const token = extractToken(msg);
+            const groupId = extractGroupId(msg);
+            const isBusy = busyId === msg.id;
+            const isCopied = copiedId === msg.id;
+
+            return (
+              <div key={msg.id} className="p-4 hover:bg-[#F9FAFC] transition-colors">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[12px] font-medium text-[#0F172A] truncate">
+                        To: {msg.to}
+                      </span>
+                      {token && (
+                        <span className="pill pill-accent">
+                          <KeyRound className="w-3 h-3" />
+                          Magic Link
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-[13px] font-semibold text-[#0F172A] mt-1 leading-snug">
+                      {msg.subject}
+                    </h3>
+                  </div>
+                  <span className="text-[12px] text-[#526277] tabular shrink-0">
+                    {formatDateTime(msg.sentAt)}
+                  </span>
+                </div>
+
+                <p className="text-[12px] text-[#334155] mt-2 whitespace-pre-line break-words leading-relaxed">
+                  {msg.body}
+                </p>
+
+                <div className="mt-3 flex items-center gap-2 flex-wrap">
+                  {token && (
+                    <button
+                      type="button"
+                      onClick={() => void handleOpenLink(msg)}
+                      disabled={isBusy}
+                      className="btn btn-primary btn-sm"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>{isBusy ? 'Signing in...' : 'Open Magic Link'}</span>
+                    </button>
+                  )}
+                  {!token && groupId && onNavigateGroup && (
+                    <button
+                      type="button"
+                      onClick={() => void handleOpenLink(msg)}
+                      className="btn btn-primary btn-sm"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Open Group</span>
+                    </button>
+                  )}
+                  {msg.actionUrl && (
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy(msg)}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      {isCopied ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[#047857]" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Copy link</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </aside>
+    </div>
+  );
+}

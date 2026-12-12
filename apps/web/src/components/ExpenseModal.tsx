@@ -1,0 +1,898 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  CURATED_CURRENCIES,
+  computeExpenseSplits,
+  formatMinorUnits,
+  getCurrency,
+  parseToMinorUnits,
+  type Expense,
+  type GroupMember,
+  type SplitMode,
+  type SplitParticipantInput,
+} from '@splitwiser/shared';
+import { AlertTriangle, Check, RefreshCw, Users, X } from 'lucide-react';
+import { api, ApiClientError, type VersionConflictDetails } from '../api/client.js';
+import { todayIsoDate } from '../utils/format.js';
+
+interface ExpenseModalProps {
+  open: boolean;
+  groupId: string;
+  defaultCurrency: string;
+  members: GroupMember[];
+  departedMembers: GroupMember[];
+  currentUserId: string;
+  editingExpense: Expense | null;
+  onClose: () => void;
+  onSaved: (expense: Expense) => Promise<void>;
+}
+
+const SPLIT_MODES: Array<{ value: SplitMode; label: string }> = [
+  { value: 'EQUAL', label: 'Equal' },
+  { value: 'EXACT', label: 'Exact' },
+  { value: 'PERCENTAGE', label: '%' },
+  { value: 'SHARES', label: 'Shares' },
+];
+
+function parseDecimalToScaledInt(raw: string, scale: number): number | null {
+  const trimmed = raw.trim().replace(/,/g, '');
+  if (!trimmed) return 0;
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
+  const [majorStr = '0', fracStr = ''] = trimmed.split('.');
+  const digits = Math.round(Math.log10(scale));
+  if (fracStr.length > digits) return null;
+  const padded = fracStr.padEnd(digits, '0');
+  const val = Number(majorStr) * scale + (padded ? Number(padded) : 0);
+  return Number.isSafeInteger(val) ? val : null;
+}
+
+export function ExpenseModal({
+  open,
+  groupId,
+  defaultCurrency,
+  members,
+  departedMembers,
+  currentUserId,
+  editingExpense,
+  onClose,
+  onSaved,
+}: ExpenseModalProps) {
+  // Include active members + any departed member already referenced on editingExpense
+  const eligibleMembers = useMemo(() => {
+    const map = new Map<string, GroupMember>();
+    for (const m of members) map.set(m.userId, m);
+    if (editingExpense) {
+      for (const p of editingExpense.payers) {
+        if (!map.has(p.userId)) {
+          const dep = departedMembers.find((d) => d.userId === p.userId);
+          if (dep) map.set(dep.userId, dep);
+        }
+      }
+      for (const s of editingExpense.splits) {
+        if (!map.has(s.userId)) {
+          const dep = departedMembers.find((d) => d.userId === s.userId);
+          if (dep) map.set(dep.userId, dep);
+        }
+      }
+    }
+    return Array.from(map.values());
+  }, [members, departedMembers, editingExpense]);
+
+  const [title, setTitle] = useState('');
+  const [amountInput, setAmountInput] = useState('');
+  const [currencyCode, setCurrencyCode] = useState(defaultCurrency);
+  const [expenseDate, setExpenseDate] = useState(todayIsoDate());
+  const [notes, setNotes] = useState('');
+  const [expectedVersion, setExpectedVersion] = useState<number | null>(null);
+
+  // Payers state
+  const [multiPayerOpen, setMultiPayerOpen] = useState(false);
+  const [singlePayerId, setSinglePayerId] = useState(currentUserId);
+  const [multiPayerInputs, setMultiPayerInputs] = useState<Record<string, string>>({});
+
+  // Split state
+  const [splitMode, setSplitMode] = useState<SplitMode>('EQUAL');
+  const [selectedParticipants, setSelectedParticipants] = useState<Record<string, boolean>>({});
+  const [exactInputs, setExactInputs] = useState<Record<string, string>>({});
+  const [percentInputs, setPercentInputs] = useState<Record<string, string>>({});
+  const [shareInputs, setShareInputs] = useState<Record<string, string>>({});
+
+  // Submit & 409 Conflict state
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<VersionConflictDetails | null>(null);
+
+  const hydrateFromExpense = (exp: Expense | null) => {
+    setConflict(null);
+    setError(null);
+
+    if (!exp) {
+      setTitle('');
+      setAmountInput('');
+      setCurrencyCode(defaultCurrency);
+      setExpenseDate(todayIsoDate());
+      setNotes('');
+      setExpectedVersion(null);
+      setMultiPayerOpen(false);
+      setSinglePayerId(
+        eligibleMembers.some((m) => m.userId === currentUserId)
+          ? currentUserId
+          : (eligibleMembers[0]?.userId ?? currentUserId),
+      );
+      setMultiPayerInputs({});
+      setSplitMode('EQUAL');
+
+      const allChecked: Record<string, boolean> = {};
+      const defaultShares: Record<string, string> = {};
+      for (const m of eligibleMembers) {
+        allChecked[m.userId] = true;
+        defaultShares[m.userId] = '1';
+      }
+      setSelectedParticipants(allChecked);
+      setExactInputs({});
+      setPercentInputs({});
+      setShareInputs(defaultShares);
+      return;
+    }
+
+    setTitle(exp.title);
+    setAmountInput(formatMinorUnits(exp.totalAmount, exp.currencyCode, { plainNumber: true }));
+    setCurrencyCode(exp.currencyCode);
+    setExpenseDate(exp.expenseDate);
+    setNotes(exp.notes);
+    setExpectedVersion(exp.version);
+
+    const isMulti = exp.payers.length > 1;
+    setMultiPayerOpen(isMulti);
+    setSinglePayerId(exp.payers[0]?.userId ?? currentUserId);
+    const payerMap: Record<string, string> = {};
+    for (const p of exp.payers) {
+      payerMap[p.userId] = formatMinorUnits(p.amountPaid, exp.currencyCode, { plainNumber: true });
+    }
+    setMultiPayerInputs(payerMap);
+
+    setSplitMode(exp.splitMode);
+    const selected: Record<string, boolean> = {};
+    const exacts: Record<string, string> = {};
+    const percents: Record<string, string> = {};
+    const shares: Record<string, string> = {};
+
+    for (const m of eligibleMembers) {
+      const sp = exp.splits.find((s) => s.userId === m.userId);
+      selected[m.userId] = Boolean(sp);
+      if (sp) {
+        exacts[m.userId] = formatMinorUnits(sp.amountOwed, exp.currencyCode, { plainNumber: true });
+        if (exp.splitMode === 'PERCENTAGE' && sp.inputValue !== null) {
+          percents[m.userId] = String(sp.inputValue / 100);
+        }
+        if (exp.splitMode === 'SHARES' && sp.inputValue !== null) {
+          shares[m.userId] = String(sp.inputValue / 100);
+        } else {
+          shares[m.userId] = '1';
+        }
+      } else {
+        shares[m.userId] = '1';
+      }
+    }
+
+    setSelectedParticipants(selected);
+    setExactInputs(exacts);
+    setPercentInputs(percents);
+    setShareInputs(shares);
+  };
+
+  useEffect(() => {
+    if (open) {
+      hydrateFromExpense(editingExpense);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editingExpense?.id, editingExpense?.version]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  const currencyInfo = getCurrency(currencyCode);
+
+  const parsedTotal = useMemo(() => {
+    if (!amountInput.trim()) return { value: 0, error: null as string | null };
+    try {
+      const minor = parseToMinorUnits(amountInput, currencyCode);
+      if (minor <= 0) return { value: 0, error: 'Amount must be greater than zero.' };
+      return { value: minor, error: null as string | null };
+    } catch (err) {
+      return {
+        value: 0,
+        error: err instanceof Error ? err.message : 'Invalid monetary amount.',
+      };
+    }
+  }, [amountInput, currencyCode]);
+
+  const payerValidation = useMemo(() => {
+    if (!multiPayerOpen) {
+      return {
+        payers:
+          parsedTotal.value > 0
+            ? [{ userId: singlePayerId, amountPaid: parsedTotal.value }]
+            : [],
+        sum: parsedTotal.value,
+        remaining: 0,
+        valid: parsedTotal.value > 0,
+        error: null as string | null,
+      };
+    }
+
+    const payers: Array<{ userId: string; amountPaid: number }> = [];
+    let sum = 0;
+    for (const m of eligibleMembers) {
+      const raw = (multiPayerInputs[m.userId] ?? '').trim();
+      if (!raw) continue;
+      try {
+        const minor = parseToMinorUnits(raw, currencyCode);
+        if (minor > 0) {
+          payers.push({ userId: m.userId, amountPaid: minor });
+          sum += minor;
+        }
+      } catch (err) {
+        return {
+          payers: [],
+          sum: 0,
+          remaining: parsedTotal.value,
+          valid: false,
+          error: `${m.displayName}: ${err instanceof Error ? err.message : 'Invalid amount'}`,
+        };
+      }
+    }
+
+    const remaining = parsedTotal.value - sum;
+    return {
+      payers,
+      sum,
+      remaining,
+      valid: parsedTotal.value > 0 && payers.length > 0 && remaining === 0,
+      error:
+        parsedTotal.value > 0 && remaining !== 0
+          ? remaining > 0
+            ? `Payers are short by ${formatMinorUnits(remaining, currencyCode)}`
+            : `Payers exceed total by ${formatMinorUnits(Math.abs(remaining), currencyCode)}`
+          : null,
+    };
+  }, [multiPayerOpen, singlePayerId, parsedTotal.value, eligibleMembers, multiPayerInputs, currencyCode]);
+
+  const splitValidation = useMemo(() => {
+    const activeIds = eligibleMembers
+      .filter((m) => selectedParticipants[m.userId])
+      .map((m) => m.userId);
+
+    if (activeIds.length === 0) {
+      return {
+        participants: [] as SplitParticipantInput[],
+        preview: [] as Array<{ userId: string; amountOwed: number }>,
+        statusText: 'Select at least one participant',
+        valid: false,
+      };
+    }
+
+    const participants: SplitParticipantInput[] = [];
+    let statusText = '';
+    let valid = parsedTotal.value > 0;
+
+    if (splitMode === 'EQUAL') {
+      for (const userId of activeIds) {
+        participants.push({ userId, inputValue: null });
+      }
+      statusText = `Split equally across ${activeIds.length} member${activeIds.length === 1 ? '' : 's'}`;
+    } else if (splitMode === 'EXACT') {
+      let sum = 0;
+      for (const userId of activeIds) {
+        const raw = (exactInputs[userId] ?? '').trim();
+        if (!raw) {
+          participants.push({ userId, inputValue: 0 });
+          continue;
+        }
+        try {
+          const minor = parseToMinorUnits(raw, currencyCode);
+          sum += minor;
+          participants.push({ userId, inputValue: minor });
+        } catch {
+          return {
+            participants: [],
+            preview: [],
+            statusText: `Invalid exact amount for ${eligibleMembers.find((m) => m.userId === userId)?.displayName ?? 'member'}`,
+            valid: false,
+          };
+        }
+      }
+      const diff = parsedTotal.value - sum;
+      valid = parsedTotal.value > 0 && diff === 0;
+      statusText =
+        diff === 0
+          ? `Exact total matched (${formatMinorUnits(sum, currencyCode)})`
+          : diff > 0
+            ? `${formatMinorUnits(diff, currencyCode)} left to assign`
+            : `Over by ${formatMinorUnits(Math.abs(diff), currencyCode)}`;
+    } else if (splitMode === 'PERCENTAGE') {
+      let bpsSum = 0;
+      for (const userId of activeIds) {
+        const raw = (percentInputs[userId] ?? '').trim();
+        const bps = parseDecimalToScaledInt(raw, 100);
+        if (bps === null) {
+          return {
+            participants: [],
+            preview: [],
+            statusText: 'Percentages support up to 2 decimal places',
+            valid: false,
+          };
+        }
+        bpsSum += bps;
+        participants.push({ userId, inputValue: bps });
+      }
+      const diffBps = 10000 - bpsSum;
+      valid = parsedTotal.value > 0 && diffBps === 0;
+      statusText =
+        diffBps === 0
+          ? '100.00% allocated'
+          : diffBps > 0
+            ? `${(diffBps / 100).toFixed(2)}% remaining`
+            : `Over by ${(Math.abs(diffBps) / 100).toFixed(2)}%`;
+    } else if (splitMode === 'SHARES') {
+      let totalShares = 0;
+      for (const userId of activeIds) {
+        const raw = (shareInputs[userId] ?? '').trim();
+        const weight = parseDecimalToScaledInt(raw, 100);
+        if (weight === null) {
+          return {
+            participants: [],
+            preview: [],
+            statusText: 'Shares support up to 2 decimal places (e.g., 1, 1.5, 2)',
+            valid: false,
+          };
+        }
+        totalShares += weight;
+        participants.push({ userId, inputValue: weight });
+      }
+      valid = parsedTotal.value > 0 && totalShares > 0;
+      statusText =
+        totalShares > 0
+          ? `${(totalShares / 100).toFixed(totalShares % 100 === 0 ? 0 : 2)} total shares`
+          : 'Enter at least one positive share weight';
+    }
+
+    let preview: Array<{ userId: string; amountOwed: number }> = [];
+    if (valid && parsedTotal.value > 0) {
+      try {
+        preview = computeExpenseSplits({
+          expenseId: editingExpense?.id ?? 'preview',
+          totalAmount: parsedTotal.value,
+          splitMode,
+          participants,
+        });
+      } catch {
+        valid = false;
+      }
+    }
+
+    return { participants, preview, statusText, valid };
+  }, [
+    eligibleMembers,
+    selectedParticipants,
+    splitMode,
+    exactInputs,
+    percentInputs,
+    shareInputs,
+    parsedTotal.value,
+    currencyCode,
+    editingExpense?.id,
+  ]);
+
+  if (!open) return null;
+
+  const handleToggleMultiPayer = () => {
+    if (!multiPayerOpen) {
+      // Pre-fill single payer with full amount when expanding multi-payer editor
+      setMultiPayerInputs({
+        [singlePayerId]: amountInput.trim(),
+      });
+    }
+    setMultiPayerOpen((v) => !v);
+  };
+
+  const handleSplitModeChange = (nextMode: SplitMode) => {
+    setSplitMode(nextMode);
+    if (nextMode === 'PERCENTAGE') {
+      const activeIds = eligibleMembers.filter((m) => selectedParticipants[m.userId]).map((m) => m.userId);
+      const anyFilled = activeIds.some((id) => (percentInputs[id] ?? '').trim().length > 0);
+      if (!anyFilled && activeIds.length > 0) {
+        const base = Math.floor(10000 / activeIds.length);
+        let rem = 10000 - base * activeIds.length;
+        const next: Record<string, string> = {};
+        for (const id of activeIds) {
+          const bps = base + (rem > 0 ? 1 : 0);
+          if (rem > 0) rem -= 1;
+          next[id] = String(bps / 100);
+        }
+        setPercentInputs(next);
+      }
+    }
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) {
+      setError('Please enter a description for this expense.');
+      return;
+    }
+    if (parsedTotal.error || parsedTotal.value <= 0) {
+      setError(parsedTotal.error ?? 'Please enter a valid positive amount.');
+      return;
+    }
+    if (!payerValidation.valid) {
+      setError(payerValidation.error ?? 'Payer amounts must sum exactly to the total amount.');
+      return;
+    }
+    if (!splitValidation.valid) {
+      setError(splitValidation.statusText);
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    setConflict(null);
+
+    try {
+      let saved: Expense;
+      if (editingExpense && expectedVersion !== null) {
+        const res = await api.updateExpense(groupId, editingExpense.id, {
+          title: trimmedTitle,
+          totalAmount: parsedTotal.value,
+          currencyCode,
+          expenseDate,
+          notes: notes.trim(),
+          splitMode,
+          payers: payerValidation.payers,
+          participants: splitValidation.participants,
+          expectedVersion,
+        });
+        saved = res.expense;
+      } else {
+        const res = await api.createExpense(groupId, {
+          title: trimmedTitle,
+          totalAmount: parsedTotal.value,
+          currencyCode,
+          expenseDate,
+          notes: notes.trim(),
+          splitMode,
+          payers: payerValidation.payers,
+          participants: splitValidation.participants,
+        });
+        saved = res.expense;
+      }
+      await onSaved(saved);
+    } catch (err) {
+      if (err instanceof ApiClientError && err.code === 'CONFLICT_VERSION') {
+        const details = err.details as VersionConflictDetails | undefined;
+        if (details?.currentExpense) {
+          setConflict(details);
+        } else {
+          setError(err.message);
+        }
+      } else {
+        setError(err instanceof ApiClientError ? err.message : 'Unable to save expense.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="expense-modal-title"
+        className="modal-panel"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-[#E3E8EF] flex items-center justify-between gap-2 shrink-0">
+          <div>
+            <h2 id="expense-modal-title" className="text-[16px] font-semibold text-[#0F172A]">
+              {editingExpense ? 'Edit expense' : 'Add expense'}
+            </h2>
+            <p className="text-[12px] text-[#526277] mt-0.5">
+              {editingExpense
+                ? `Editing revision v${expectedVersion ?? editingExpense.version} · all changes are logged`
+                : 'Defaults to paid by you and split equally'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn btn-ghost btn-sm"
+            aria-label="Close modal"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4">
+          {/* 409 Optimistic Concurrency Conflict Banner (FR-SYNC-02) */}
+          {conflict && (
+            <div className="notice-pending p-3.5 space-y-2.5" role="alert">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+                <div className="text-[13px]">
+                  <div className="font-semibold text-[#78350F]">
+                    Updated by {conflict.lastEditorName} — reload latest changes
+                  </div>
+                  <p className="text-[12px] text-[#78350F] mt-0.5">
+                    This expense is now on version v{conflict.currentExpense.version} (
+                    {formatMinorUnits(
+                      conflict.currentExpense.totalAmount,
+                      conflict.currentExpense.currencyCode,
+                    )}
+                    ). Reload the latest version to avoid overwriting their edits.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => hydrateFromExpense(conflict.currentExpense)}
+                className="btn btn-primary btn-sm"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Reload latest changes</span>
+              </button>
+            </div>
+          )}
+
+          {/* Amount + Currency */}
+          <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-3">
+            <div>
+              <label
+                htmlFor="exp-currency"
+                className="block text-[12px] font-medium text-[#334155] mb-1"
+              >
+                Currency
+              </label>
+              <select
+                id="exp-currency"
+                value={currencyCode}
+                onChange={(e) => setCurrencyCode(e.target.value)}
+                className="field-select tabular"
+              >
+                {CURATED_CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} ({c.symbol.trim()})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="exp-amount"
+                className="block text-[12px] font-medium text-[#334155] mb-1"
+              >
+                Total amount
+              </label>
+              <input
+                id="exp-amount"
+                type="text"
+                inputMode="decimal"
+                required
+                value={amountInput}
+                onChange={(e) => setAmountInput(e.target.value)}
+                placeholder={
+                  currencyInfo?.exponent === 0
+                    ? '0'
+                    : currencyInfo?.exponent === 3
+                      ? '0.000'
+                      : '0.00'
+                }
+                className="field-input tabular text-[16px] font-semibold"
+                autoFocus
+              />
+              {parsedTotal.error && (
+                <p className="text-[12px] text-[#BE123C] mt-1">{parsedTotal.error}</p>
+              )}
+            </div>
+          </div>
+
+          {/* Description + Date */}
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_150px] gap-3">
+            <div>
+              <label
+                htmlFor="exp-title"
+                className="block text-[12px] font-medium text-[#334155] mb-1"
+              >
+                Description
+              </label>
+              <input
+                id="exp-title"
+                type="text"
+                required
+                maxLength={120}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., Dinner at Time Out, Airport taxi"
+                className="field-input"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="exp-date"
+                className="block text-[12px] font-medium text-[#334155] mb-1"
+              >
+                Date
+              </label>
+              <input
+                id="exp-date"
+                type="date"
+                required
+                value={expenseDate}
+                onChange={(e) => setExpenseDate(e.target.value)}
+                className="field-input tabular"
+              />
+            </div>
+          </div>
+
+          {/* Paid By Section (Single default + collapsible Multi-Payer) */}
+          <div className="rounded-[8px] border border-[#E3E8EF] bg-[#F9FAFC] p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-semibold text-[#0F172A]">Paid by</span>
+              <button
+                type="button"
+                onClick={handleToggleMultiPayer}
+                className="btn btn-ghost btn-sm text-[#2563EB]"
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>{multiPayerOpen ? 'Switch to single payer' : 'Multiple payers'}</span>
+              </button>
+            </div>
+
+            {!multiPayerOpen ? (
+              <select
+                value={singlePayerId}
+                onChange={(e) => setSinglePayerId(e.target.value)}
+                className="field-select"
+                aria-label="Paid by member"
+              >
+                {eligibleMembers.map((m) => (
+                  <option key={m.userId} value={m.userId}>
+                    {m.displayName}
+                    {m.userId === currentUserId ? ' (You)' : ''}
+                    {m.status === 'INVITED' ? ' · Invited' : ''}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="space-y-2">
+                {eligibleMembers.map((m) => (
+                  <div
+                    key={m.userId}
+                    className="grid grid-cols-[minmax(0,1fr)_130px] items-center gap-2"
+                  >
+                    <span className="text-[13px] text-[#334155] truncate">
+                      {m.displayName}
+                      {m.userId === currentUserId ? ' (You)' : ''}
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={multiPayerInputs[m.userId] ?? ''}
+                      onChange={(e) =>
+                        setMultiPayerInputs((prev) => ({
+                          ...prev,
+                          [m.userId]: e.target.value,
+                        }))
+                      }
+                      placeholder="0.00"
+                      className="field-input tabular text-right"
+                      aria-label={`Amount paid by ${m.displayName}`}
+                    />
+                  </div>
+                ))}
+                <div className="pt-1.5 border-t border-[#E3E8EF] flex items-center justify-between text-[12px] tabular">
+                  <span className="text-[#526277]">
+                    Paid sum: {formatMinorUnits(payerValidation.sum, currencyCode)}
+                  </span>
+                  <span
+                    className={
+                      payerValidation.valid ? 'text-[#047857] font-medium' : 'text-[#BE123C] font-medium'
+                    }
+                  >
+                    {payerValidation.valid
+                      ? 'Matches total'
+                      : payerValidation.error ?? 'Enter payer amounts'}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Split Mode Switcher & Participants */}
+          <div className="rounded-[8px] border border-[#E3E8EF] bg-[#F9FAFC] p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-[13px] font-semibold text-[#0F172A]">Split</span>
+              <span
+                className={`text-[12px] tabular font-medium ${
+                  splitValidation.valid ? 'text-[#047857]' : 'text-[#B45309]'
+                }`}
+              >
+                {splitValidation.statusText}
+              </span>
+            </div>
+
+            <div className="seg-control grid-cols-4" role="tablist" aria-label="Split mode">
+              {SPLIT_MODES.map((m) => (
+                <button
+                  key={m.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={splitMode === m.value}
+                  onClick={() => handleSplitModeChange(m.value)}
+                  className={`seg-btn ${splitMode === m.value ? 'is-active' : ''}`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              {eligibleMembers.map((m) => {
+                const checked = Boolean(selectedParticipants[m.userId]);
+                const computed = splitValidation.preview.find((p) => p.userId === m.userId);
+
+                return (
+                  <div
+                    key={m.userId}
+                    className="flex items-center justify-between gap-2 py-1"
+                  >
+                    <label className="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setSelectedParticipants((prev) => ({
+                            ...prev,
+                            [m.userId]: e.target.checked,
+                          }))
+                        }
+                        className="w-4 h-4 accent-[#2563EB] shrink-0"
+                      />
+                      <span className="text-[13px] text-[#0F172A] truncate">
+                        {m.displayName}
+                        {m.userId === currentUserId ? ' (You)' : ''}
+                      </span>
+                    </label>
+
+                    {splitMode === 'EQUAL' && (
+                      <span className="text-[13px] text-[#334155] tabular shrink-0">
+                        {checked && computed
+                          ? formatMinorUnits(computed.amountOwed, currencyCode)
+                          : '—'}
+                      </span>
+                    )}
+
+                    {splitMode === 'EXACT' && (
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        disabled={!checked}
+                        value={exactInputs[m.userId] ?? ''}
+                        onChange={(e) =>
+                          setExactInputs((prev) => ({ ...prev, [m.userId]: e.target.value }))
+                        }
+                        placeholder="0.00"
+                        className="field-input tabular text-right w-[124px] shrink-0 disabled:opacity-40"
+                        aria-label={`Exact share for ${m.displayName}`}
+                      />
+                    )}
+
+                    {splitMode === 'PERCENTAGE' && (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          disabled={!checked}
+                          value={percentInputs[m.userId] ?? ''}
+                          onChange={(e) =>
+                            setPercentInputs((prev) => ({ ...prev, [m.userId]: e.target.value }))
+                          }
+                          placeholder="0"
+                          className="field-input tabular text-right w-[86px] disabled:opacity-40"
+                          aria-label={`Percentage share for ${m.displayName}`}
+                        />
+                        <span className="text-[12px] text-[#526277] w-4">%</span>
+                        {checked && computed && (
+                          <span className="text-[12px] text-[#526277] tabular w-[72px] text-right">
+                            {formatMinorUnits(computed.amountOwed, currencyCode)}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {splitMode === 'SHARES' && (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          disabled={!checked}
+                          value={shareInputs[m.userId] ?? ''}
+                          onChange={(e) =>
+                            setShareInputs((prev) => ({ ...prev, [m.userId]: e.target.value }))
+                          }
+                          placeholder="1"
+                          className="field-input tabular text-right w-[76px] disabled:opacity-40"
+                          aria-label={`Share weight for ${m.displayName}`}
+                        />
+                        <span className="text-[12px] text-[#526277]">×</span>
+                        {checked && computed && (
+                          <span className="text-[12px] text-[#526277] tabular w-[72px] text-right">
+                            {formatMinorUnits(computed.amountOwed, currencyCode)}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Optional Notes */}
+          <div>
+            <label
+              htmlFor="exp-notes"
+              className="block text-[12px] font-medium text-[#334155] mb-1"
+            >
+              Notes (optional)
+            </label>
+            <textarea
+              id="exp-notes"
+              maxLength={500}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Receipt reference, tax/tip note, or context..."
+              className="field-textarea"
+            />
+          </div>
+
+          {error && (
+            <div className="notice-conflict px-3 py-2.5 text-[13px]" role="alert">
+              {error}
+            </div>
+          )}
+
+          {/* Footer Buttons */}
+          <div className="pt-3 border-t border-[#E3E8EF] flex items-center justify-end gap-2">
+            <button type="button" onClick={onClose} className="btn btn-secondary">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting || !parsedTotal.value || !payerValidation.valid || !splitValidation.valid}
+              className="btn btn-primary"
+            >
+              <Check className="w-4 h-4" />
+              <span>
+                {submitting
+                  ? 'Saving...'
+                  : editingExpense
+                    ? 'Save changes'
+                    : 'Add expense'}
+              </span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
