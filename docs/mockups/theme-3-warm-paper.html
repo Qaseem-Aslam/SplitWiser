@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitWiser — Theme 3: Warm Paper (Atelier Receipt)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --canvas: #F5F0E6;
+      --card: #FCFBF7;
+      --oat: #EDE6D8;
+      --border: #D8CEBC;
+      --tear: #C4B7A0;
+      --ink-primary: #241E19;
+      --ink-secondary: #5C5347;
+      --ink-muted: #6E6456;
+      --brand: #B84A2C;
+      --brand-hover: #9C3B20;
+      --brand-fg: #FCFBF7;
+      --brand-tint: #F8E8E2;
+      --pine: #2E5A4C;
+      --pine-hover: #24483D;
+
+      --credit-bg: #EAF3EE;
+      --credit-text: #1F5E43;
+      --credit-border: #B8D6C6;
+
+      --debt-bg: #FAECE7;
+      --debt-text: #A6361D;
+      --debt-border: #E9BFB3;
+
+      --pending-bg: #FBF2DC;
+      --pending-text: #87540B;
+      --pending-border: #E6CB91;
+
+      --neutral-bg: #EDE6D8;
+      --neutral-text: #574E42;
+      --neutral-border: #D4C9B6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      background-color: var(--canvas);
+      color: var(--ink-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.5;
+    }
+
+    .font-serif-editorial {
+      font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+      letter-spacing: -0.015em;
+    }
+
+    .font-mono-stamp {
+      font-family: ui-monospace, "SF Mono", "Courier New", monospace;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    /* Cotton-bond bookplate card with letterpress bottom ledge */
+    .paper-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 2px 0 #DFD6C5, 0 4px 12px rgba(36, 30, 25, 0.05);
+    }
+
+    .paper-card-flat {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    /* Oat / Kraft recessed inset surface */
+    .kraft-inset {
+      background-color: var(--oat);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    /* Tactile receipt perforation with subtle side notches */
+    .receipt-tear {
+      position: relative;
+      border-top: 1.5px dashed var(--tear);
+      margin: 14px 0;
+    }
+
+    .receipt-tear-notched::before,
+    .receipt-tear-notched::after {
+      content: "";
+      position: absolute;
+      top: -7px;
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      background-color: var(--canvas);
+      border: 1px solid var(--border);
+    }
+
+    .receipt-tear-notched::before {
+      left: -23px;
+      clip-path: inset(0 0 0 50%);
+    }
+
+    .receipt-tear-notched::after {
+      right: -23px;
+      clip-path: inset(0 50% 0 0);
+    }
+
+    /* Ink-stamp badges (4px radius) */
+    .stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-family: ui-monospace, "SF Mono", "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.25;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .stamp-credit {
+      background-color: var(--credit-bg);
+      color: var(--credit-text);
+      border: 1px solid var(--credit-border);
+    }
+
+    .stamp-debt {
+      background-color: var(--debt-bg);
+      color: var(--debt-text);
+      border: 1px solid var(--debt-border);
+    }
+
+    .stamp-pending {
+      background-color: var(--pending-bg);
+      color: var(--pending-text);
+      border: 1px solid var(--pending-border);
+    }
+
+    .stamp-neutral {
+      background-color: var(--neutral-bg);
+      color: var(--neutral-text);
+      border: 1px solid var(--neutral-border);
+    }
+
+    .stamp-brand {
+      background-color: var(--brand-tint);
+      color: var(--brand);
+      border: 1px solid var(--debt-border);
+    }
+
+    /* Letterpress buttons */
+    .btn-terracotta {
+      background-color: var(--brand);
+      color: var(--brand-fg);
+      border: 1px solid #96371D;
+      border-radius: 10px;
+      box-shadow: 0 2px 0 #822F18, 0 3px 8px rgba(184, 74, 44, 0.18);
+      transition: background-color 140ms ease, transform 90ms ease, box-shadow 90ms ease;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .btn-terracotta:hover {
+      background-color: var(--brand-hover);
+    }
+
+    .btn-terracotta:active {
+      transform: translateY(1.5px);
+      box-shadow: 0 0.5px 0 #822F18;
+    }
+
+    .btn-pine {
+      background-color: var(--pine);
+      color: var(--brand-fg);
+      border: 1px solid #22443A;
+      border-radius: 10px;
+      box-shadow: 0 2px 0 #1B372E;
+      transition: background-color 140ms ease, transform 90ms ease, box-shadow 90ms ease;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .btn-pine:hover {
+      background-color: var(--pine-hover);
+    }
+
+    .btn-pine:active {
+      transform: translateY(1.5px);
+      box-shadow: 0 0.5px 0 #1B372E;
+    }
+
+    .btn-paper {
+      background-color: var(--card);
+      color: var(--ink-primary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 2px 0 #DFD6C5;
+      transition: background-color 140ms ease, transform 90ms ease, box-shadow 90ms ease;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .btn-paper:hover {
+      background-color: var(--oat);
+    }
+
+    .btn-paper:active {
+      transform: translateY(1.5px);
+      box-shadow: 0 0.5px 0 #DFD6C5;
+    }
+
+    .btn-kraft {
+      background-color: var(--oat);
+      color: var(--ink-primary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      transition: background-color 140ms ease;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .btn-kraft:hover {
+      background-color: #E3DAC8;
+    }
+
+    /* Mobile PWA Frame */
+    .pwa-frame {
+      width: 100%;
+      max-width: 394px;
+      background-color: var(--canvas);
+      border: 1.5px solid #CFC3AE;
+      border-radius: 26px;
+      box-shadow:
+        0 4px 0 #D8CEBC,
+        0 18px 40px rgba(36, 30, 25, 0.10),
+        inset 0 1px 0 rgba(252, 251, 247, 0.85);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Subtle dotted ledger row divider */
+    .dotted-row + .dotted-row {
+      border-top: 1px dashed var(--border);
+    }
+
+    /* Pending confirmation stub border */
+    .pending-slip {
+      background-color: var(--pending-bg);
+      border: 1px solid var(--pending-border);
+      border-left: 4px dashed #C79B44;
+      border-radius: 10px;
+      box-shadow: 0 2px 0 rgba(199, 155, 68, 0.2);
+    }
+
+    /* Receipt underlined input */
+    .receipt-input {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid var(--ink-primary);
+      border-radius: 0;
+      outline: none;
+      transition: border-color 150ms ease;
+    }
+
+    .receipt-input:focus {
+      border-bottom-color: var(--brand);
+    }
+
+    /* Focus visibility */
+    button:focus-visible,
+    input:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    /* Spin animation for refresh */
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-once {
+      animation: spinOnce 420ms ease-in-out;
+    }
+
+    /* Toggle switch */
+    .toggle-track {
+      width: 48px;
+      height: 28px;
+      border-radius: 9999px;
+      padding: 3px;
+      transition: background-color 160ms ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid transparent;
+    }
+
+    .toggle-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background-color: var(--card);
+      box-shadow: 0 1px 3px rgba(36, 30, 25, 0.25);
+      transition: transform 160ms ease;
+    }
+
+    /* Toast */
+    #atelier-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background-color: var(--ink-primary);
+      color: var(--card);
+      border: 1px solid #4A4036;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(36, 30, 25, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 92vw;
+    }
+
+    #atelier-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-[#241E19] selection:bg-[#F8E8E2] selection:text-[#B84A2C]">
+
+  <!-- Subtle Archival Top Accent Bar -->
+  <div class="h-1.5 w-full bg-[#B84A2C]"></div>
+
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-14">
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 1: TOP DESIGN SYSTEM HEADER & TOKEN STRIP                     -->
+    <!-- ===================================================================== -->
+    <header class="space-y-8">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-dashed border-[#C4B7A0] pb-8">
+        <div class="space-y-3 max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="stamp stamp-brand">THEME 3 OF 4</span>
+            <span class="stamp stamp-neutral">SPLITWISER DESIGN SYSTEM</span>
+            <span class="stamp stamp-credit">100% FREE · MOBILE PWA</span>
+          </div>
+          <h1 class="font-serif-editorial text-3xl sm:text-4xl lg:text-[42px] leading-tight text-[#241E19]">
+            Warm Paper <span class="text-[#6E6456] font-normal">—</span> <span class="italic text-[#B84A2C]">Atelier Receipt</span>
+          </h1>
+          <p class="text-[15px] text-[#5C5347] leading-relaxed">
+            Inspired by <strong class="text-[#241E19] font-semibold">Things 3</strong>, <strong class="text-[#241E19] font-semibold">Copilot Money</strong>, and Japanese stationery ledgers. Archival cream paper, cotton-bond receipt slips, dashed perforations, letterpress button ledges, and editorial serif headings turn shared money tracking into a calm, legible, high-trust artifact.
+          </p>
+        </div>
+
+        <nav aria-label="Quick section jump" class="flex flex-wrap gap-2">
+          <a href="#hub-showcase" class="btn-paper px-3.5 py-2 text-[13px] font-medium inline-flex items-center gap-1.5">
+            <span>Group Hub PWA</span>
+          </a>
+          <a href="#screen-history" class="btn-paper px-3.5 py-2 text-[13px] font-medium inline-flex items-center gap-1.5">
+            <span>Edit History</span>
+          </a>
+          <a href="#screen-settle" class="btn-paper px-3.5 py-2 text-[13px] font-medium inline-flex items-center gap-1.5">
+            <span>Settle &amp; Payouts</span>
+          </a>
+          <a href="#screen-add" class="btn-paper px-3.5 py-2 text-[13px] font-medium inline-flex items-center gap-1.5">
+            <span>3-Tap Add</span>
+          </a>
+          <a href="#screen-groups" class="btn-paper px-3.5 py-2 text-[13px] font-medium inline-flex items-center gap-1.5">
+            <span>Groups &amp; Auth</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Token Strip: Color Swatches + Typography Specimen + Component Kit -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Color Token Swatches (5 cols) -->
+        <section class="paper-card p-5 lg:col-span-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-serif-editorial text-lg text-[#241E19]">Color Palette &amp; Ink Tokens</h2>
+            <span class="font-mono-stamp text-xs text-[#6E6456]">WCAG AA+</span>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <p class="font-mono-stamp text-xs uppercase tracking-wider text-[#6E6456] mb-2">Paper Surfaces &amp; Rules</p>
+              <div class="grid grid-cols-5 gap-2">
+                <div class="space-y-1">
+                  <div class="h-10 rounded-lg border border-[#D8CEBC]" style="background:#F5F0E6;"></div>
+                  <p class="text-xs font-medium text-[#241E19] truncate">Canvas</p>
+                  <p class="font-mono-stamp text-xs text-[#6E6456]">#F5F0E6</p>
+                </div>
+                <div class="space-y-1">
+                  <div class="h-10 rounded-lg border border-[#D8CEBC]" style="background:#FCFBF7;"></div>
+                  <p class="text-xs font-medium text-[#241E19] truncate">Cotton</p>
+                  <p class="font-mono-stamp text-xs text-[#6E6456]">#FCFBF7</p>
+                </div>
+                <div class="space-y-1">
+                  <div class="h-10 rounded-lg border border-[#D8CEBC]" style="background:#EDE6D8;"></div>
+                  <p class="text-xs font-medium text-[#241E19] truncate">Kraft</p>
+                  <p class="font-mono-stamp text-xs text-[#6E6456]">#EDE6D8</p>
+                </div>
+                <div class="space-y-1">
+                  <div class="h-10 rounded-lg border border-[#C4B7A0]" style="background:#D8CEBC;"></div>
+                  <p class="text-xs font-medium text-[#241E19] truncate">Border</p>
+                  <p class="font-mono-stamp text-xs text-[#6E6456]">#D8CEBC</p>
+                </div>
+                <div class="space-y-1">
+                  <div class="h-10 rounded-lg border border-[#A5977E]" style="background:#C4B7A0;"></div>
+                  <p class="text-xs font-medium text-[#241E19] truncate">Tear</p>
+                  <p class="font-mono-stamp text-xs text-[#6E6456]">#C4B7A0</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="border-t border-dashed border-[#D8CEBC] pt-3">
+              <p class="font-mono-stamp text-xs uppercase tracking-wider text-[#6E6456] mb-2">Editorial Inks &amp; Brand</p>
+              <div class="grid grid-cols-5 gap-2">
+                <div class="space-y-1">
+                  <div class="h-10 rounded-lg" style="background:#241E19;"></div>
+                  <p class="text-xs font-medium text-[#241E19] truncate">Espresso</p>
+                  <p class="font-mono-stamp text-xs text-[#6E6456]">#241E19</p>
+                </div>
+                <div class="space-y-1">
+                  <div class="h-10 rounded-lg" style="background:#5C5347;"></div>
+                  <p class="text-xs font-medium text-[#241E19] truncate">Sepia</p>
+                  <p class="font-mono-stamp text-xs text-[#6E6456]">#5C5347</p>
+                </div>
+                <div class="space-y-1">
+                  <div class="h-10 rounded-lg" style="background:#6E6456;"></div>
+                  <p class="text-xs font-medium text-[#241E19] truncate">Muted</p>
+                  <p class="font-mono-stamp text-xs text-[#6E6456]">#6E6456</p>
+                </div>
+                <div class="space-y-1">
+                  <div class="h-10 rounded-lg" style="background:#B84A2C;"></div>
+                  <p class="text-xs font-medium text-[#241E19] truncate">Terracotta</p>
+                  <p class="font-mono-stamp text-xs text-[#6E6456]">#B84A2C</p>
+                </div>
+                <div class="space-y-1">
+                  <div class="h-10 rounded-lg" style="background:#2E5A4C;"></div>
+                  <p class="text-xs font-medium text-[#241E19] truncate">Pine Ink</p>
+                  <p class="font-mono-stamp text-xs text-[#6E6456]">#2E5A4C</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="border-t border-dashed border-[#D8CEBC] pt-3">
+              <p class="font-mono-stamp text-xs uppercase tracking-wider text-[#6E6456] mb-2">Semantic Ledger States</p>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div class="rounded-lg p-2 border" style="background:#EAF3EE; border-color:#B8D6C6; color:#1F5E43;">
+                  <p class="text-xs font-semibold">Owed / Credit</p>
+                  <p class="font-mono-stamp text-xs opacity-90">#1F5E43</p>
+                </div>
+                <div class="rounded-lg p-2 border" style="background:#FAECE7; border-color:#E9BFB3; color:#A6361D;">
+                  <p class="text-xs font-semibold">You Owe</p>
+                  <p class="font-mono-stamp text-xs opacity-90">#A6361D</p>
+                </div>
+                <div class="rounded-lg p-2 border" style="background:#FBF2DC; border-color:#E6CB91; color:#87540B;">
+                  <p class="text-xs font-semibold">Pending</p>
+                  <p class="font-mono-stamp text-xs opacity-90">#87540B</p>
+                </div>
+                <div class="rounded-lg p-2 border" style="background:#EDE6D8; border-color:#D4C9B6; color:#574E42;">
+                  <p class="text-xs font-semibold">Settled</p>
+                  <p class="font-mono-stamp text-xs opacity-90">#574E42</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Typography Specimen (3 cols) -->
+        <section class="paper-card p-5 lg:col-span-3 flex flex-col justify-between space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-serif-editorial text-lg text-[#241E19]">Typography Trio</h2>
+            <span class="font-mono-stamp text-xs text-[#6E6456]">CSP-SAFE</span>
+          </div>
+
+          <div class="space-y-4">
+            <div class="kraft-inset p-3 space-y-1">
+              <span class="font-mono-stamp text-xs text-[#6E6456]">DISPLAY SERIF · GEORGIA</span>
+              <p class="font-serif-editorial text-2xl text-[#241E19] leading-tight">Lisbon Trip</p>
+              <p class="text-xs text-[#5C5347]">Warm editorial authority for titles &amp; sheets.</p>
+            </div>
+
+            <div class="kraft-inset p-3 space-y-1">
+              <span class="font-mono-stamp text-xs text-[#6E6456]">BODY SANS · TABULAR LINING</span>
+              <p class="text-xl font-semibold num text-[#241E19]">€1,234.56 · -$38.33</p>
+              <p class="text-xs text-[#5C5347]">Strict column alignment; min 12px floor.</p>
+            </div>
+
+            <div class="kraft-inset p-3 space-y-1">
+              <span class="font-mono-stamp text-xs text-[#6E6456]">RECEIPT MONO · STAMPS / IBAN</span>
+              <p class="font-mono-stamp text-xs font-semibold text-[#241E19] num">PT50 0002 0123 9015 4</p>
+              <p class="font-mono-stamp text-xs text-[#5C5347]">REV #02 · ZERO-SUM €0.00</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Core UI Component Kit (4 cols) -->
+        <section class="paper-card p-5 lg:col-span-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-serif-editorial text-lg text-[#241E19]">Core Component Kit</h2>
+            <span class="font-mono-stamp text-xs text-[#6E6456]">12px / 4px</span>
+          </div>
+
+          <!-- Letterpress Buttons -->
+          <div class="space-y-2">
+            <p class="font-mono-stamp text-xs uppercase tracking-wider text-[#6E6456]">Letterpress Actions</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="showToast('Terracotta primary CTA pressed')" class="btn-terracotta px-3.5 py-2 text-[13px] font-semibold">Settle Up</button>
+              <button type="button" onclick="showToast('Pine confirmation action pressed')" class="btn-pine px-3.5 py-2 text-[13px] font-semibold">Confirm</button>
+              <button type="button" onclick="showToast('Secondary cotton button pressed')" class="btn-paper px-3.5 py-2 text-[13px] font-medium">Reject</button>
+            </div>
+          </div>
+
+          <!-- Ink-Stamp Badges & Currency Stamps -->
+          <div class="space-y-2 border-t border-dashed border-[#D8CEBC] pt-3">
+            <p class="font-mono-stamp text-xs uppercase tracking-wider text-[#6E6456]">Ink Stamps &amp; Currencies</p>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="stamp stamp-neutral">EDITED</span>
+              <span class="stamp stamp-pending">INVITED</span>
+              <span class="stamp stamp-pending">PENDING</span>
+              <span class="stamp stamp-credit">SIMPLIFIED</span>
+              <span class="stamp stamp-brand">EUR €</span>
+              <span class="stamp stamp-credit">USD $</span>
+              <span class="stamp stamp-neutral">PKR ₨</span>
+            </div>
+          </div>
+
+          <!-- Warm 409 Conflict Stale-Edit Alert Slip -->
+          <div id="conflict-slip" class="rounded-[10px] border border-[#E9BFB3] bg-[#FAECE7] p-3 space-y-2 transition-all">
+            <div class="flex items-start gap-2.5">
+              <svg class="w-4 h-4 text-[#A6361D] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono-stamp text-xs font-bold text-[#A6361D]">409 CONFLICT · STALE V2</span>
+                </div>
+                <p id="conflict-msg" class="text-xs text-[#241E19] mt-0.5 leading-snug">
+                  Updated by <strong>Bilal</strong> 1m ago. Reload v3 before saving so edits aren't overwritten.
+                </p>
+                <button type="button" id="conflict-reload-btn" onclick="handleConflictReload()" class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#A6361D] underline underline-offset-2 hover:text-[#241E19] cursor-pointer">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                  <span>Reload latest (v3)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 2: PRIMARY SHOWCASE — MOBILE PWA HUB + RATIONALE SIDEBAR      -->
+    <!-- ===================================================================== -->
+    <section id="hub-showcase" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="font-mono-stamp text-xs uppercase tracking-wider text-[#B84A2C] font-semibold">01 · PRIMARY INTERACTIVE PROTOTYPE</span>
+          <h2 class="font-serif-editorial text-2xl sm:text-3xl text-[#241E19]">Group Hub PWA — Lisbon Trip</h2>
+        </div>
+        <p class="text-[13px] text-[#5C5347]">Interactive 390px viewport · Try tabs, Confirm/Reject, Refresh, Simplify toggle &amp; Math expander</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- Interactive ~390px Mobile PWA Frame -->
+        <div class="lg:col-span-5 flex justify-center lg:justify-start">
+          <div class="pwa-frame" aria-label="Lisbon Trip Mobile PWA Frame">
+
+            <!-- Subtle Mobile Status Strip -->
+            <div class="bg-[#FCFBF7] px-5 pt-3 pb-1 flex items-center justify-between text-xs font-mono-stamp text-[#6E6456] border-b border-[#EDE6D8]">
+              <span class="num font-semibold text-[#241E19]">9:42</span>
+              <span class="text-xs tracking-widest">SPLITWISER · PWA</span>
+              <span class="num">5G · 94%</span>
+            </div>
+
+            <!-- App Header -->
+            <div class="bg-[#FCFBF7] px-4 pt-3 pb-3.5 border-b border-[#D8CEBC]">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <button type="button" onclick="scrollToSection('screen-groups')" aria-label="Back to groups" class="w-9 h-9 rounded-lg border border-[#D8CEBC] bg-[#F5F0E6] flex items-center justify-center text-[#241E19] hover:bg-[#EDE6D8] shrink-0 cursor-pointer">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                  </button>
+                  <div class="min-w-0">
+                    <h3 class="font-serif-editorial text-[22px] leading-tight text-[#241E19] truncate">Lisbon Trip</h3>
+                  </div>
+                </div>
+
+                <!-- Member Avatar Cluster -->
+                <button type="button" onclick="scrollToSection('screen-groups')" title="3 group members (1 invited)" class="flex items-center -space-x-2 shrink-0 cursor-pointer" aria-label="View group members">
+                  <span class="w-8 h-8 rounded-full bg-[#2E5A4C] text-[#FCFBF7] border-2 border-[#FCFBF7] flex items-center justify-center text-xs font-semibold">M</span>
+                  <span class="w-8 h-8 rounded-full bg-[#B84A2C] text-[#FCFBF7] border-2 border-[#FCFBF7] flex items-center justify-center text-xs font-semibold">B</span>
+                  <span class="w-8 h-8 rounded-full bg-[#EDE6D8] text-[#5C5347] border-2 border-dashed border-[#C4B7A0] flex items-center justify-center text-xs font-semibold relative">
+                    S
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#E6CB91] border border-[#87540B] absolute -bottom-0.5 -right-0.5" title="Invited"></span>
+                  </span>
+                </button>
+              </div>
+
+              <!-- Mono Refresh Stamp Row -->
+              <div class="mt-2.5 flex items-center justify-between">
+                <span class="text-xs text-[#5C5347]">3 members · Default <strong class="font-mono-stamp text-[#241E19]">EUR</strong></span>
+                <button type="button" id="hub-refresh-btn" onclick="handleHubRefresh()" class="inline-flex items-center gap-1.5 font-mono-stamp text-xs text-[#5C5347] hover:text-[#241E19] bg-[#F5F0E6] border border-[#D8CEBC] rounded px-2 py-1 cursor-pointer transition-colors">
+                  <span id="hub-refresh-label">CHECKED 2M AGO</span>
+                  <svg id="hub-refresh-icon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Scrollable Mobile Body -->
+            <div class="p-4 space-y-4 pb-24">
+
+              <!-- Cotton-Bond Receipt Hero Multi-Currency Card -->
+              <div class="paper-card p-4 overflow-hidden">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="font-mono-stamp text-xs uppercase tracking-wider text-[#6E6456]">ISOLATED LEDGER SUMMARY</span>
+                  <span class="font-mono-stamp text-xs text-[#6E6456]">NO AUTO-FX</span>
+                </div>
+
+                <!-- EUR Isolated Balance Row -->
+                <div id="hero-eur-row" class="flex items-center justify-between gap-2 py-1">
+                  <div class="space-y-0.5">
+                    <div class="flex items-center gap-1.5">
+                      <span class="stamp stamp-debt">EUR</span>
+                      <span id="hero-eur-status" class="text-[13px] font-medium text-[#A6361D]">You owe</span>
+                    </div>
+                    <p id="hero-eur-sub" class="text-xs text-[#5C5347]">To Maya · Simplified</p>
+                  </div>
+                  <div class="text-right">
+                    <p id="hero-eur-amount" class="text-[24px] leading-none font-bold num text-[#A6361D]">-€38.33</p>
+                  </div>
+                </div>
+
+                <!-- 1.5px Dashed Receipt Perforation with Side Notches -->
+                <div class="receipt-tear receipt-tear-notched" role="separator" aria-label="Currency isolation divider"></div>
+
+                <!-- USD Isolated Balance Row -->
+                <div class="flex items-center justify-between gap-2 py-1">
+                  <div class="space-y-0.5">
+                    <div class="flex items-center gap-1.5">
+                      <span class="stamp stamp-credit">USD</span>
+                      <span class="text-[13px] font-medium text-[#1F5E43]">You are owed</span>
+                    </div>
+                    <p class="text-xs text-[#5C5347]">From Sara · US eSIM</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-[24px] leading-none font-bold num text-[#1F5E43]">+$18.50</p>
+                  </div>
+                </div>
+
+                <!-- Settle Up CTA -->
+                <div class="mt-4 pt-3 border-t border-[#EDE6D8] flex items-center gap-2">
+                  <button type="button" onclick="scrollToSection('screen-settle')" class="btn-terracotta w-full px-4 py-2.5 text-[14px] font-semibold inline-flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    <span>Settle Up</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Pinned Pending Confirmation Slip -->
+              <div id="pending-slip-container" class="pending-slip p-3.5 space-y-3" role="region" aria-label="Pending settlement confirmation">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="pending-stamp" class="stamp stamp-pending">AWAITING CONFIRMATION</span>
+                  <span class="font-mono-stamp text-xs text-[#87540B]">TODAY · 9:45 PM</span>
+                </div>
+
+                <div id="pending-body" class="space-y-1">
+                  <p class="text-[14px] text-[#241E19] leading-snug">
+                    <strong>Bilal</strong> sent you <strong class="num font-bold">€38.33</strong> via <strong>Bank Transfer</strong>
+                  </p>
+                  <p class="text-xs text-[#5C5347] font-mono-stamp">REF: Revolut · Does not update balance until confirmed</p>
+                </div>
+
+                <div id="pending-actions" class="grid grid-cols-2 gap-2.5">
+                  <button type="button" onclick="resolvePending('confirmed')" class="btn-pine px-3 py-2 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>Confirm</span>
+                  </button>
+                  <button type="button" onclick="resolvePending('rejected')" class="btn-paper px-3 py-2 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    <span>Reject</span>
+                  </button>
+                </div>
+
+                <div id="pending-resolved-footer" class="hidden pt-1 border-t border-dashed border-[#C4B7A0] flex items-center justify-between text-xs">
+                  <span id="pending-resolved-note" class="text-[#5C5347]">Settlement state updated</span>
+                  <button type="button" onclick="resetPendingDemo()" class="font-semibold text-[#B84A2C] underline underline-offset-2 hover:text-[#241E19] cursor-pointer">Reset demo</button>
+                </div>
+              </div>
+
+              <!-- Segmented Tabs (Expenses | Balances | Activity) -->
+              <div class="kraft-inset p-1 grid grid-cols-3 gap-1" role="tablist" aria-label="Lisbon Trip views">
+                <button type="button" role="tab" id="tab-btn-expenses" aria-selected="true" onclick="switchHubTab('expenses')" class="min-h-[40px] rounded-lg text-[13px] font-semibold transition-all bg-[#FCFBF7] text-[#241E19] border border-[#D8CEBC] shadow-sm cursor-pointer">
+                  Expenses
+                </button>
+                <button type="button" role="tab" id="tab-btn-balances" aria-selected="false" onclick="switchHubTab('balances')" class="min-h-[40px] rounded-lg text-[13px] font-medium transition-all text-[#5C5347] hover:text-[#241E19] border border-transparent cursor-pointer">
+                  Balances
+                </button>
+                <button type="button" role="tab" id="tab-btn-activity" aria-selected="false" onclick="switchHubTab('activity')" class="min-h-[40px] rounded-lg text-[13px] font-medium transition-all text-[#5C5347] hover:text-[#241E19] border border-transparent cursor-pointer">
+                  Activity
+                </button>
+              </div>
+
+              <!-- TAB PANEL 1: EXPENSES -->
+              <div id="tab-panel-expenses" class="paper-card overflow-hidden" role="tabpanel">
+                <!-- Row 1: Dinner at Time Out -->
+                <button type="button" onclick="scrollToSection('screen-history')" class="dotted-row w-full text-left px-4 py-3.5 hover:bg-[#F5F0E6]/60 transition-colors flex items-start justify-between gap-3 cursor-pointer">
+                  <div class="min-w-0 space-y-1">
+                    <div class="flex items-center flex-wrap gap-1.5">
+                      <span class="text-[14px] font-semibold text-[#241E19]">Dinner at Time Out</span>
+                      <span class="stamp stamp-neutral">EDITED</span>
+                    </div>
+                    <p class="text-xs text-[#5C5347]">Multi-Payer · Sara &amp; Bilal · Oct 14</p>
+                  </div>
+                  <div class="text-right shrink-0 space-y-0.5">
+                    <p class="text-[14px] font-bold num text-[#241E19]">€105.00</p>
+                    <p class="text-xs font-medium num text-[#A6361D]">You owe €35.00</p>
+                  </div>
+                </button>
+
+                <!-- Row 2: Airport Taxi -->
+                <div class="dotted-row px-4 py-3.5 flex items-start justify-between gap-3">
+                  <div class="min-w-0 space-y-1">
+                    <span class="text-[14px] font-semibold text-[#241E19] block">Airport Taxi</span>
+                    <p class="text-xs text-[#5C5347]">Equal · Paid by Maya · Oct 13</p>
+                  </div>
+                  <div class="text-right shrink-0 space-y-0.5">
+                    <p class="text-[14px] font-bold num text-[#241E19]">€45.00</p>
+                    <p class="text-xs font-medium num text-[#A6361D]">You owe €15.00</p>
+                  </div>
+                </div>
+
+                <!-- Row 3: Pastéis de Belém -->
+                <div class="dotted-row px-4 py-3.5 flex items-start justify-between gap-3">
+                  <div class="min-w-0 space-y-1">
+                    <span class="text-[14px] font-semibold text-[#241E19] block">Pastéis de Belém</span>
+                    <p class="text-xs text-[#5C5347]">Equal · Paid by Bilal · Oct 13</p>
+                  </div>
+                  <div class="text-right shrink-0 space-y-0.5">
+                    <p class="text-[14px] font-bold num text-[#241E19]">€18.60</p>
+                    <p class="text-xs font-medium num text-[#1F5E43]">Lent €12.40</p>
+                  </div>
+                </div>
+
+                <!-- Row 4: US eSIM Shared Data -->
+                <div class="dotted-row px-4 py-3.5 flex items-start justify-between gap-3 bg-[#FCFBF7]">
+                  <div class="min-w-0 space-y-1">
+                    <div class="flex items-center flex-wrap gap-1.5">
+                      <span class="text-[14px] font-semibold text-[#241E19]">US eSIM Shared Data</span>
+                      <span class="stamp stamp-credit">USD</span>
+                    </div>
+                    <p class="text-xs text-[#5C5347]">Equal · Paid by You · Oct 12</p>
+                  </div>
+                  <div class="text-right shrink-0 space-y-0.5">
+                    <p class="text-[14px] font-bold num text-[#241E19]">$37.00</p>
+                    <p class="text-xs font-medium num text-[#1F5E43]">You lent $18.50</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB PANEL 2: BALANCES -->
+              <div id="tab-panel-balances" class="hidden space-y-3" role="tabpanel">
+                <!-- Simplify Debts Toggle Card -->
+                <div class="paper-card p-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[14px] font-semibold text-[#241E19]">Simplify Debts</span>
+                      <span id="simplify-badge" class="stamp stamp-credit">ON</span>
+                    </div>
+                    <p id="simplify-desc" class="text-xs text-[#5C5347] mt-0.5">Minimal transfers per currency · Read-only view</p>
+                  </div>
+                  <button type="button" id="simplify-toggle" role="switch" aria-checked="true" aria-label="Toggle Simplify Debts" onclick="toggleSimplifyDebts()" class="toggle-track bg-[#2E5A4C] border-[#22443A] shrink-0">
+                    <span id="simplify-thumb" class="toggle-thumb translate-x-[20px]"></span>
+                  </button>
+                </div>
+
+                <!-- Simplified View -->
+                <div id="balances-simplified-view" class="paper-card p-4 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="stamp stamp-brand">EUR TRANSFERS</span>
+                    <span class="font-mono-stamp text-xs text-[#6E6456]">2 TRANSFERS</span>
+                  </div>
+
+                  <!-- Transfer 1 -->
+                  <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <div>
+                        <p class="text-[14px] text-[#241E19]"><strong>Bilal</strong> pays <strong>Maya</strong></p>
+                        <p class="text-xs text-[#5C5347]">Suggested simplified settlement</p>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="text-[15px] font-bold num text-[#A6361D]">€38.33</span>
+                        <button type="button" onclick="scrollToSection('screen-settle')" class="btn-terracotta px-2.5 py-1 text-xs font-semibold min-h-[36px]">Settle</button>
+                      </div>
+                    </div>
+
+                    <!-- Transfer 2 -->
+                    <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-dashed border-[#D8CEBC]">
+                      <div>
+                        <p class="text-[14px] text-[#241E19]"><strong>Sara</strong> pays <strong>Maya</strong></p>
+                        <p class="text-xs text-[#5C5347]">Invited member · Pending signup</p>
+                      </div>
+                      <span class="text-[15px] font-bold num text-[#5C5347]">€25.00</span>
+                    </div>
+                  </div>
+
+                  <!-- Expandable "See the math ▾" dotted-rule receipt breakdown -->
+                  <div class="pt-2 border-t border-dashed border-[#C4B7A0]">
+                    <button type="button" id="math-toggle-btn" aria-expanded="true" onclick="toggleMathBreakdown()" class="w-full flex items-center justify-between py-1 text-[13px] font-semibold text-[#2E5A4C] hover:text-[#241E19] cursor-pointer">
+                      <span>See the math</span>
+                      <span id="math-chevron" class="font-mono-stamp text-xs">▴</span>
+                    </button>
+
+                    <div id="math-breakdown" class="mt-2 kraft-inset p-3 space-y-1.5 font-mono-stamp text-xs">
+                      <p class="text-[#6E6456] uppercase tracking-wider pb-1 border-b border-dashed border-[#C4B7A0]">EUR NET LEDGER POSITIONS</p>
+                      <div class="flex items-center justify-between">
+                        <span class="text-[#241E19]">Maya (Creditor)</span>
+                        <span class="num font-semibold text-[#1F5E43]">+€63.33</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span class="text-[#241E19]">Bilal (Debtor)</span>
+                        <span class="num font-semibold text-[#A6361D]">-€38.33</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span class="text-[#241E19]">Sara (Debtor)</span>
+                        <span class="num font-semibold text-[#A6361D]">-€25.00</span>
+                      </div>
+                      <div class="pt-1.5 mt-1.5 border-t border-dashed border-[#C4B7A0] flex items-center justify-between font-bold text-[#1F5E43]">
+                        <span>ZERO-SUM CHECK:</span>
+                        <span class="num">€0.00 ✓</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- USD Isolated Transfer -->
+                  <div class="receipt-tear"></div>
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="stamp stamp-credit">USD</span>
+                        <span class="text-[14px] text-[#241E19]"><strong>Sara</strong> owes <strong>You</strong></span>
+                      </div>
+                      <p class="text-xs text-[#5C5347] mt-0.5">Isolated from EUR balances</p>
+                    </div>
+                    <span class="text-[15px] font-bold num text-[#1F5E43]">+$18.50</span>
+                  </div>
+                </div>
+
+                <!-- Pairwise View (when Simplify Debts = OFF) -->
+                <div id="balances-pairwise-view" class="hidden paper-card p-4 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="stamp stamp-neutral">PAIRWISE DIRECT EDGES</span>
+                    <span class="font-mono-stamp text-xs text-[#6E6456]">3 DIRECT DEBTS</span>
+                  </div>
+
+                  <div class="space-y-2.5">
+                    <div class="flex items-center justify-between text-[14px]">
+                      <span><strong>Bilal</strong> owes <strong>Maya</strong></span>
+                      <span class="font-bold num text-[#A6361D]">€28.33</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[14px] pt-2 border-t border-dashed border-[#D8CEBC]">
+                      <span><strong>Bilal</strong> owes <strong>Sara</strong></span>
+                      <span class="font-bold num text-[#A6361D]">€10.00</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[14px] pt-2 border-t border-dashed border-[#D8CEBC]">
+                      <span><strong>Sara</strong> owes <strong>Maya</strong></span>
+                      <span class="font-bold num text-[#5C5347]">€35.00</span>
+                    </div>
+                  </div>
+                  <p class="text-xs text-[#5C5347] bg-[#EDE6D8] rounded-lg p-2.5 border border-[#D8CEBC]">
+                    Toggling Simplify Debts OFF shows direct expense edges without modifying any historical expense or confirmed settlement.
+                  </p>
+                </div>
+              </div>
+
+              <!-- TAB PANEL 3: ACTIVITY -->
+              <div id="tab-panel-activity" class="hidden paper-card p-4 space-y-0" role="tabpanel">
+                <div class="relative pl-5 space-y-4 before:content-[''] before:absolute before:left-[6px] before:top-2 before:bottom-2 before:border-l-[1.5px] before:border-dashed before:border-[#C4B7A0]">
+                  <div class="relative">
+                    <span class="w-3 h-3 rounded-full bg-[#E6CB91] border-2 border-[#87540B] absolute -left-[20px] top-1"></span>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="stamp stamp-pending">PENDING</span>
+                      <span class="font-mono-stamp text-xs text-[#6E6456]">9:45 PM</span>
+                    </div>
+                    <p class="text-[13px] text-[#241E19] mt-1"><strong>Bilal</strong> recorded <strong class="num">€38.33</strong> settlement to Maya (Bank Transfer).</p>
+                  </div>
+
+                  <div class="relative">
+                    <span class="w-3 h-3 rounded-full bg-[#FCFBF7] border-2 border-[#2E5A4C] absolute -left-[20px] top-1"></span>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="stamp stamp-neutral">EDITED</span>
+                      <span class="font-mono-stamp text-xs text-[#6E6456]">9:42 PM</span>
+                    </div>
+                    <p class="text-[13px] text-[#241E19] mt-1"><strong>Bilal</strong> edited <button type="button" onclick="scrollToSection('screen-history')" class="underline font-semibold text-[#B84A2C] cursor-pointer">Dinner at Time Out</button> (<span class="num">€100.00 → €105.00</span>).</p>
+                  </div>
+
+                  <div class="relative">
+                    <span class="w-3 h-3 rounded-full bg-[#FCFBF7] border-2 border-[#5C5347] absolute -left-[20px] top-1"></span>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-mono-stamp text-xs font-semibold text-[#5C5347]">CREATED</span>
+                      <span class="font-mono-stamp text-xs text-[#6E6456]">8:15 PM</span>
+                    </div>
+                    <p class="text-[13px] text-[#241E19] mt-1"><strong>Sara</strong> logged <strong>Dinner at Time Out</strong> (<span class="num">€100.00</span>).</p>
+                  </div>
+
+                  <div class="relative">
+                    <span class="w-3 h-3 rounded-full bg-[#EAF3EE] border-2 border-[#1F5E43] absolute -left-[20px] top-1"></span>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="stamp stamp-credit">USD</span>
+                      <span class="font-mono-stamp text-xs text-[#6E6456]">OCT 12</span>
+                    </div>
+                    <p class="text-[13px] text-[#241E19] mt-1"><strong>Maya</strong> logged <strong>US eSIM Shared Data</strong> (<span class="num">$37.00 USD</span>).</p>
+                  </div>
+
+                  <div class="relative">
+                    <span class="w-3 h-3 rounded-full bg-[#FBF2DC] border-2 border-[#87540B] absolute -left-[20px] top-1"></span>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="stamp stamp-pending">INVITED</span>
+                      <span class="font-mono-stamp text-xs text-[#6E6456]">OCT 11</span>
+                    </div>
+                    <p class="text-[13px] text-[#241E19] mt-1"><strong>Maya</strong> invited <span class="font-mono-stamp text-xs">sara@example.com</span> via Magic Link.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Terracotta + Add Expense FAB -->
+            <div class="absolute bottom-4 right-4 z-10">
+              <button type="button" onclick="scrollToSection('screen-add')" class="btn-terracotta px-4 py-3 rounded-full text-[14px] font-semibold inline-flex items-center gap-2 shadow-lg">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Add Expense</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Design Rationale Sidebar -->
+        <aside class="lg:col-span-7 space-y-5">
+          <div class="paper-card p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-dashed border-[#C4B7A0] pb-4">
+              <div>
+                <span class="font-mono-stamp text-xs text-[#B84A2C] font-semibold">DESIGN RATIONALE</span>
+                <h3 class="font-serif-editorial text-2xl text-[#241E19]">Why "Atelier Receipt" Works for Friend Ledgers</h3>
+              </div>
+              <span class="stamp stamp-neutral">SYSTEM NOTES</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="kraft-inset p-4 space-y-1.5">
+                <h4 class="font-serif-editorial text-base font-bold text-[#241E19]">1. Paper-Ledge Hierarchy</h4>
+                <p class="text-[13px] text-[#5C5347] leading-relaxed">
+                  Instead of harsh black drop shadows or glossy glass, cotton-bond cards (<code class="font-mono-stamp text-xs text-[#241E19]">#FCFBF7</code>) sit on archival cream (<code class="font-mono-stamp text-xs text-[#241E19]">#F5F0E6</code>) with a tactile <code class="font-mono-stamp text-xs text-[#241E19]">2px</code> letterpress ledge. Inset kraft controls (<code class="font-mono-stamp text-xs text-[#241E19]">#EDE6D8</code>) separate tabs and math summaries immediately.
+                </p>
+              </div>
+
+              <div class="kraft-inset p-4 space-y-1.5">
+                <h4 class="font-serif-editorial text-base font-bold text-[#241E19]">2. Perforated Currency Isolation</h4>
+                <p class="text-[13px] text-[#5C5347] leading-relaxed">
+                  A <code class="font-mono-stamp text-xs text-[#241E19]">1.5px dashed #C4B7A0</code> receipt tear physically separates <strong class="text-[#241E19]">EUR</strong> and <strong class="text-[#241E19]">USD</strong> balances inside the hero card—reinforcing SplitWiser's strict no-auto-FX invariant at a glance.
+                </p>
+              </div>
+
+              <div class="kraft-inset p-4 space-y-1.5">
+                <h4 class="font-serif-editorial text-base font-bold text-[#241E19]">3. Ink-Stamp Auditability</h4>
+                <p class="text-[13px] text-[#5C5347] leading-relaxed">
+                  Sharp <code class="font-mono-stamp text-xs text-[#241E19]">4px</code> monospace ink stamps (<code class="font-mono-stamp text-xs">EDITED</code>, <code class="font-mono-stamp text-xs">INVITED</code>, <code class="font-mono-stamp text-xs">AWAITING CONFIRMATION</code>) carry the crisp clarity of rubber-stamped accounting vouchers, never relying on color alone.
+                </p>
+              </div>
+
+              <div class="kraft-inset p-4 space-y-1.5">
+                <h4 class="font-serif-editorial text-base font-bold text-[#241E19]">4. Calm Trust Under Friction</h4>
+                <p class="text-[13px] text-[#5C5347] leading-relaxed">
+                  Money disputes spike when UIs feel cold or accusatory. Warm espresso ink, pine-green confirmations (<code class="font-mono-stamp text-xs text-[#241E19]">#2E5A4C</code>), and sepia-to-pine edit diffs turn revisions and two-sided confirmations into reassuring receipts.
+                </p>
+              </div>
+            </div>
+
+            <!-- Interactive Checklist Cue -->
+            <div class="rounded-[10px] border border-[#B8D6C6] bg-[#EAF3EE] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-0.5">
+                <p class="font-mono-stamp text-xs font-bold text-[#1F5E43]">TRY THE LIVE INTERACTIONS</p>
+                <p class="text-[13px] text-[#241E19]">
+                  Tap <strong>CHECKED 2M AGO ↻</strong>, click <strong>Confirm / Reject</strong> on the amber slip, switch to <strong>Balances</strong> to toggle <strong>Simplify Debts</strong>, or inspect the 4 PRD screens below.
+                </p>
+              </div>
+              <button type="button" onclick="switchHubTab('balances')" class="btn-pine px-3.5 py-2 text-[13px] font-semibold shrink-0">
+                Open Balances Tab
+              </button>
+            </div>
+          </div>
+
+          <!-- Architectural Specs Strip -->
+          <div class="paper-card-flat p-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div>
+              <p class="font-mono-stamp text-xs text-[#6E6456]">CARD RADIUS</p>
+              <p class="font-serif-editorial text-lg text-[#241E19] num">12px Bookplate</p>
+            </div>
+            <div>
+              <p class="font-mono-stamp text-xs text-[#6E6456]">BADGE RADIUS</p>
+              <p class="font-serif-editorial text-lg text-[#241E19] num">4px Ink Stamp</p>
+            </div>
+            <div>
+              <p class="font-mono-stamp text-xs text-[#6E6456]">TOUCH TARGETS</p>
+              <p class="font-serif-editorial text-lg text-[#241E19] num">&ge; 44px Mobile</p>
+            </div>
+            <div>
+              <p class="font-mono-stamp text-xs text-[#6E6456]">NUMERALS</p>
+              <p class="font-serif-editorial text-lg text-[#241E19]">Tabular Lining</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 3: COMPLETE PRD COMPONENT GALLERY (2-COLUMN 390px SCREENS)    -->
+    <!-- ===================================================================== -->
+    <section class="space-y-8 pt-4 border-t border-dashed border-[#C4B7A0]">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="font-mono-stamp text-xs uppercase tracking-wider text-[#B84A2C] font-semibold">02 · COMPLETE PRD SCREEN &amp; SHEET GALLERY</span>
+          <h2 class="font-serif-editorial text-2xl sm:text-3xl text-[#241E19]">Core SplitWiser Flows in Warm Paper</h2>
+        </div>
+        <p class="text-[13px] text-[#5C5347]">Four interactive ~390px mobile screens covering every differentiator in <code class="font-mono-stamp text-xs">docs/PRD.md</code></p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start justify-items-center">
+
+        <!-- ================================================================= -->
+        <!-- SCREEN 1: TRANSACTION DETAILS + ANNOTATED RECEIPT EDIT HISTORY    -->
+        <!-- ================================================================= -->
+        <article id="screen-history" class="w-full max-w-[394px] space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <div>
+              <span class="font-mono-stamp text-xs text-[#B84A2C] font-semibold">SCREEN A · FR-HIST-02</span>
+              <h3 class="font-serif-editorial text-xl text-[#241E19]">Transaction Details &amp; Edit History</h3>
+            </div>
+            <span class="stamp stamp-neutral">REV #02</span>
+          </div>
+
+          <div class="pwa-frame">
+            <!-- Header -->
+            <div class="bg-[#FCFBF7] px-4 py-3 border-b border-[#D8CEBC] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <button type="button" onclick="scrollToSection('hub-showcase')" aria-label="Back to Lisbon Trip" class="w-9 h-9 rounded-lg border border-[#D8CEBC] bg-[#F5F0E6] flex items-center justify-center text-[#241E19] shrink-0 cursor-pointer">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <span class="font-mono-stamp text-xs text-[#6E6456] truncate">LISBON TRIP · EXPENSE</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="showToast('Opening Edit mode (expected_version = 2)')" class="btn-paper px-2.5 py-1 text-xs font-semibold min-h-[36px]">Edit</button>
+                <button type="button" onclick="showToast('Soft-delete preserves audit history & allows Restore')" aria-label="Soft delete expense" class="w-9 h-9 rounded-lg border border-[#E9BFB3] bg-[#FAECE7] text-[#A6361D] flex items-center justify-center hover:bg-[#F4DCD4] cursor-pointer">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="p-4 space-y-4">
+              <!-- Receipt Total Card -->
+              <div class="paper-card p-4">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h4 class="font-serif-editorial text-xl text-[#241E19] leading-tight">Dinner at Time Out</h4>
+                    <p class="text-xs text-[#5C5347] mt-1">Oct 14, 2026 · Exact Split</p>
+                  </div>
+                  <span class="stamp stamp-neutral">EDITED</span>
+                </div>
+
+                <div class="mt-3 flex items-baseline justify-between">
+                  <p class="text-[32px] leading-none font-bold num text-[#241E19]">€105.00</p>
+                  <span class="stamp stamp-brand">EUR</span>
+                </div>
+
+                <div class="receipt-tear receipt-tear-notched"></div>
+
+                <!-- Multi-Payer Breakdown -->
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono-stamp text-xs uppercase tracking-wider text-[#6E6456]">PAID BY (MULTI-PAYER)</span>
+                    <span class="font-mono-stamp text-xs text-[#1F5E43] num">SUM €105.00 ✓</span>
+                  </div>
+                  <div class="kraft-inset p-3 space-y-1.5 text-[13px]">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[#241E19] font-medium">Sara</span>
+                      <span class="font-semibold num text-[#241E19]">€60.00</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-1.5 border-t border-dashed border-[#D8CEBC]">
+                      <span class="text-[#241E19] font-medium">Bilal</span>
+                      <span class="font-semibold num text-[#241E19]">€45.00</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Exact Split Breakdown -->
+                <div class="mt-3.5 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono-stamp text-xs uppercase tracking-wider text-[#6E6456]">EXACT SPLIT (3 PEOPLE)</span>
+                    <span class="font-mono-stamp text-xs text-[#6E6456]">IMMUTABLE</span>
+                  </div>
+                  <div class="space-y-1.5 text-[13px]">
+                    <div class="flex items-center justify-between py-1">
+                      <span class="text-[#241E19]">Maya</span>
+                      <span class="num font-semibold text-[#A6361D]">Owes €35.00</span>
+                    </div>
+                    <div class="flex items-center justify-between py-1 border-t border-dashed border-[#EDE6D8]">
+                      <span class="text-[#241E19]">Sara</span>
+                      <span class="num font-semibold text-[#1F5E43]">Share €35.00 (Net +€25.00)</span>
+                    </div>
+                    <div class="flex items-center justify-between py-1 border-t border-dashed border-[#EDE6D8]">
+                      <span class="text-[#241E19]">Bilal</span>
+                      <span class="num font-semibold text-[#1F5E43]">Share €35.00 (Net +€10.00)</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Prominent Annotated Receipt Edit History -->
+              <div class="paper-card p-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-dashed border-[#C4B7A0] pb-2.5">
+                  <div class="flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-[#B84A2C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <h5 class="font-serif-editorial text-base text-[#241E19]">Edit History</h5>
+                  </div>
+                  <span class="font-mono-stamp text-xs text-[#6E6456]">APPEND-ONLY LOG</span>
+                </div>
+
+                <!-- Vertical Dashed Timeline -->
+                <div class="relative pl-5 space-y-4 before:content-[''] before:absolute before:left-[6px] before:top-2 before:bottom-2 before:border-l-[1.5px] before:border-dashed before:border-[#C4B7A0]">
+
+                  <!-- Revision 2: Edited by Bilal -->
+                  <div class="relative space-y-2">
+                    <span class="w-3.5 h-3.5 rounded-full bg-[#2E5A4C] border-2 border-[#FCFBF7] ring-1 ring-[#2E5A4C] absolute -left-[21px] top-0.5"></span>
+                    <div class="flex items-center justify-between gap-2">
+                      <p class="text-[13px] font-semibold text-[#241E19]">Edited by Bilal</p>
+                      <span class="font-mono-stamp text-xs text-[#6E6456]">9:42 PM · V2</span>
+                    </div>
+
+                    <!-- Field-Level Diffs (Sepia strikethrough -> Pine ink updated) -->
+                    <div class="kraft-inset p-3 space-y-2 text-xs">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[#5C5347] font-medium">Total</span>
+                        <div class="font-mono-stamp num flex items-center gap-1.5">
+                          <span class="line-through text-[#6E6456]">€100.00</span>
+                          <span class="text-[#6E6456]">&rarr;</span>
+                          <span class="font-bold text-[#1F5E43] bg-[#EAF3EE] px-1.5 py-0.5 rounded">€105.00</span>
+                        </div>
+                      </div>
+                      <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-dashed border-[#D8CEBC]">
+                        <span class="text-[#5C5347] font-medium">Bilal paid</span>
+                        <div class="font-mono-stamp num flex items-center gap-1.5">
+                          <span class="line-through text-[#6E6456]">€40.00</span>
+                          <span class="text-[#6E6456]">&rarr;</span>
+                          <span class="font-bold text-[#1F5E43] bg-[#EAF3EE] px-1.5 py-0.5 rounded">€45.00</span>
+                        </div>
+                      </div>
+                      <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-dashed border-[#D8CEBC]">
+                        <span class="text-[#5C5347] font-medium">Maya's share</span>
+                        <div class="font-mono-stamp num flex items-center gap-1.5">
+                          <span class="line-through text-[#6E6456]">€33.33</span>
+                          <span class="text-[#6E6456]">&rarr;</span>
+                          <span class="font-bold text-[#1F5E43] bg-[#EAF3EE] px-1.5 py-0.5 rounded">€35.00</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Revision 1: Created by Sara -->
+                  <div class="relative space-y-1">
+                    <span class="w-3.5 h-3.5 rounded-full bg-[#FCFBF7] border-2 border-[#6E6456] absolute -left-[21px] top-0.5"></span>
+                    <div class="flex items-center justify-between gap-2">
+                      <p class="text-[13px] font-semibold text-[#241E19]">Created by Sara</p>
+                      <span class="font-mono-stamp text-xs text-[#6E6456]">8:15 PM · V1</span>
+                    </div>
+                    <p class="text-xs text-[#5C5347] leading-relaxed">
+                      Logged <span class="num font-medium text-[#241E19]">€100.00</span> · Paid by Sara (<span class="num">€60</span>) &amp; Bilal (<span class="num">€40</span>) · Split by Exact Amounts.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ================================================================= -->
+        <!-- SCREEN 2: SETTLE UP SHEET + CALLING-CARD PAYOUT DETAILS           -->
+        <!-- ================================================================= -->
+        <article id="screen-settle" class="w-full max-w-[394px] space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <div>
+              <span class="font-mono-stamp text-xs text-[#B84A2C] font-semibold">SCREEN B · FR-PAY &amp; FR-SET</span>
+              <h3 class="font-serif-editorial text-xl text-[#241E19]">Settle Up &amp; Payout Directory</h3>
+            </div>
+            <span class="stamp stamp-credit">1-TAP COPY</span>
+          </div>
+
+          <div class="pwa-frame">
+            <!-- Sheet Handle + Header -->
+            <div class="bg-[#FCFBF7] px-4 pt-2.5 pb-3 border-b border-[#D8CEBC]">
+              <div class="w-10 h-1 rounded-full bg-[#C4B7A0] mx-auto mb-2.5"></div>
+              <div class="flex items-center justify-between">
+                <div>
+                  <h4 class="font-serif-editorial text-[22px] text-[#241E19] leading-tight">Settle Up</h4>
+                  <p class="text-xs text-[#1F5E43] font-mono-stamp mt-0.5">✓ BALANCES REFRESHED JUST NOW</p>
+                </div>
+                <span class="stamp stamp-brand">YOU &rarr; MAYA</span>
+              </div>
+            </div>
+
+            <div class="p-4 space-y-4">
+              <!-- Editable Settlement Amount Receipt Box -->
+              <div class="paper-card p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <label for="settle-amount-input" class="font-mono-stamp text-xs uppercase tracking-wider text-[#6E6456]">AMOUNT TO RECORD (EUR)</label>
+                  <button type="button" onclick="copyTextValue(document.getElementById('settle-amount-input').value, this, 'Copy amount')" class="font-mono-stamp text-xs text-[#2E5A4C] hover:text-[#241E19] bg-[#EAF3EE] border border-[#B8D6C6] px-2 py-1 rounded font-semibold cursor-pointer transition-colors">
+                    Copy amount
+                  </button>
+                </div>
+
+                <div class="flex items-baseline gap-2">
+                  <span class="font-serif-editorial text-2xl text-[#6E6456]">€</span>
+                  <input id="settle-amount-input" type="text" inputmode="decimal" value="38.33" class="receipt-input w-full text-[30px] font-bold num text-[#241E19] pb-1" aria-label="Settlement amount in EUR" />
+                </div>
+                <p class="text-xs text-[#5C5347]">Suggested full balance: <span class="num font-semibold text-[#241E19]">€38.33</span> · Editable for partial payments</p>
+              </div>
+
+              <!-- Calling-Card Payout Details (Maya) -->
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-0.5">
+                  <h5 class="font-serif-editorial text-base text-[#241E19]">Maya's Payout Methods</h5>
+                  <span class="font-mono-stamp text-xs text-[#6E6456]">PEERS ONLY</span>
+                </div>
+
+                <!-- Card 1: Revolut IBAN (Preferred) -->
+                <div class="paper-card p-3.5 space-y-2 border-l-4 border-l-[#2E5A4C]">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-[14px] font-semibold text-[#241E19]">Revolut · IBAN</span>
+                      <span class="stamp stamp-credit">★ PREFERRED</span>
+                    </div>
+                  </div>
+                  <p class="text-xs text-[#5C5347]">Maya Rahman · Revolut Bank UAB</p>
+                  <div class="kraft-inset px-3 py-2 flex items-center justify-between gap-2">
+                    <code class="font-mono-stamp text-xs font-semibold text-[#241E19] num break-all">PT50 0002 0123 1234 5678 9015 4</code>
+                    <button type="button" onclick="copyTextValue('PT50 0002 0123 1234 5678 9015 4', this, 'Copy')" class="btn-paper px-3 py-1.5 text-xs font-mono-stamp font-semibold shrink-0 min-h-[36px]">
+                      Copy
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Card 2: Easypaisa -->
+                <div class="paper-card-flat p-3.5 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <span class="text-[14px] font-semibold text-[#241E19]">Easypaisa</span>
+                      <p class="text-xs text-[#5C5347]">Maya Rahman · Mobile Wallet</p>
+                    </div>
+                    <button type="button" onclick="copyTextValue('0300-4821904', this, 'Copy')" class="btn-paper px-3 py-1.5 text-xs font-mono-stamp font-semibold shrink-0 min-h-[36px]">
+                      Copy
+                    </button>
+                  </div>
+                  <p class="font-mono-stamp text-xs text-[#241E19] num bg-[#F5F0E6] px-2.5 py-1.5 rounded border border-[#EDE6D8]">0300-4821904</p>
+                </div>
+
+                <!-- Card 3: GCash -->
+                <div class="paper-card-flat p-3.5 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <span class="text-[14px] font-semibold text-[#241E19]">GCash</span>
+                      <p class="text-xs text-[#5C5347]">Maya R. · Verified Wallet</p>
+                    </div>
+                    <button type="button" onclick="copyTextValue('+63 917 552 8190', this, 'Copy')" class="btn-paper px-3 py-1.5 text-xs font-mono-stamp font-semibold shrink-0 min-h-[36px]">
+                      Copy
+                    </button>
+                  </div>
+                  <p class="font-mono-stamp text-xs text-[#241E19] num bg-[#F5F0E6] px-2.5 py-1.5 rounded border border-[#EDE6D8]">+63 917 552 8190</p>
+                </div>
+
+                <!-- Receive-Only Safety Notice -->
+                <div class="kraft-inset p-3 flex items-start gap-2 text-xs text-[#5C5347]">
+                  <svg class="w-4 h-4 text-[#2E5A4C] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <p class="leading-snug">
+                    <strong class="text-[#241E19]">Receive-only details:</strong> SplitWiser never processes payments. Never enter card numbers, CVVs, PINs, or passwords.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Payment Method Toggle (Cash / Bank Transfer) -->
+              <div class="space-y-2">
+                <span class="font-mono-stamp text-xs uppercase tracking-wider text-[#6E6456]">PAYMENT METHOD</span>
+                <div class="kraft-inset p-1 grid grid-cols-2 gap-1">
+                  <button type="button" id="method-cash" onclick="setPayMethod('cash')" class="min-h-[40px] rounded-lg text-[13px] font-medium text-[#5C5347] border border-transparent cursor-pointer transition-all">
+                    Cash
+                  </button>
+                  <button type="button" id="method-bank" onclick="setPayMethod('bank')" class="min-h-[40px] rounded-lg text-[13px] font-semibold bg-[#FCFBF7] text-[#241E19] border border-[#D8CEBC] shadow-sm cursor-pointer transition-all">
+                    Bank Transfer
+                  </button>
+                </div>
+              </div>
+
+              <!-- Submit CTA -->
+              <div class="space-y-2">
+                <button type="button" id="record-settlement-btn" onclick="recordSettlementDemo()" class="btn-terracotta w-full px-4 py-3 text-[14px] font-semibold inline-flex items-center justify-center gap-2">
+                  <span>Record Settlement (€38.33)</span>
+                </button>
+                <p id="settle-helper" class="text-xs text-center text-[#5C5347]">
+                  Enters <span class="font-mono-stamp font-semibold text-[#87540B]">PENDING_CONFIRMATION</span> until Maya confirms.
+                </p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ================================================================= -->
+        <!-- SCREEN 3: FAST 3-TAP ADD EXPENSE SHEET                            -->
+        <!-- ================================================================= -->
+        <article id="screen-add" class="w-full max-w-[394px] space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <div>
+              <span class="font-mono-stamp text-xs text-[#B84A2C] font-semibold">SCREEN C · FR-EXP-01 TO 06</span>
+              <h3 class="font-serif-editorial text-xl text-[#241E19]">Fast 3-Tap Add Expense Sheet</h3>
+            </div>
+            <span class="stamp stamp-brand">4 SPLIT MODES</span>
+          </div>
+
+          <div class="pwa-frame">
+            <!-- Sheet Handle + Header -->
+            <div class="bg-[#FCFBF7] px-4 pt-2.5 pb-3 border-b border-[#D8CEBC]">
+              <div class="w-10 h-1 rounded-full bg-[#C4B7A0] mx-auto mb-2.5"></div>
+              <div class="flex items-center justify-between">
+                <h4 class="font-serif-editorial text-[22px] text-[#241E19] leading-tight">New Expense</h4>
+                <span class="stamp stamp-neutral">LISBON TRIP</span>
+              </div>
+            </div>
+
+            <div class="p-4 space-y-4">
+              <!-- Underlined Receipt Amount + Interactive Currency Pill -->
+              <div class="paper-card p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <label for="add-amount" class="font-mono-stamp text-xs uppercase tracking-wider text-[#6E6456]">AMOUNT</label>
+                  <div class="flex items-center gap-1" role="group" aria-label="Select currency">
+                    <button type="button" onclick="setAddCurrency('EUR')" id="cur-EUR" class="px-2 py-1 rounded text-xs font-mono-stamp font-bold bg-[#B84A2C] text-[#FCFBF7] cursor-pointer">EUR</button>
+                    <button type="button" onclick="setAddCurrency('USD')" id="cur-USD" class="px-2 py-1 rounded text-xs font-mono-stamp font-semibold bg-[#EDE6D8] text-[#5C5347] hover:text-[#241E19] cursor-pointer">USD</button>
+                    <button type="button" onclick="setAddCurrency('PKR')" id="cur-PKR" class="px-2 py-1 rounded text-xs font-mono-stamp font-semibold bg-[#EDE6D8] text-[#5C5347] hover:text-[#241E19] cursor-pointer">PKR</button>
+                    <button type="button" onclick="setAddCurrency('GBP')" id="cur-GBP" class="px-2 py-1 rounded text-xs font-mono-stamp font-semibold bg-[#EDE6D8] text-[#5C5347] hover:text-[#241E19] cursor-pointer">GBP</button>
+                  </div>
+                </div>
+
+                <div class="flex items-baseline gap-2">
+                  <span id="add-currency-symbol" class="font-serif-editorial text-3xl text-[#B84A2C]">€</span>
+                  <input id="add-amount" type="text" inputmode="decimal" value="45.00" oninput="recalcSplit()" class="receipt-input w-full text-[34px] font-bold num text-[#241E19] pb-1" aria-label="Expense amount" />
+                </div>
+
+                <!-- Description Input -->
+                <div class="pt-1">
+                  <label for="add-desc" class="font-mono-stamp text-xs uppercase tracking-wider text-[#6E6456]">DESCRIPTION</label>
+                  <input id="add-desc" type="text" value="Airport Taxi" placeholder="What was this for?" class="mt-1 w-full bg-[#F5F0E6] border border-[#D8CEBC] rounded-lg px-3 py-2.5 text-[14px] text-[#241E19] placeholder-[#6E6456] focus:border-[#B84A2C] outline-none" />
+                </div>
+
+                <!-- Progressive Disclosure Kraft Selector Pills -->
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button type="button" id="payer-pill-btn" onclick="togglePayerMode()" class="btn-kraft px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 min-h-[38px]">
+                    <span class="text-[#6E6456]">Paid by:</span>
+                    <strong id="payer-pill-label" class="text-[#241E19]">You (100%)</strong>
+                    <span class="text-[#6E6456]">▾</span>
+                  </button>
+                  <span class="kraft-inset px-3 py-1.5 text-xs font-medium text-[#241E19] inline-flex items-center gap-1.5 min-h-[38px]">
+                    <span class="text-[#6E6456]">Date:</span>
+                    <strong>Today</strong>
+                  </span>
+                </div>
+
+                <!-- Optional Multi-Payer Quick Peek -->
+                <div id="multi-payer-drawer" class="hidden kraft-inset p-3 space-y-1.5 text-xs">
+                  <div class="flex items-center justify-between font-mono-stamp text-[#6E6456]">
+                    <span>MULTI-PAYER SPLIT</span>
+                    <span class="text-[#1F5E43]">SUM MATCHES ✓</span>
+                  </div>
+                  <div class="flex items-center justify-between text-[#241E19]">
+                    <span>You (Maya)</span>
+                    <span id="mp-maya" class="font-mono-stamp font-semibold num">€25.00</span>
+                  </div>
+                  <div class="flex items-center justify-between text-[#241E19]">
+                    <span>Bilal</span>
+                    <span id="mp-bilal" class="font-mono-stamp font-semibold num">€20.00</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4-Mode Split Switcher -->
+              <div class="paper-card p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono-stamp text-xs uppercase tracking-wider text-[#6E6456]">SPLIT MODE</span>
+                  <span id="split-validation-badge" class="stamp stamp-credit">ZERO-SUM ✓</span>
+                </div>
+
+                <div class="kraft-inset p-1 grid grid-cols-4 gap-1" role="tablist" aria-label="Split mode selector">
+                  <button type="button" id="split-tab-equal" onclick="setSplitMode('equal')" class="min-h-[38px] rounded-lg text-xs font-semibold bg-[#FCFBF7] text-[#241E19] border border-[#D8CEBC] shadow-sm cursor-pointer">Equal</button>
+                  <button type="button" id="split-tab-exact" onclick="setSplitMode('exact')" class="min-h-[38px] rounded-lg text-xs font-medium text-[#5C5347] border border-transparent cursor-pointer">Exact</button>
+                  <button type="button" id="split-tab-percent" onclick="setSplitMode('percent')" class="min-h-[38px] rounded-lg text-xs font-medium text-[#5C5347] border border-transparent cursor-pointer">%</button>
+                  <button type="button" id="split-tab-shares" onclick="setSplitMode('shares')" class="min-h-[38px] rounded-lg text-xs font-medium text-[#5C5347] border border-transparent cursor-pointer">Shares</button>
+                </div>
+
+                <!-- Dynamic Participant Rows -->
+                <div id="split-rows" class="space-y-0">
+                  <!-- Populated live by JS -->
+                </div>
+
+                <!-- Penny-Rounding Fair Deterministic Callout -->
+                <div class="rounded-lg border border-dashed border-[#C4B7A0] bg-[#F5F0E6] p-2.5 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono-stamp text-xs font-semibold text-[#5C5347]">INTEGER PENNY MATH</span>
+                    <button type="button" onclick="tryPennyRounding()" class="text-xs font-semibold text-[#B84A2C] underline underline-offset-2 hover:text-[#241E19] cursor-pointer">
+                      Test €10.00 ÷ 3
+                    </button>
+                  </div>
+                  <p id="penny-callout-text" class="text-xs text-[#5C5347] leading-snug">
+                    Exact minor-unit integer split. Remainders use deterministic Largest Remainder hash—never flickers.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Save Expense CTA -->
+              <button type="button" onclick="saveExpenseDemo()" class="btn-terracotta w-full px-4 py-3 text-[14px] font-semibold inline-flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span id="save-expense-label">Save Expense (€45.00)</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- ================================================================= -->
+        <!-- SCREEN 4: GROUPS HOME + EMAIL-BOUND AUTH & MEMBERS                -->
+        <!-- ================================================================= -->
+        <article id="screen-groups" class="w-full max-w-[394px] space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <div>
+              <span class="font-mono-stamp text-xs text-[#B84A2C] font-semibold">SCREEN D · FR-GRP &amp; FR-AUTH</span>
+              <h3 class="font-serif-editorial text-xl text-[#241E19]">Groups Home, Members &amp; Magic Link</h3>
+            </div>
+            <span class="stamp stamp-pending">NO OAUTH</span>
+          </div>
+
+          <div class="pwa-frame">
+            <!-- Header -->
+            <div class="bg-[#FCFBF7] px-4 py-3.5 border-b border-[#D8CEBC] flex items-center justify-between">
+              <div>
+                <h4 class="font-serif-editorial text-[22px] text-[#241E19] leading-tight">Your Groups</h4>
+                <p class="text-xs text-[#5C5347]">Groups-only ledger · Unlimited &amp; free</p>
+              </div>
+              <button type="button" onclick="showToast('Create New Group sheet opened')" class="btn-terracotta px-3 py-1.5 text-xs font-semibold min-h-[38px]">
+                + New Group
+              </button>
+            </div>
+
+            <div class="p-4 space-y-4">
+              <!-- Groups List -->
+              <div class="paper-card overflow-hidden">
+                <!-- Group 1: Lisbon Trip -->
+                <button type="button" onclick="scrollToSection('hub-showcase')" class="dotted-row w-full text-left p-3.5 hover:bg-[#F5F0E6]/70 transition-colors space-y-1.5 cursor-pointer">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-serif-editorial text-[17px] font-bold text-[#241E19]">Lisbon Trip</span>
+                    <span class="stamp stamp-pending">1 PENDING</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="text-[#5C5347]">3 members · EUR &amp; USD</span>
+                    <div class="flex items-center gap-2 font-semibold num">
+                      <span class="text-[#A6361D]">-€38.33</span>
+                      <span class="text-[#C4B7A0]">/</span>
+                      <span class="text-[#1F5E43]">+$18.50</span>
+                    </div>
+                  </div>
+                </button>
+
+                <!-- Group 2: Flat 4B -->
+                <div class="dotted-row p-3.5 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-serif-editorial text-[17px] font-bold text-[#241E19]">Flat 4B</span>
+                    <span class="text-[13px] font-bold num text-[#1F5E43]">+$120.00</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-xs text-[#5C5347]">
+                    <span>4 members · Utilities &amp; rent</span>
+                    <span class="text-[#1F5E43] font-medium">Owed to you</span>
+                  </div>
+                </div>
+
+                <!-- Group 3: Friday Dinners -->
+                <div class="dotted-row p-3.5 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-serif-editorial text-[17px] font-bold text-[#241E19]">Friday Dinners</span>
+                    <span class="stamp stamp-neutral">SETTLED</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-xs text-[#5C5347]">
+                    <span>5 members · All even</span>
+                    <span class="font-mono-stamp num">€0.00</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Member Status Panel (Email-Bound Auto-Inheritance) -->
+              <div class="paper-card p-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-dashed border-[#C4B7A0] pb-2">
+                  <h5 class="font-serif-editorial text-base text-[#241E19]">Lisbon Trip · Members</h5>
+                  <span class="font-mono-stamp text-xs text-[#6E6456]">EMAIL-BOUND</span>
+                </div>
+
+                <div class="space-y-2.5">
+                  <!-- Maya Active -->
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-8 h-8 rounded-full bg-[#2E5A4C] text-[#FCFBF7] flex items-center justify-center text-xs font-semibold shrink-0">M</span>
+                      <div class="min-w-0">
+                        <p class="text-[13px] font-semibold text-[#241E19] truncate">Maya Rahman</p>
+                        <p class="font-mono-stamp text-xs text-[#6E6456] truncate">maya@example.com</p>
+                      </div>
+                    </div>
+                    <span class="stamp stamp-credit">ACTIVE</span>
+                  </div>
+
+                  <!-- Bilal Active -->
+                  <div class="flex items-center justify-between gap-2 pt-2 border-t border-dashed border-[#EDE6D8]">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-8 h-8 rounded-full bg-[#B84A2C] text-[#FCFBF7] flex items-center justify-center text-xs font-semibold shrink-0">B</span>
+                      <div class="min-w-0">
+                        <p class="text-[13px] font-semibold text-[#241E19] truncate">Bilal Ahmed</p>
+                        <p class="font-mono-stamp text-xs text-[#6E6456] truncate">bilal@example.com</p>
+                      </div>
+                    </div>
+                    <span class="stamp stamp-credit">ACTIVE</span>
+                  </div>
+
+                  <!-- Sara Invited + Resend Invite -->
+                  <div class="pt-2 border-t border-dashed border-[#EDE6D8] space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-8 h-8 rounded-full bg-[#EDE6D8] text-[#5C5347] border border-dashed border-[#C4B7A0] flex items-center justify-center text-xs font-semibold shrink-0">S</span>
+                        <div class="min-w-0">
+                          <p class="text-[13px] font-semibold text-[#241E19] truncate">Sara</p>
+                          <p class="font-mono-stamp text-xs text-[#6E6456] truncate">sara@example.com</p>
+                        </div>
+                      </div>
+                      <span class="stamp stamp-pending">INVITED</span>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 bg-[#FBF2DC]/70 border border-[#E6CB91] rounded-lg px-2.5 py-1.5">
+                      <span class="text-xs text-[#87540B]">Auto-inherits on Magic Link login</span>
+                      <button type="button" id="resend-invite-btn" onclick="resendInviteDemo()" class="text-xs font-semibold text-[#B84A2C] hover:text-[#241E19] underline underline-offset-2 shrink-0 cursor-pointer">
+                        Resend Invite
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Compact Email Magic Link Sign-In Card (NO Google/Social OAuth) -->
+              <div class="paper-card p-4 space-y-3 border-t-4 border-t-[#B84A2C]">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono-stamp text-xs font-semibold text-[#B84A2C]">EMAIL MAGIC LINK ONLY</span>
+                  <span class="font-mono-stamp text-xs text-[#6E6456]">15M TOKEN</span>
+                </div>
+
+                <div id="magic-form-state" class="space-y-2.5">
+                  <div>
+                    <h5 class="font-serif-editorial text-lg text-[#241E19]">Sign in to SplitWiser</h5>
+                    <p class="text-xs text-[#5C5347]">No passwords, no Google OAuth. Your invited ledgers connect automatically.</p>
+                  </div>
+
+                  <div class="space-y-2">
+                    <label for="magic-email-input" class="sr-only">Email address</label>
+                    <input id="magic-email-input" type="email" value="sara@example.com" placeholder="you@example.com" class="w-full bg-[#F5F0E6] border border-[#D8CEBC] rounded-lg px-3 py-2.5 text-[14px] font-mono-stamp text-[#241E19] focus:border-[#B84A2C] outline-none" />
+                    <button type="button" onclick="sendMagicLinkDemo()" class="btn-terracotta w-full px-4 py-2.5 text-[14px] font-semibold">
+                      Send Magic Link
+                    </button>
+                  </div>
+                </div>
+
+                <div id="magic-sent-state" class="hidden space-y-2.5 bg-[#EAF3EE] border border-[#B8D6C6] rounded-lg p-3">
+                  <div class="flex items-center gap-2 text-[#1F5E43]">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span class="font-semibold text-[13px]">Magic Link dispatched</span>
+                  </div>
+                  <p class="text-xs text-[#241E19] leading-snug">
+                    Check <strong id="magic-sent-email" class="font-mono-stamp">sara@example.com</strong>. Single-use link expires in 15 minutes.
+                  </p>
+                  <button type="button" onclick="resetMagicLinkDemo()" class="text-xs font-semibold text-[#1F5E43] underline underline-offset-2 cursor-pointer">
+                    Use a different email
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- Archival Colophon Footer -->
+    <footer class="pt-6 border-t border-dashed border-[#C4B7A0] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#6E6456]">
+      <div class="flex items-center gap-2">
+        <span class="font-serif-editorial text-sm font-bold text-[#241E19]">SplitWiser</span>
+        <span>·</span>
+        <span>Theme 3 — Warm Paper (<em class="font-serif-editorial">Atelier Receipt</em>)</span>
+      </div>
+      <div class="font-mono-stamp">
+        SELF-CONTAINED HTML · ZERO EXTERNAL FONTS · TABULAR LINING NUMERALS
+      </div>
+    </footer>
+  </div>
+
+  <!-- Global Warm Espresso Toast -->
+  <div id="atelier-toast" role="status" aria-live="polite">
+    <svg class="w-4 h-4 text-[#E6CB91] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    <span id="atelier-toast-text">Action completed</span>
+  </div>
+
+  <script>
+    /* =====================================================================
+       TOAST & UTILITY HELPERS
+       ===================================================================== */
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('atelier-toast');
+      const text = document.getElementById('atelier-toast-text');
+      text.textContent = message;
+      toast.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('visible');
+      }, 2600);
+    }
+
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    /* =====================================================================
+       SECTION 1: 409 CONFLICT RELOAD DEMO
+       ===================================================================== */
+    let conflictReloaded = false;
+    function handleConflictReload() {
+      const slip = document.getElementById('conflict-slip');
+      const msg = document.getElementById('conflict-msg');
+      const btn = document.getElementById('conflict-reload-btn');
+      if (!conflictReloaded) {
+        conflictReloaded = true;
+        slip.className = 'rounded-[10px] border border-[#B8D6C6] bg-[#EAF3EE] p-3 space-y-2 transition-all';
+        msg.innerHTML = '<strong>Synced to v3.</strong> Latest changes by Bilal loaded safely—zero silent overwrite.';
+        btn.innerHTML = '<span>Reset 409 conflict demo</span>';
+        btn.className = 'mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1F5E43] underline underline-offset-2 hover:text-[#241E19] cursor-pointer';
+        showToast('Reloaded Expense v3 — safe to re-apply edits');
+      } else {
+        conflictReloaded = false;
+        slip.className = 'rounded-[10px] border border-[#E9BFB3] bg-[#FAECE7] p-3 space-y-2 transition-all';
+        msg.innerHTML = 'Updated by <strong>Bilal</strong> 1m ago. Reload v3 before saving so edits aren\'t overwritten.';
+        btn.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span>Reload latest (v3)</span>';
+        btn.className = 'mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#A6361D] underline underline-offset-2 hover:text-[#241E19] cursor-pointer';
+      }
+    }
+
+    /* =====================================================================
+       SECTION 2: GROUP HUB INTERACTIVITY
+       ===================================================================== */
+    function handleHubRefresh() {
+      const icon = document.getElementById('hub-refresh-icon');
+      const label = document.getElementById('hub-refresh-label');
+      icon.classList.remove('spin-once');
+      void icon.offsetWidth;
+      icon.classList.add('spin-once');
+      label.textContent = 'CHECKED JUST NOW';
+      showToast('Lisbon Trip balances & activity refreshed');
+    }
+
+    function resolvePending(action) {
+      const container = document.getElementById('pending-slip-container');
+      const stamp = document.getElementById('pending-stamp');
+      const body = document.getElementById('pending-body');
+      const actions = document.getElementById('pending-actions');
+      const footer = document.getElementById('pending-resolved-footer');
+      const note = document.getElementById('pending-resolved-note');
+
+      const eurAmount = document.getElementById('hero-eur-amount');
+      const eurStatus = document.getElementById('hero-eur-status');
+      const eurSub = document.getElementById('hero-eur-sub');
+
+      actions.classList.add('hidden');
+      footer.classList.remove('hidden');
+
+      if (action === 'confirmed') {
+        container.style.backgroundColor = '#EAF3EE';
+        container.style.borderColor = '#B8D6C6';
+        container.style.borderLeftColor = '#2E5A4C';
+        stamp.className = 'stamp stamp-credit';
+        stamp.textContent = 'CONFIRMED · IMMUTABLE';
+        body.innerHTML = '<p class="text-[14px] text-[#241E19] leading-snug">Confirmed <strong class="num">€38.33</strong> from <strong>Bilal</strong> via Bank Transfer.</p><p class="text-xs text-[#1F5E43] font-mono-stamp">EUR balance updated immediately</p>';
+        note.textContent = 'Both parties notified via email';
+
+        eurAmount.textContent = '€0.00';
+        eurAmount.className = 'text-[24px] leading-none font-bold num text-[#574E42]';
+        eurStatus.textContent = 'Settled up';
+        eurStatus.className = 'text-[13px] font-medium text-[#574E42]';
+        eurSub.textContent = 'All EUR debts settled';
+        showToast('Settlement confirmed — EUR balance is now €0.00');
+      } else {
+        container.style.backgroundColor = '#FAECE7';
+        container.style.borderColor = '#E9BFB3';
+        container.style.borderLeftColor = '#A6361D';
+        stamp.className = 'stamp stamp-debt';
+        stamp.textContent = 'REJECTED';
+        body.innerHTML = '<p class="text-[14px] text-[#241E19] leading-snug">You rejected <strong>Bilal\'s</strong> <strong class="num">€38.33</strong> settlement.</p><p class="text-xs text-[#A6361D] font-mono-stamp">Confirmed balances remain unchanged</p>';
+        note.textContent = 'Bilal notified with rejection note';
+        showToast('Settlement rejected — balance remains unchanged');
+      }
+    }
+
+    function resetPendingDemo() {
+      const container = document.getElementById('pending-slip-container');
+      const stamp = document.getElementById('pending-stamp');
+      const body = document.getElementById('pending-body');
+      const actions = document.getElementById('pending-actions');
+      const footer = document.getElementById('pending-resolved-footer');
+
+      const eurAmount = document.getElementById('hero-eur-amount');
+      const eurStatus = document.getElementById('hero-eur-status');
+      const eurSub = document.getElementById('hero-eur-sub');
+
+      container.style.backgroundColor = '';
+      container.style.borderColor = '';
+      container.style.borderLeftColor = '';
+      stamp.className = 'stamp stamp-pending';
+      stamp.textContent = 'AWAITING CONFIRMATION';
+      body.innerHTML = '<p class="text-[14px] text-[#241E19] leading-snug"><strong>Bilal</strong> sent you <strong class="num font-bold">€38.33</strong> via <strong>Bank Transfer</strong></p><p class="text-xs text-[#5C5347] font-mono-stamp">REF: Revolut · Does not update balance until confirmed</p>';
+      actions.classList.remove('hidden');
+      footer.classList.add('hidden');
+
+      eurAmount.textContent = '-€38.33';
+      eurAmount.className = 'text-[24px] leading-none font-bold num text-[#A6361D]';
+      eurStatus.textContent = 'You owe';
+      eurStatus.className = 'text-[13px] font-medium text-[#A6361D]';
+      eurSub.textContent = 'To Maya · Simplified';
+      showToast('Pending confirmation slip reset');
+    }
+
+    function switchHubTab(tab) {
+      const tabs = ['expenses', 'balances', 'activity'];
+      tabs.forEach((t) => {
+        const btn = document.getElementById('tab-btn-' + t);
+        const panel = document.getElementById('tab-panel-' + t);
+        const active = t === tab;
+        btn.setAttribute('aria-selected', String(active));
+        if (active) {
+          btn.className = 'min-h-[40px] rounded-lg text-[13px] font-semibold transition-all bg-[#FCFBF7] text-[#241E19] border border-[#D8CEBC] shadow-sm cursor-pointer';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'min-h-[40px] rounded-lg text-[13px] font-medium transition-all text-[#5C5347] hover:text-[#241E19] border border-transparent cursor-pointer';
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    let simplifyOn = true;
+    function toggleSimplifyDebts() {
+      simplifyOn = !simplifyOn;
+      const track = document.getElementById('simplify-toggle');
+      const thumb = document.getElementById('simplify-thumb');
+      const badge = document.getElementById('simplify-badge');
+      const desc = document.getElementById('simplify-desc');
+      const simplifiedView = document.getElementById('balances-simplified-view');
+      const pairwiseView = document.getElementById('balances-pairwise-view');
+
+      track.setAttribute('aria-checked', String(simplifyOn));
+      if (simplifyOn) {
+        track.className = 'toggle-track bg-[#2E5A4C] border-[#22443A] shrink-0';
+        thumb.className = 'toggle-thumb translate-x-[20px]';
+        badge.className = 'stamp stamp-credit';
+        badge.textContent = 'ON';
+        desc.textContent = 'Minimal transfers per currency · Read-only view';
+        simplifiedView.classList.remove('hidden');
+        pairwiseView.classList.add('hidden');
+        showToast('Simplify Debts ON — showing minimal transfers');
+      } else {
+        track.className = 'toggle-track bg-[#C4B7A0] border-[#B2A48B] shrink-0';
+        thumb.className = 'toggle-thumb translate-x-0';
+        badge.className = 'stamp stamp-neutral';
+        badge.textContent = 'OFF';
+        desc.textContent = 'Direct pairwise balances · Zero ledger mutation';
+        simplifiedView.classList.add('hidden');
+        pairwiseView.classList.remove('hidden');
+        showToast('Simplify Debts OFF — showing direct pairwise edges');
+      }
+    }
+
+    let mathExpanded = true;
+    function toggleMathBreakdown() {
+      mathExpanded = !mathExpanded;
+      const box = document.getElementById('math-breakdown');
+      const chev = document.getElementById('math-chevron');
+      const btn = document.getElementById('math-toggle-btn');
+      btn.setAttribute('aria-expanded', String(mathExpanded));
+      if (mathExpanded) {
+        box.classList.remove('hidden');
+        chev.textContent = '▴';
+      } else {
+        box.classList.add('hidden');
+        chev.textContent = '▾';
+      }
+    }
+
+    /* =====================================================================
+       SCREEN B: SETTLE UP & 1-TAP COPY
+       ===================================================================== */
+    function copyTextValue(val, buttonEl, defaultLabel) {
+      const cleanVal = String(val).trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cleanVal).catch(() => {});
+      }
+      const prevClasses = buttonEl.className;
+      buttonEl.textContent = 'COPIED ✓';
+      buttonEl.classList.add('!bg-[#EAF3EE]', '!text-[#1F5E43]', '!border-[#B8D6C6]');
+      showToast('Copied "' + cleanVal + '" to clipboard');
+
+      setTimeout(() => {
+        buttonEl.textContent = defaultLabel;
+        buttonEl.className = prevClasses;
+      }, 2000);
+    }
+
+    let activePayMethod = 'bank';
+    function setPayMethod(method) {
+      activePayMethod = method;
+      const cashBtn = document.getElementById('method-cash');
+      const bankBtn = document.getElementById('method-bank');
+      const activeCls = 'min-h-[40px] rounded-lg text-[13px] font-semibold bg-[#FCFBF7] text-[#241E19] border border-[#D8CEBC] shadow-sm cursor-pointer transition-all';
+      const inactiveCls = 'min-h-[40px] rounded-lg text-[13px] font-medium text-[#5C5347] border border-transparent cursor-pointer transition-all';
+
+      if (method === 'cash') {
+        cashBtn.className = activeCls;
+        bankBtn.className = inactiveCls;
+      } else {
+        bankBtn.className = activeCls;
+        cashBtn.className = inactiveCls;
+      }
+    }
+
+    const settleAmountInput = document.getElementById('settle-amount-input');
+    settleAmountInput.addEventListener('input', () => {
+      const v = parseFloat(settleAmountInput.value);
+      const formatted = isNaN(v) ? '0.00' : v.toFixed(2);
+      document.getElementById('record-settlement-btn').innerHTML = '<span>Record Settlement (€' + formatted + ')</span>';
+    });
+
+    function recordSettlementDemo() {
+      const v = parseFloat(settleAmountInput.value);
+      const formatted = isNaN(v) || v <= 0 ? '38.33' : v.toFixed(2);
+      const methodLabel = activePayMethod === 'cash' ? 'Cash' : 'Bank Transfer';
+      document.getElementById('settle-helper').innerHTML = '<span class="text-[#1F5E43] font-semibold">✓ Recorded €' + formatted + ' (' + methodLabel + ') — Awaiting Maya\'s confirmation.</span>';
+      showToast('Recorded €' + formatted + ' settlement (' + methodLabel + ')');
+    }
+
+    /* =====================================================================
+       SCREEN C: FAST 3-TAP ADD EXPENSE & 4-MODE SPLIT ENGINE
+       ===================================================================== */
+    const currencySymbols = { EUR: '€', USD: '$', PKR: '₨', GBP: '£' };
+    let addCurrency = 'EUR';
+    let splitMode = 'equal';
+    let multiPayerOpen = false;
+
+    const participants = [
+      { id: 'maya', name: 'Maya (You)', included: true, exactCents: 1500, percent: 33.34, shares: 2 },
+      { id: 'bilal', name: 'Bilal', included: true, exactCents: 1500, percent: 33.33, shares: 1 },
+      { id: 'sara', name: 'Sara', included: true, exactCents: 1500, percent: 33.33, shares: 1 }
+    ];
+
+    function setAddCurrency(code) {
+      addCurrency = code;
+      document.getElementById('add-currency-symbol').textContent = currencySymbols[code];
+      ['EUR', 'USD', 'PKR', 'GBP'].forEach((c) => {
+        const btn = document.getElementById('cur-' + c);
+        if (c === code) {
+          btn.className = 'px-2 py-1 rounded text-xs font-mono-stamp font-bold bg-[#B84A2C] text-[#FCFBF7] cursor-pointer';
+        } else {
+          btn.className = 'px-2 py-1 rounded text-xs font-mono-stamp font-semibold bg-[#EDE6D8] text-[#5C5347] hover:text-[#241E19] cursor-pointer';
+        }
+      });
+      recalcSplit();
+    }
+
+    function togglePayerMode() {
+      multiPayerOpen = !multiPayerOpen;
+      const drawer = document.getElementById('multi-payer-drawer');
+      const label = document.getElementById('payer-pill-label');
+      if (multiPayerOpen) {
+        drawer.classList.remove('hidden');
+        label.textContent = '2 Payers';
+      } else {
+        drawer.classList.add('hidden');
+        label.textContent = 'You (100%)';
+      }
+      recalcSplit();
+    }
+
+    function setSplitMode(mode) {
+      splitMode = mode;
+      ['equal', 'exact', 'percent', 'shares'].forEach((m) => {
+        const btn = document.getElementById('split-tab-' + m);
+        if (m === mode) {
+          btn.className = 'min-h-[38px] rounded-lg text-xs font-semibold bg-[#FCFBF7] text-[#241E19] border border-[#D8CEBC] shadow-sm cursor-pointer';
+        } else {
+          btn.className = 'min-h-[38px] rounded-lg text-xs font-medium text-[#5C5347] border border-transparent cursor-pointer';
+        }
+      });
+
+      // Seed exact cents cleanly from current total when switching into exact
+      if (mode === 'exact') {
+        const totalCents = getAddTotalCents();
+        const distributed = distributeLargestRemainder(totalCents, [1, 1, 1]);
+        participants.forEach((p, idx) => { p.exactCents = distributed[idx]; });
+      }
+      recalcSplit();
+    }
+
+    function getAddTotalCents() {
+      const raw = parseFloat(document.getElementById('add-amount').value);
+      if (isNaN(raw) || raw < 0) return 0;
+      return Math.round(raw * 100);
+    }
+
+    function formatCents(cents) {
+      const sym = currencySymbols[addCurrency];
+      return sym + (cents / 100).toFixed(2);
+    }
+
+    // Deterministic Largest Remainder distribution in integer minor units
+    function distributeLargestRemainder(totalCents, weights) {
+      const sumW = weights.reduce((a, b) => a + b, 0);
+      if (sumW <= 0 || totalCents <= 0) return weights.map(() => 0);
+
+      const exacts = weights.map((w) => (totalCents * w) / sumW);
+      const floors = exacts.map((e) => Math.floor(e));
+      let remainder = totalCents - floors.reduce((a, b) => a + b, 0);
+
+      const ranked = exacts
+        .map((e, i) => ({ i, frac: e - floors[i] }))
+        .sort((a, b) => (b.frac - a.frac) || (a.i - b.i));
+
+      for (let k = 0; k < remainder; k++) {
+        floors[ranked[k].i] += 1;
+      }
+      return floors;
+    }
+
+    function toggleParticipant(idx) {
+      const activeCount = participants.filter((p) => p.included).length;
+      if (participants[idx].included && activeCount <= 1) {
+        showToast('At least 1 participant must be included');
+        return;
+      }
+      participants[idx].included = !participants[idx].included;
+      recalcSplit();
+    }
+
+    function updateExactCents(idx, val) {
+      const num = parseFloat(val);
+      participants[idx].exactCents = isNaN(num) || num < 0 ? 0 : Math.round(num * 100);
+      updateSplitSummaryOnly();
+    }
+
+    function updatePercent(idx, val) {
+      const num = parseFloat(val);
+      participants[idx].percent = isNaN(num) || num < 0 ? 0 : num;
+      updateSplitSummaryOnly();
+    }
+
+    function stepShares(idx, delta) {
+      const next = Math.max(0, participants[idx].shares + delta);
+      const totalOthers = participants.reduce((acc, p, i) => acc + (i === idx ? 0 : p.shares), 0);
+      if (next === 0 && totalOthers === 0) return;
+      participants[idx].shares = next;
+      recalcSplit();
+    }
+
+    function updateSplitSummaryOnly() {
+      const totalCents = getAddTotalCents();
+      const badge = document.getElementById('split-validation-badge');
+      if (splitMode === 'exact') {
+        const sumExact = participants.reduce((a, p) => a + p.exactCents, 0);
+        const diff = totalCents - sumExact;
+        if (diff === 0) {
+          badge.className = 'stamp stamp-credit';
+          badge.textContent = 'ZERO-SUM ✓';
+        } else {
+          badge.className = 'stamp stamp-debt';
+          badge.textContent = (diff > 0 ? 'LEFT ' : 'OVER ') + formatCents(Math.abs(diff));
+        }
+      } else if (splitMode === 'percent') {
+        const sumPct = Math.round(participants.reduce((a, p) => a + p.percent, 0) * 100) / 100;
+        if (Math.abs(sumPct - 100) < 0.005) {
+          badge.className = 'stamp stamp-credit';
+          badge.textContent = '100.00% ✓';
+        } else {
+          badge.className = 'stamp stamp-debt';
+          badge.textContent = sumPct.toFixed(2) + '% / 100%';
+        }
+        const computed = distributeLargestRemainder(totalCents, participants.map((p) => p.percent));
+        participants.forEach((p, idx) => {
+          const out = document.getElementById('pct-share-' + idx);
+          if (out) out.textContent = formatCents(computed[idx]);
+        });
+      }
+    }
+
+    function recalcSplit() {
+      const totalCents = getAddTotalCents();
+      const sym = currencySymbols[addCurrency];
+      const rowsEl = document.getElementById('split-rows');
+      const badge = document.getElementById('split-validation-badge');
+      const pennyText = document.getElementById('penny-callout-text');
+
+      // Update save button & multi-payer preview
+      document.getElementById('save-expense-label').textContent = 'Save Expense (' + formatCents(totalCents) + ')';
+      const mayaPaid = Math.ceil(totalCents * 0.55);
+      const bilalPaid = Math.max(0, totalCents - mayaPaid);
+      document.getElementById('mp-maya').textContent = formatCents(mayaPaid);
+      document.getElementById('mp-bilal').textContent = formatCents(bilalPaid);
+
+      if (splitMode === 'equal') {
+        const weights = participants.map((p) => (p.included ? 1 : 0));
+        const shares = distributeLargestRemainder(totalCents, weights);
+        const includedCount = weights.filter((w) => w > 0).length;
+        const hasRemainder = includedCount > 0 && (totalCents % includedCount !== 0);
+
+        badge.className = 'stamp stamp-credit';
+        badge.textContent = 'ZERO-SUM ✓';
+
+        if (hasRemainder) {
+          pennyText.innerHTML = '<strong class="text-[#241E19]">Remainder detected:</strong> ' + formatCents(totalCents) + ' ÷ ' + includedCount + ' allocates <span class="font-mono-stamp font-semibold text-[#1F5E43]">+0.01</span> deterministically via hash—exact zero-sum persisted.';
+        } else {
+          pennyText.textContent = 'Exact minor-unit integer split. Remainders use deterministic Largest Remainder hash—never flickers.';
+        }
+
+        rowsEl.innerHTML = participants.map((p, idx) => `
+          <div class="dotted-row py-2.5 flex items-center justify-between gap-2">
+            <label class="flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" ${p.included ? 'checked' : ''} onchange="toggleParticipant(${idx})" class="w-4 h-4 accent-[#B84A2C] rounded cursor-pointer" />
+              <span class="text-[13px] font-medium ${p.included ? 'text-[#241E19]' : 'text-[#6E6456] line-through'}">${p.name}</span>
+            </label>
+            <span class="font-mono-stamp text-[13px] font-semibold num ${p.included ? 'text-[#241E19]' : 'text-[#6E6456]'}">${formatCents(shares[idx])}</span>
+          </div>
+        `).join('');
+      } else if (splitMode === 'exact') {
+        rowsEl.innerHTML = participants.map((p, idx) => `
+          <div class="dotted-row py-2 flex items-center justify-between gap-2">
+            <span class="text-[13px] font-medium text-[#241E19]">${p.name}</span>
+            <div class="flex items-center gap-1 bg-[#F5F0E6] border border-[#D8CEBC] rounded-lg px-2 py-1">
+              <span class="text-xs text-[#6E6456]">${sym}</span>
+              <input type="number" step="0.01" min="0" value="${(p.exactCents / 100).toFixed(2)}" oninput="updateExactCents(${idx}, this.value)" class="w-20 bg-transparent text-right font-mono-stamp text-[13px] font-semibold num text-[#241E19] outline-none" aria-label="${p.name} exact amount" />
+            </div>
+          </div>
+        `).join('');
+        pennyText.textContent = 'Exact minor-unit amounts must strictly equal ' + formatCents(totalCents) + ' before saving.';
+        updateSplitSummaryOnly();
+      } else if (splitMode === 'percent') {
+        const computed = distributeLargestRemainder(totalCents, participants.map((p) => p.percent));
+        rowsEl.innerHTML = participants.map((p, idx) => `
+          <div class="dotted-row py-2 flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[13px] font-medium text-[#241E19] block">${p.name}</span>
+              <span id="pct-share-${idx}" class="font-mono-stamp text-xs text-[#6E6456] num">${formatCents(computed[idx])}</span>
+            </div>
+            <div class="flex items-center gap-1 bg-[#F5F0E6] border border-[#D8CEBC] rounded-lg px-2 py-1">
+              <input type="number" step="0.01" min="0" max="100" value="${p.percent.toFixed(2)}" oninput="updatePercent(${idx}, this.value)" class="w-16 bg-transparent text-right font-mono-stamp text-[13px] font-semibold num text-[#241E19] outline-none" aria-label="${p.name} percentage" />
+              <span class="text-xs text-[#6E6456]">%</span>
+            </div>
+          </div>
+        `).join('');
+        pennyText.textContent = 'Percentages support up to 2 decimal places and must sum to 100.00%.';
+        updateSplitSummaryOnly();
+      } else if (splitMode === 'shares') {
+        const weights = participants.map((p) => p.shares);
+        const totalShares = weights.reduce((a, b) => a + b, 0);
+        const computed = distributeLargestRemainder(totalCents, weights);
+        badge.className = 'stamp stamp-credit';
+        badge.textContent = totalShares + ' SHARES ✓';
+
+        rowsEl.innerHTML = participants.map((p, idx) => `
+          <div class="dotted-row py-2 flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[13px] font-medium text-[#241E19] block">${p.name}</span>
+              <span class="font-mono-stamp text-xs text-[#1F5E43] font-semibold num">${formatCents(computed[idx])}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="stepShares(${idx}, -1)" class="w-8 h-8 rounded-lg border border-[#D8CEBC] bg-[#F5F0E6] text-[#241E19] font-bold cursor-pointer hover:bg-[#EDE6D8]" aria-label="Decrease ${p.name} shares">−</button>
+              <span class="w-10 text-center font-mono-stamp text-[13px] font-bold num text-[#241E19]">${p.shares}x</span>
+              <button type="button" onclick="stepShares(${idx}, 1)" class="w-8 h-8 rounded-lg border border-[#D8CEBC] bg-[#F5F0E6] text-[#241E19] font-bold cursor-pointer hover:bg-[#EDE6D8]" aria-label="Increase ${p.name} shares">+</button>
+            </div>
+          </div>
+        `).join('');
+        pennyText.textContent = 'Weighted shares (' + weights.join(':') + ') convert into exact minor-unit amounts via Largest Remainder.';
+      }
+    }
+
+    function tryPennyRounding() {
+      document.getElementById('add-amount').value = '10.00';
+      participants.forEach((p) => { p.included = true; });
+      setSplitMode('equal');
+      showToast('Loaded €10.00 ÷ 3 → €3.34 / €3.33 / €3.33 (zero-sum)');
+    }
+
+    function saveExpenseDemo() {
+      const desc = document.getElementById('add-desc').value.trim() || 'Shared Expense';
+      const total = formatCents(getAddTotalCents());
+      showToast('Saved "' + desc + '" (' + total + ') · Revision #1 created');
+    }
+
+    /* =====================================================================
+       SCREEN D: INVITE RESEND & MAGIC LINK AUTH DEMO
+       ===================================================================== */
+    function resendInviteDemo() {
+      const btn = document.getElementById('resend-invite-btn');
+      btn.textContent = 'Sent ✓';
+      btn.classList.add('!text-[#1F5E43]');
+      showToast('Fresh 7-day Magic Link invite sent to sara@example.com');
+      setTimeout(() => {
+        btn.textContent = 'Resend Invite';
+        btn.classList.remove('!text-[#1F5E43]');
+      }, 3000);
+    }
+
+    function sendMagicLinkDemo() {
+      const input = document.getElementById('magic-email-input');
+      const normalized = (input.value || 'sara@example.com').trim().toLowerCase();
+      input.value = normalized;
+      document.getElementById('magic-sent-email').textContent = normalized;
+      document.getElementById('magic-form-state').classList.add('hidden');
+      document.getElementById('magic-sent-state').classList.remove('hidden');
+      showToast('Single-use Magic Link emailed to ' + normalized);
+    }
+
+    function resetMagicLinkDemo() {
+      document.getElementById('magic-form-state').classList.remove('hidden');
+      document.getElementById('magic-sent-state').classList.add('hidden');
+    }
+
+    // Initialize dynamic Add Expense split rows on load
+    recalcSplit();
+  </script>
+</body>
+</html>

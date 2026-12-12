@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitWiser · Theme 1 — Calm Botanical (Canopy Light)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      /* Surfaces */
+      --bg-canvas: #F6F7F4;
+      --bg-card: #FFFFFF;
+      --bg-muted: #EEF1EB;
+      --bg-input: #F3F5F0;
+      --border-subtle: #DDE3D8;
+      --border-strong: #C5CFC0;
+
+      /* Text */
+      --text-primary: #14221B;
+      --text-secondary: #4C5E54;
+      --text-muted: #58695F;
+
+      /* Brand Botanical */
+      --brand-primary: #0F5C43;
+      --brand-hover: #0B4734;
+      --brand-fg: #FFFFFF;
+      --brand-tint: #E6F4EE;
+      --brand-secondary: #3D7A68;
+      --hero-mint: #A7E3C6;
+
+      /* Semantic */
+      --credit-bg: #E7F6EE;
+      --credit-text: #0D6644;
+      --credit-border: #BCE3CE;
+
+      --debt-bg: #FDF0ED;
+      --debt-text: #B93822;
+      --debt-border: #F5C7BD;
+
+      --pending-bg: #FEF7E6;
+      --pending-text: #945B08;
+      --pending-border: #F5D896;
+
+      --neutral-bg: #EEF1EB;
+      --neutral-text: #4A5A51;
+      --neutral-border: #D6DDD1;
+
+      /* Radii & Elevation */
+      --radius-card: 20px;
+      --radius-sheet: 28px;
+      --radius-pill: 9999px;
+      --shadow-ambient: 0 2px 12px rgba(20, 34, 27, 0.05);
+      --shadow-float: 0 10px 28px rgba(15, 92, 67, 0.22);
+      --shadow-phone: 0 24px 60px rgba(20, 34, 27, 0.09), 0 4px 16px rgba(20, 34, 27, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      background-image:
+        radial-gradient(circle at 12% 4%, rgba(15, 92, 67, 0.05) 0%, transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(167, 227, 198, 0.16) 0%, transparent 32%);
+      min-height: 100vh;
+    }
+
+    .font-mono-safe {
+      font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .card-botanical {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-ambient);
+    }
+
+    .sheet-botanical {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sheet);
+      box-shadow: var(--shadow-phone);
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 396px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: 36px;
+      box-shadow: var(--shadow-phone);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero-canopy {
+      background:
+        radial-gradient(120% 100% at 100% 0%, rgba(167, 227, 198, 0.18) 0%, rgba(15, 92, 67, 0) 56%),
+        linear-gradient(145deg, #126A4E 0%, #0F5C43 58%, #0B4734 100%);
+      border-radius: var(--radius-card);
+      box-shadow: 0 12px 28px rgba(15, 92, 67, 0.22);
+    }
+
+    .btn-primary {
+      background-color: var(--brand-primary);
+      color: var(--brand-fg);
+      border-radius: var(--radius-pill);
+      min-height: 44px;
+      transition: background-color 160ms ease, transform 120ms ease, box-shadow 160ms ease;
+    }
+    .btn-primary:hover {
+      background-color: var(--brand-hover);
+    }
+    .btn-primary:active {
+      transform: scale(0.985);
+    }
+
+    .btn-tint {
+      background-color: var(--brand-tint);
+      color: var(--brand-primary);
+      border: 1px solid var(--credit-border);
+      border-radius: var(--radius-pill);
+      min-height: 44px;
+      transition: background-color 160ms ease, transform 120ms ease;
+    }
+    .btn-tint:hover {
+      background-color: #D7EDE3;
+    }
+
+    .btn-outline {
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-pill);
+      min-height: 44px;
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+    .btn-outline:hover {
+      background-color: var(--bg-muted);
+    }
+
+    .touch-target {
+      min-height: 44px;
+      min-width: 44px;
+    }
+
+    .input-botanical {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+    }
+    .input-botanical:focus {
+      outline: none;
+      background-color: var(--bg-card);
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 3px rgba(15, 92, 67, 0.14);
+    }
+
+    /* Toggle Switch */
+    .switch-track {
+      width: 48px;
+      height: 28px;
+      border-radius: 9999px;
+      background-color: var(--border-strong);
+      position: relative;
+      transition: background-color 180ms ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .switch-track[aria-checked="true"] {
+      background-color: var(--brand-primary);
+    }
+    .switch-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background-color: #FFFFFF;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      box-shadow: 0 1px 4px rgba(20, 34, 27, 0.22);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .switch-track[aria-checked="true"] .switch-thumb {
+      transform: translateX(20px);
+    }
+
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-anim {
+      animation: spinOnce 650ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Toast */
+    #globalToast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 60;
+    }
+    #globalToast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Subtle scrollbar for mobile frame */
+    .frame-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .frame-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="selection:bg-[#E6F4EE] selection:text-[#0F5C43]">
+
+  <!-- Global Live Toast -->
+  <div id="globalToast" role="status" aria-live="polite"
+       class="px-4 py-3 rounded-full bg-[#14221B] text-white text-sm font-medium shadow-xl flex items-center gap-2.5 border border-white/10">
+    <svg class="w-4 h-4 text-[#A7E3C6] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 6 9 17l-5-5"/>
+    </svg>
+    <span id="globalToastText">Copied to clipboard</span>
+  </div>
+
+  <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+
+    <!-- ========================================================= -->
+    <!-- SECTION 1: TOP DESIGN SYSTEM HEADER & TOKEN STRIP         -->
+    <!-- ========================================================= -->
+    <header class="space-y-6">
+      <!-- Top Masthead -->
+      <div class="card-botanical p-6 sm:p-8">
+        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+          <div class="space-y-3 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E6F4EE] border border-[#BCE3CE] text-[#0F5C43] text-xs font-semibold tracking-wide">
+              <span class="w-2 h-2 rounded-full bg-[#0F5C43]"></span>
+              Theme 1 of 4 · Calm Botanical — Canopy Light
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-[#14221B] leading-tight">
+              SplitWiser Design System
+            </h1>
+            <p class="text-sm sm:text-base text-[#4C5E54] leading-relaxed">
+              Wise &amp; Monarch-inspired organic FinTech serenity. Built on a warm porcelain canvas (<span class="font-mono-safe text-[#14221B] text-xs bg-[#EEF1EB] px-1.5 py-0.5 rounded">#F6F7F4</span>), crisp ambient cards with <span class="font-mono-safe text-[#14221B] text-xs bg-[#EEF1EB] px-1.5 py-0.5 rounded">20px</span> organic radii, deep botanical emerald hero hierarchy, strict tabular numerals, and zero-glare semantic clarity.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 lg:justify-end">
+            <a href="#interactive-hub" class="btn-primary px-5 py-2.5 text-sm font-semibold inline-flex items-center gap-2 no-underline">
+              <span>Interactive PWA Hub</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            </a>
+            <a href="#component-gallery" class="btn-outline px-4 py-2.5 text-sm font-semibold inline-flex items-center gap-2 no-underline">
+              <span>4 PRD Screens</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Color Token Swatches Strip -->
+        <div class="mt-8 pt-6 border-t border-[#DDE3D8]">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[#58695F]">Color Tokens · Click any swatch to copy hex</h2>
+            <span class="text-xs text-[#58695F]">WCAG AA verified · Never color-only semantics</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+            <button type="button" data-copy="#F6F7F4" class="swatch-btn group text-left p-2.5 rounded-[14px] border border-[#DDE3D8] bg-white hover:border-[#0F5C43] transition-colors cursor-pointer">
+              <div class="h-9 rounded-[10px] bg-[#F6F7F4] border border-[#DDE3D8] mb-2"></div>
+              <div class="text-xs font-semibold text-[#14221B]">Canvas</div>
+              <div class="text-xs font-mono-safe text-[#58695F] tabular">#F6F7F4</div>
+            </button>
+            <button type="button" data-copy="#FFFFFF" class="swatch-btn group text-left p-2.5 rounded-[14px] border border-[#DDE3D8] bg-white hover:border-[#0F5C43] transition-colors cursor-pointer">
+              <div class="h-9 rounded-[10px] bg-[#FFFFFF] border border-[#DDE3D8] mb-2"></div>
+              <div class="text-xs font-semibold text-[#14221B]">Card</div>
+              <div class="text-xs font-mono-safe text-[#58695F] tabular">#FFFFFF</div>
+            </button>
+            <button type="button" data-copy="#EEF1EB" class="swatch-btn group text-left p-2.5 rounded-[14px] border border-[#DDE3D8] bg-white hover:border-[#0F5C43] transition-colors cursor-pointer">
+              <div class="h-9 rounded-[10px] bg-[#EEF1EB] border border-[#DDE3D8] mb-2"></div>
+              <div class="text-xs font-semibold text-[#14221B]">Inset</div>
+              <div class="text-xs font-mono-safe text-[#58695F] tabular">#EEF1EB</div>
+            </button>
+            <button type="button" data-copy="#0F5C43" class="swatch-btn group text-left p-2.5 rounded-[14px] border border-[#DDE3D8] bg-white hover:border-[#0F5C43] transition-colors cursor-pointer">
+              <div class="h-9 rounded-[10px] bg-[#0F5C43] mb-2"></div>
+              <div class="text-xs font-semibold text-[#14221B]">Canopy</div>
+              <div class="text-xs font-mono-safe text-[#58695F] tabular">#0F5C43</div>
+            </button>
+            <button type="button" data-copy="#A7E3C6" class="swatch-btn group text-left p-2.5 rounded-[14px] border border-[#DDE3D8] bg-white hover:border-[#0F5C43] transition-colors cursor-pointer">
+              <div class="h-9 rounded-[10px] bg-[#A7E3C6] border border-[#BCE3CE] mb-2"></div>
+              <div class="text-xs font-semibold text-[#14221B]">Hero Mint</div>
+              <div class="text-xs font-mono-safe text-[#58695F] tabular">#A7E3C6</div>
+            </button>
+            <button type="button" data-copy="#0D6644" class="swatch-btn group text-left p-2.5 rounded-[14px] border border-[#DDE3D8] bg-white hover:border-[#0F5C43] transition-colors cursor-pointer">
+              <div class="h-9 rounded-[10px] bg-[#E7F6EE] border border-[#BCE3CE] flex items-center justify-center text-xs font-bold text-[#0D6644] mb-2">+Owed</div>
+              <div class="text-xs font-semibold text-[#14221B]">Credit</div>
+              <div class="text-xs font-mono-safe text-[#58695F] tabular">#0D6644</div>
+            </button>
+            <button type="button" data-copy="#B93822" class="swatch-btn group text-left p-2.5 rounded-[14px] border border-[#DDE3D8] bg-white hover:border-[#0F5C43] transition-colors cursor-pointer">
+              <div class="h-9 rounded-[10px] bg-[#FDF0ED] border border-[#F5C7BD] flex items-center justify-center text-xs font-bold text-[#B93822] mb-2">-Owe</div>
+              <div class="text-xs font-semibold text-[#14221B]">Debt</div>
+              <div class="text-xs font-mono-safe text-[#58695F] tabular">#B93822</div>
+            </button>
+            <button type="button" data-copy="#945B08" class="swatch-btn group text-left p-2.5 rounded-[14px] border border-[#DDE3D8] bg-white hover:border-[#0F5C43] transition-colors cursor-pointer">
+              <div class="h-9 rounded-[10px] bg-[#FEF7E6] border border-[#F5D896] flex items-center justify-center text-xs font-bold text-[#945B08] mb-2">Pending</div>
+              <div class="text-xs font-semibold text-[#14221B]">Amber</div>
+              <div class="text-xs font-mono-safe text-[#58695F] tabular">#945B08</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Typography + Core UI Component Kit Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Typography & Tabular Specimen -->
+        <div class="lg:col-span-5 card-botanical p-6 space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[#58695F]">Typography &amp; Tabular Numerals</h2>
+            <span class="text-xs font-mono-safe text-[#0F5C43] bg-[#E6F4EE] px-2.5 py-0.5 rounded-full font-medium">CSP-Safe Stack</span>
+          </div>
+
+          <div class="space-y-3">
+            <div class="p-3.5 rounded-[14px] bg-[#F6F7F4] border border-[#DDE3D8] flex items-baseline justify-between gap-4">
+              <div>
+                <div class="text-xs text-[#58695F]">Hero Balance · 32px Bold</div>
+                <div class="text-[32px] font-bold tracking-tight text-[#14221B] tabular leading-tight">€1,248.50</div>
+              </div>
+              <span class="text-xs font-mono-safe text-[#4C5E54]">tabular-nums</span>
+            </div>
+
+            <div class="p-3.5 rounded-[14px] bg-[#FFFFFF] border border-[#DDE3D8] space-y-1.5">
+              <div class="text-xs font-semibold text-[#58695F] mb-2">Decimal-Aligned Ledger Column Check</div>
+              <div class="flex justify-between text-sm">
+                <span class="text-[#4C5E54]">Maya (Creditor)</span>
+                <span class="font-semibold text-[#0D6644] tabular">+€63.33</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-[#4C5E54]">Bilal (Debtor)</span>
+                <span class="font-semibold text-[#B93822] tabular">-€38.33</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-[#4C5E54]">Sara (Debtor)</span>
+                <span class="font-semibold text-[#B93822] tabular">-€25.00</span>
+              </div>
+              <div class="pt-1.5 mt-1.5 border-t border-[#EEF1EB] flex justify-between text-xs font-semibold text-[#14221B]">
+                <span>Zero-Sum Check</span>
+                <span class="tabular">€0.00</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-[14px] bg-[#F3F5F0] border border-[#DDE3D8] flex items-center justify-between text-xs">
+              <span class="text-[#4C5E54]">Mono Payout ID</span>
+              <span class="font-mono-safe text-[#14221B] font-medium tabular">LT60 3250 0982 1445</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Core UI Component Kit -->
+        <div class="lg:col-span-7 card-botanical p-6 space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[#58695F]">Core UI Component Kit</h2>
+            <span class="text-xs text-[#58695F]">Min tap target 44px · Min text 12px</span>
+          </div>
+
+          <!-- Buttons -->
+          <div class="space-y-2">
+            <div class="text-xs font-medium text-[#58695F]">Interactive Actions</div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button type="button" onclick="showToast('Primary Canopy CTA tapped')" class="btn-primary px-5 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                Add Expense
+              </button>
+              <button type="button" onclick="showToast('Secondary Mint Tint CTA tapped')" class="btn-tint px-4 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                Settle Up
+              </button>
+              <button type="button" onclick="showToast('Secondary Outline button tapped')" class="btn-outline px-4 text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer">
+                View History
+              </button>
+              <button type="button" onclick="showToast('Destructive action requires confirmation')" class="px-4 min-h-[44px] rounded-full text-sm font-semibold bg-[#FDF0ED] text-[#B93822] border border-[#F5C7BD] hover:bg-[#FBE2DC] transition-colors cursor-pointer">
+                Reject
+              </button>
+            </div>
+          </div>
+
+          <!-- Semantic Badges & Currency Chips -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <div class="text-xs font-medium text-[#58695F]">Semantic Badges (Icon + Text)</div>
+              <div class="flex flex-wrap gap-2">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#E7F6EE] text-[#0D6644] border border-[#BCE3CE] tabular">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m7 17 10-10"/><path d="M7 7h10v10"/></svg>
+                  Owed $18.50
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FDF0ED] text-[#B93822] border border-[#F5C7BD] tabular">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7l10 10"/><path d="M17 7v10H7"/></svg>
+                  You owe €38.33
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF7E6] text-[#945B08] border border-[#F5D896]">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  Pending
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#EEF1EB] text-[#4A5A51] border border-[#D6DDD1]">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                  Edited v2
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF7E6] text-[#945B08] border border-[#F5D896]">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                  Invited
+                </span>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-medium text-[#58695F]">Isolated Currency Chips</div>
+              <div class="flex flex-wrap gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#0F5C43] text-white tabular">EUR · €</span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#EEF1EB] text-[#14221B] border border-[#DDE3D8] tabular">USD · $</span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#EEF1EB] text-[#14221B] border border-[#DDE3D8] tabular">PKR · Rs</span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#EEF1EB] text-[#14221B] border border-[#DDE3D8] tabular">GBP · £</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 409 Conflict Optimistic Concurrency Banner (FR-SYNC-02) -->
+          <div id="conflictBanner" class="p-3.5 rounded-[16px] bg-[#FEF7E6] border border-[#F5D896] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-[#FDEAB8] text-[#945B08] flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-[#945B08]">409 Conflict · Stale Revision</span>
+                  <span class="text-xs font-mono-safe px-1.5 py-0.5 rounded bg-white/70 text-[#945B08] border border-[#F5D896] tabular">v2 → v3</span>
+                </div>
+                <p id="conflictMessage" class="text-xs text-[#7A4B07] mt-0.5 leading-relaxed">
+                  "Dinner at Time Out" was updated by <strong>Bilal</strong> 2m ago. Reload latest changes before saving so nothing is overwritten.
+                </p>
+              </div>
+            </div>
+            <button type="button" id="reloadConflictBtn" class="px-3.5 min-h-[38px] rounded-full bg-[#945B08] text-white text-xs font-semibold hover:bg-[#7A4B07] transition-colors shrink-0 cursor-pointer">
+              Reload v3
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- SECTION 2: PRIMARY INTERACTIVE MOBILE PWA FRAME + RATIONALE -->
+    <!-- ========================================================= -->
+    <section id="interactive-hub" class="scroll-mt-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-[#0F5C43]">Primary Interactive Prototype</span>
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#14221B] mt-1">Group Detail Hub — Lisbon Trip</h2>
+        </div>
+        <p class="text-sm text-[#4C5E54]">Try clicking Refresh, Confirm/Reject, segmented tabs, and Simplify Debts.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Mobile PWA Frame (~396px) -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="phone-frame" aria-label="SplitWiser Lisbon Trip Mobile PWA Mockup">
+            <!-- Mobile Status Bar -->
+            <div class="px-6 pt-3 pb-2 bg-[#FFFFFF] flex items-center justify-between text-xs font-semibold text-[#14221B]">
+              <span class="tabular">9:41</span>
+              <div class="w-24 h-5 rounded-full bg-[#14221B]/10"></div>
+              <div class="flex items-center gap-1.5 text-[#14221B]">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+                <span class="tabular">100%</span>
+              </div>
+            </div>
+
+            <!-- App Top Header -->
+            <div class="px-4 pt-2 pb-3 bg-[#FFFFFF] border-b border-[#DDE3D8]">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <button type="button" onclick="showToast('Navigated back to Groups Home')" aria-label="Back to Groups"
+                          class="w-10 h-10 -ml-1 rounded-full hover:bg-[#EEF1EB] flex items-center justify-center text-[#14221B] transition-colors cursor-pointer shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                  </button>
+                  <div class="min-w-0">
+                    <h3 class="text-base font-bold text-[#14221B] truncate leading-tight">Lisbon Trip</h3>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                      <span class="w-1.5 h-1.5 rounded-full bg-[#0F5C43]"></span>
+                      <span id="hubFreshnessText" class="text-xs text-[#58695F] tabular">Updated 2m ago</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Avatar Cluster + Refresh -->
+                <div class="flex items-center gap-2 shrink-0">
+                  <div class="flex -space-x-2" aria-label="Group members Maya, Bilal, Sara">
+                    <span title="Maya (Active)" class="w-8 h-8 rounded-full bg-[#0F5C43] text-white text-xs font-bold flex items-center justify-center ring-2 ring-white">M</span>
+                    <span title="Bilal (Active)" class="w-8 h-8 rounded-full bg-[#3D7A68] text-white text-xs font-bold flex items-center justify-center ring-2 ring-white">B</span>
+                    <span title="Sara (Invited)" class="w-8 h-8 rounded-full bg-[#FEF7E6] text-[#945B08] border border-[#F5D896] text-xs font-bold flex items-center justify-center ring-2 ring-white">S</span>
+                  </div>
+                  <button type="button" id="hubRefreshBtn" title="Refresh group balances"
+                          class="w-10 h-10 rounded-full bg-[#F3F5F0] border border-[#DDE3D8] hover:bg-[#E6F4EE] hover:border-[#BCE3CE] text-[#14221B] flex items-center justify-center transition-colors cursor-pointer">
+                    <svg id="hubRefreshIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scrollable Mobile Body -->
+            <div class="p-4 pb-24 space-y-4 max-h-[760px] overflow-y-auto frame-scroll bg-[#F6F7F4]">
+
+              <!-- Deep Forest Emerald Hero Multi-Currency Card -->
+              <div class="hero-canopy p-5 text-white relative overflow-hidden">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="text-xs font-medium text-[#A7E3C6] tracking-wide uppercase">Your Net Balances · Isolated</span>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full bg-white/15 text-white/95 font-medium">2 currencies</span>
+                </div>
+
+                <!-- Isolated Currency Rows -->
+                <div class="space-y-3">
+                  <!-- EUR Row -->
+                  <div id="heroEurRow" class="flex items-center justify-between gap-3 pb-3 border-b border-white/15">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white/15 text-white tabular">EUR</span>
+                        <span id="heroEurLabel" class="text-xs text-white/85">You owe Maya</span>
+                      </div>
+                      <div id="heroEurAmount" class="text-[28px] font-bold tracking-tight tabular leading-tight mt-1">€38.33</div>
+                    </div>
+                    <span id="heroEurBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FDF0ED] text-[#B93822]">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7l10 10"/><path d="M17 7v10H7"/></svg>
+                      You owe
+                    </span>
+                  </div>
+
+                  <!-- USD Row -->
+                  <div class="flex items-center justify-between gap-3">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white/15 text-white tabular">USD</span>
+                        <span class="text-xs text-[#A7E3C6]">You are owed</span>
+                      </div>
+                      <div class="text-[24px] font-bold tracking-tight text-[#A7E3C6] tabular leading-tight mt-0.5">+$18.50</div>
+                    </div>
+                    <a href="#screen-settle" class="px-4 min-h-[44px] rounded-full bg-white text-[#0F5C43] hover:bg-[#E6F4EE] text-sm font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors no-underline shrink-0">
+                      <span>Settle Up</span>
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pinned Two-Sided Pending Confirmation Banner (FR-SET-02 / FR-SET-03) -->
+              <div id="pendingBanner" class="rounded-[20px] bg-[#FEF7E6] border border-[#F5D896] p-4 shadow-sm transition-all">
+                <div class="flex items-start gap-3">
+                  <div class="w-9 h-9 rounded-full bg-[#FDEAB8] text-[#945B08] flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-bold uppercase tracking-wide text-[#945B08]">Pending Confirmation</span>
+                      <span class="text-xs text-[#945B08] tabular">4m ago</span>
+                    </div>
+                    <p class="text-sm font-semibold text-[#14221B] mt-1 leading-snug">
+                      Bilal recorded <span class="tabular">€38.33</span> via Bank Transfer
+                    </p>
+                    <p class="text-xs text-[#7A4B07] mt-0.5">Ref: Revolut IBAN · Does not change balance until confirmed</p>
+
+                    <div class="grid grid-cols-2 gap-2.5 mt-3.5">
+                      <button type="button" id="confirmSettlementBtn" class="min-h-[44px] rounded-full bg-[#0F5C43] hover:bg-[#0B4734] text-white text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                        Confirm
+                      </button>
+                      <button type="button" id="rejectSettlementBtn" class="min-h-[44px] rounded-full bg-white hover:bg-[#FDF0ED] text-[#B93822] border border-[#F5C7BD] text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Resolved Settlement State (Hidden until Confirm/Reject clicked) -->
+              <div id="resolvedBanner" class="hidden rounded-[20px] p-4 border transition-all">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5">
+                    <span id="resolvedIcon" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0"></span>
+                    <div>
+                      <div id="resolvedTitle" class="text-sm font-bold"></div>
+                      <div id="resolvedSubtitle" class="text-xs mt-0.5"></div>
+                    </div>
+                  </div>
+                  <button type="button" id="resetSettlementDemoBtn" class="text-xs font-semibold underline text-[#0F5C43] hover:text-[#0B4734] shrink-0 cursor-pointer px-2 py-2">
+                    Reset demo
+                  </button>
+                </div>
+              </div>
+
+              <!-- Working Segmented Tabs -->
+              <div role="tablist" aria-label="Group sections" class="p-1.5 rounded-full bg-[#EEF1EB] border border-[#DDE3D8] grid grid-cols-3 gap-1">
+                <button type="button" role="tab" aria-selected="true" data-tab="expenses"
+                        class="hub-tab min-h-[40px] rounded-full text-xs font-semibold transition-all bg-white text-[#14221B] shadow-sm cursor-pointer">
+                  Expenses
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-tab="balances"
+                        class="hub-tab min-h-[40px] rounded-full text-xs font-semibold transition-all text-[#4C5E54] hover:text-[#14221B] cursor-pointer">
+                  Balances
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-tab="activity"
+                        class="hub-tab min-h-[40px] rounded-full text-xs font-semibold transition-all text-[#4C5E54] hover:text-[#14221B] cursor-pointer">
+                  Activity
+                </button>
+              </div>
+
+              <!-- TAB 1: EXPENSES FEED -->
+              <div id="tab-expenses" class="hub-panel space-y-2.5">
+                <!-- Expense 1 -->
+                <a href="#screen-tx-detail" class="block card-botanical p-3.5 hover:border-[#0F5C43]/40 transition-colors no-underline">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                      <div class="w-10 h-10 rounded-[14px] bg-[#E6F4EE] text-[#0F5C43] flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                      </div>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-sm font-bold text-[#14221B] truncate">Dinner at Time Out</span>
+                          <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#EEF1EB] text-[#4A5A51] border border-[#D6DDD1]">Edited v2</span>
+                        </div>
+                        <div class="text-xs text-[#58695F] mt-0.5">Multi-Payer (Sara, Bilal) · Exact</div>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-sm font-bold text-[#14221B] tabular">€105.00</div>
+                      <div class="text-xs font-semibold text-[#0D6644] tabular mt-0.5">Lent €10.00</div>
+                    </div>
+                  </div>
+                </a>
+
+                <!-- Expense 2 -->
+                <div class="card-botanical p-3.5">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                      <div class="w-10 h-10 rounded-[14px] bg-[#EEF1EB] text-[#3D7A68] flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+                      </div>
+                      <div class="min-w-0">
+                        <div class="text-sm font-bold text-[#14221B] truncate">Airport Taxi</div>
+                        <div class="text-xs text-[#58695F] mt-0.5">Paid by Maya · Equal (3)</div>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-sm font-bold text-[#14221B] tabular">€45.00</div>
+                      <div class="text-xs font-semibold text-[#B93822] tabular mt-0.5">Owe €15.00</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Expense 3 -->
+                <div class="card-botanical p-3.5">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                      <div class="w-10 h-10 rounded-[14px] bg-[#FEF7E6] text-[#945B08] flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/></svg>
+                      </div>
+                      <div class="min-w-0">
+                        <div class="text-sm font-bold text-[#14221B] truncate">Pastéis de Belém</div>
+                        <div class="text-xs text-[#58695F] mt-0.5">Paid by Maya · Equal (3)</div>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-sm font-bold text-[#14221B] tabular">€18.60</div>
+                      <div class="text-xs font-semibold text-[#B93822] tabular mt-0.5">Owe €6.20</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Expense 4 (Multi-Currency USD) -->
+                <div class="card-botanical p-3.5">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                      <div class="w-10 h-10 rounded-[14px] bg-[#E7F6EE] text-[#0D6644] flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+                      </div>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                          <span class="text-sm font-bold text-[#14221B] truncate">US eSIM Shared Data</span>
+                          <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#EEF1EB] text-[#14221B] tabular">USD</span>
+                        </div>
+                        <div class="text-xs text-[#58695F] mt-0.5">Paid by You · Equal (2)</div>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-sm font-bold text-[#14221B] tabular">$37.00</div>
+                      <div class="text-xs font-semibold text-[#0D6644] tabular mt-0.5">Owed $18.50</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 2: BALANCES & SIMPLIFY DEBTS -->
+              <div id="tab-balances" class="hub-panel hidden space-y-3">
+                <!-- Simplify Debts Toggle Card -->
+                <div class="card-botanical p-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <div class="text-sm font-bold text-[#14221B]">Simplify Debts</div>
+                    <div id="simplifySubtitle" class="text-xs text-[#58695F] mt-0.5">ON · Minimal 2 EUR transfers (saves 1)</div>
+                  </div>
+                  <button type="button" id="simplifyToggle" role="switch" aria-checked="true" aria-label="Toggle Simplify Debts" class="switch-track">
+                    <span class="switch-thumb"></span>
+                  </button>
+                </div>
+
+                <!-- Dynamic Transfer List -->
+                <div id="balancesTransferList" class="space-y-2.5"></div>
+
+                <!-- Explainable Simplification Expander ("How is this calculated?") -->
+                <div class="card-botanical overflow-hidden">
+                  <button type="button" id="whyExpandBtn" aria-expanded="true"
+                          class="w-full px-4 min-h-[44px] flex items-center justify-between text-xs font-semibold text-[#0F5C43] hover:bg-[#F6F7F4] transition-colors cursor-pointer">
+                    <span class="flex items-center gap-1.5">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+                      How is this calculated? (EUR Zero-Sum)
+                    </span>
+                    <svg id="whyChevron" class="w-4 h-4 transition-transform rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <div id="whyPanel" class="px-4 pb-4 pt-1 border-t border-[#EEF1EB] space-y-2 bg-[#FAFBF9]">
+                    <p class="text-xs text-[#58695F] leading-relaxed">
+                      Confirmed EUR net balances stay invariant whether Simplify Debts is ON or OFF:
+                    </p>
+                    <div class="space-y-1.5 text-xs">
+                      <div class="flex items-center justify-between">
+                        <span class="font-medium text-[#14221B]">Maya (Creditor)</span>
+                        <span class="font-bold text-[#0D6644] tabular">+€63.33</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span class="font-medium text-[#14221B]">Bilal (Debtor)</span>
+                        <span class="font-bold text-[#B93822] tabular">-€38.33</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span class="font-medium text-[#14221B]">Sara (Debtor)</span>
+                        <span class="font-bold text-[#B93822] tabular">-€25.00</span>
+                      </div>
+                      <div class="pt-1.5 border-t border-[#DDE3D8] flex items-center justify-between font-bold text-[#14221B]">
+                        <span>Total Ledger Sum</span>
+                        <span class="tabular text-[#0F5C43]">€0.00 ✓</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 3: CHRONOLOGICAL GROUP ACTIVITY -->
+              <div id="tab-activity" class="hub-panel hidden space-y-2.5">
+                <div class="card-botanical p-4 space-y-4">
+                  <div class="flex gap-3">
+                    <div class="flex flex-col items-center">
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#945B08] mt-1.5"></span>
+                      <span class="w-px flex-1 bg-[#DDE3D8] my-1"></span>
+                    </div>
+                    <div class="pb-1">
+                      <div class="text-xs font-semibold text-[#14221B]">Bilal recorded €38.33 Bank Transfer to Maya</div>
+                      <div class="text-xs text-[#945B08] mt-0.5 tabular">Pending confirmation · 4m ago</div>
+                    </div>
+                  </div>
+
+                  <div class="flex gap-3">
+                    <div class="flex flex-col items-center">
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#0F5C43] mt-1.5"></span>
+                      <span class="w-px flex-1 bg-[#DDE3D8] my-1"></span>
+                    </div>
+                    <div class="pb-1">
+                      <div class="text-xs font-semibold text-[#14221B]">Bilal edited "Dinner at Time Out" (v2)</div>
+                      <div class="text-xs text-[#4C5E54] mt-0.5 tabular">Total €100.00 → €105.00 · Today, 9:42 PM</div>
+                    </div>
+                  </div>
+
+                  <div class="flex gap-3">
+                    <div class="flex flex-col items-center">
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#3D7A68] mt-1.5"></span>
+                      <span class="w-px flex-1 bg-[#DDE3D8] my-1"></span>
+                    </div>
+                    <div class="pb-1">
+                      <div class="text-xs font-semibold text-[#14221B]">Sara added "Dinner at Time Out" (€100.00)</div>
+                      <div class="text-xs text-[#58695F] mt-0.5 tabular">Multi-payer · Today, 8:15 PM</div>
+                    </div>
+                  </div>
+
+                  <div class="flex gap-3">
+                    <div class="flex flex-col items-center">
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#3D7A68] mt-1.5"></span>
+                      <span class="w-px flex-1 bg-[#DDE3D8] my-1"></span>
+                    </div>
+                    <div class="pb-1">
+                      <div class="text-xs font-semibold text-[#14221B]">Bilal added "US eSIM Shared Data" ($37.00 USD)</div>
+                      <div class="text-xs text-[#58695F] mt-0.5 tabular">Equal split · Yesterday, 4:10 PM</div>
+                    </div>
+                  </div>
+
+                  <div class="flex gap-3">
+                    <div class="flex flex-col items-center">
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#C5CFC0] mt-1.5"></span>
+                    </div>
+                    <div>
+                      <div class="text-xs font-semibold text-[#14221B]">Maya invited sara@example.com</div>
+                      <div class="text-xs text-[#58695F] mt-0.5 tabular">Email-bound Magic Link sent · 2d ago</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating + Add Expense FAB inside Mobile Frame -->
+            <div class="absolute bottom-5 right-4 z-10">
+              <a href="#screen-add-expense"
+                 class="btn-primary px-5 min-h-[48px] text-sm font-bold inline-flex items-center gap-2 no-underline"
+                 style="box-shadow: var(--shadow-float);">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                <span>Add Expense</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Design Rationale Sidebar -->
+        <aside class="lg:col-span-7 space-y-5">
+          <div class="card-botanical p-6 sm:p-7 space-y-5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-[12px] bg-[#E6F4EE] text-[#0F5C43] flex items-center justify-center">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+              </div>
+              <div>
+                <h3 class="text-lg font-bold text-[#14221B]">Why Calm Botanical Works for Shared Money</h3>
+                <p class="text-xs text-[#58695F]">Architecture &amp; psychological ergonomics behind Canopy Light</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-[16px] bg-[#F6F7F4] border border-[#DDE3D8] space-y-1.5">
+                <div class="text-xs font-bold text-[#0F5C43] uppercase tracking-wide">01 · Zero-Glare Surface Layering</div>
+                <p class="text-sm text-[#4C5E54] leading-relaxed">
+                  Pure white cards float cleanly over warm porcelain (<span class="font-mono-safe text-xs">#F6F7F4</span>) with hairline <span class="font-mono-safe text-xs">#DDE3D8</span> edges—removing the clinical harshness of pure gray finance tables.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-[16px] bg-[#F6F7F4] border border-[#DDE3D8] space-y-1.5">
+                <div class="text-xs font-bold text-[#0F5C43] uppercase tracking-wide">02 · Isolated Currency Clarity</div>
+                <p class="text-sm text-[#4C5E54] leading-relaxed">
+                  The Canopy Emerald hero card stacks <strong class="text-[#14221B]">EUR</strong> and <strong class="text-[#14221B]">USD</strong> independently with tabular alignment—fulfilling FR-BAL-02 with zero misleading FX math.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-[16px] bg-[#F6F7F4] border border-[#DDE3D8] space-y-1.5">
+                <div class="text-xs font-bold text-[#945B08] uppercase tracking-wide">03 · Zero-Scroll Mutual Trust</div>
+                <p class="text-sm text-[#4C5E54] leading-relaxed">
+                  Amber <strong class="text-[#14221B]">Pending Confirmations</strong> pin directly beneath the hero so counterparties can verify transfers before balances mutate (FR-SET-02).
+                </p>
+              </div>
+
+              <div class="p-4 rounded-[16px] bg-[#F6F7F4] border border-[#DDE3D8] space-y-1.5">
+                <div class="text-xs font-bold text-[#0F5C43] uppercase tracking-wide">04 · Honest Sync Without WebSockets</div>
+                <p class="text-sm text-[#4C5E54] leading-relaxed">
+                  Subtle <span class="tabular font-medium text-[#14221B]">"Updated 2m ago"</span> freshness plus a 44px manual Refresh button pairs with optimistic concurrency (<span class="font-mono-safe text-xs">409</span>) for lean reliability.
+                </p>
+              </div>
+            </div>
+
+            <!-- Geometry & Token Spec Table -->
+            <div class="rounded-[16px] border border-[#DDE3D8] overflow-hidden">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-[#EEF1EB] text-[#4C5E54]">
+                  <tr>
+                    <th class="py-2.5 px-4 font-semibold">Element</th>
+                    <th class="py-2.5 px-4 font-semibold">Radius</th>
+                    <th class="py-2.5 px-4 font-semibold">Elevation / Border</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#EEF1EB] bg-white text-[#14221B]">
+                  <tr>
+                    <td class="py-2.5 px-4 font-medium">Cards &amp; Hero</td>
+                    <td class="py-2.5 px-4 font-mono-safe tabular">20px</td>
+                    <td class="py-2.5 px-4 text-[#4C5E54]">1px #DDE3D8 + 0 2px 12px ambient lift</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-4 font-medium">Bottom Sheets</td>
+                    <td class="py-2.5 px-4 font-mono-safe tabular">28px</td>
+                    <td class="py-2.5 px-4 text-[#4C5E54]">Elevated sheet shadow + drag pill</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-4 font-medium">Buttons, Tabs &amp; Badges</td>
+                    <td class="py-2.5 px-4 font-mono-safe tabular">9999px</td>
+                    <td class="py-2.5 px-4 text-[#4C5E54]">Full organic capsule · ≥44px tap zone</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SECTION 3: COMPLETE PRD COMPONENT GALLERY (2-COL GRID)    -->
+    <!-- ========================================================= -->
+    <section id="component-gallery" class="scroll-mt-8 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-[#0F5C43]">Complete PRD Screen Coverage</span>
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#14221B] mt-1">Core Mobile Sheets &amp; Flows</h2>
+        </div>
+        <p class="text-sm text-[#4C5E54]">All interactive: copy payout IDs, switch 4 split modes, resend invites, send Magic Link.</p>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-8 items-start">
+
+        <!-- ===================================================== -->
+        <!-- SCREEN 1: TRANSACTION DETAILS + FULL EDIT HISTORY     -->
+        <!-- ===================================================== -->
+        <article id="screen-tx-detail" class="scroll-mt-8 flex flex-col items-center">
+          <div class="w-full max-w-[396px] mb-3 flex items-center justify-between px-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#0F5C43]">Screen 01 · FR-HIST-02</span>
+            <span class="text-xs text-[#58695F]">Transaction Details &amp; Audit Diffs</span>
+          </div>
+
+          <div class="phone-frame bg-[#F6F7F4]">
+            <!-- Header -->
+            <div class="px-4 py-3.5 bg-white border-b border-[#DDE3D8] flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-9 h-9 rounded-full bg-[#F3F5F0] flex items-center justify-center text-[#14221B]">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+                </span>
+                <span class="text-sm font-bold text-[#14221B]">Expense Details</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="showToast('Opened Edit Expense v2 (optimistic lock enabled)')" class="px-3 min-h-[36px] rounded-full bg-[#E6F4EE] text-[#0F5C43] text-xs font-semibold hover:bg-[#D7EDE3] transition-colors cursor-pointer">Edit</button>
+                <button type="button" onclick="showToast('Soft-delete preserves audit log & allows Restore')" class="w-9 h-9 rounded-full hover:bg-[#FDF0ED] text-[#B93822] flex items-center justify-center transition-colors cursor-pointer" title="Soft-delete expense">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="p-4 space-y-3.5">
+              <!-- Expense Summary Header Card -->
+              <div class="card-botanical p-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <div class="inline-flex items-center gap-1.5 mb-1.5">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EEF1EB] text-[#4A5A51] border border-[#D6DDD1]">Edited · Rev #2</span>
+                      <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#E6F4EE] text-[#0F5C43]">EUR</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-[#14221B]">Dinner at Time Out</h3>
+                    <p class="text-xs text-[#58695F] mt-0.5 tabular">Fri, 12 Dec · 8:15 PM · Lisbon Trip</p>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-2xl font-bold text-[#14221B] tabular">€105.00</div>
+                    <div class="text-xs text-[#58695F] mt-0.5">Exact split</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Multi-Payer Breakdown -->
+              <div class="card-botanical p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#58695F]">Paid By (Multi-Payer)</span>
+                  <span class="text-xs font-semibold text-[#0F5C43] tabular">Sum €105.00 ✓</span>
+                </div>
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between text-sm">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-7 h-7 rounded-full bg-[#FEF7E6] border border-[#F5D896] text-[#945B08] text-xs font-bold flex items-center justify-center">S</span>
+                      <span class="font-medium text-[#14221B]">Sara</span>
+                    </div>
+                    <span class="font-bold text-[#14221B] tabular">€60.00</span>
+                  </div>
+                  <div class="flex items-center justify-between text-sm">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-7 h-7 rounded-full bg-[#3D7A68] text-white text-xs font-bold flex items-center justify-center">B</span>
+                      <span class="font-medium text-[#14221B]">Bilal</span>
+                    </div>
+                    <span class="font-bold text-[#14221B] tabular">€45.00</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Exact Split Breakdown -->
+              <div class="card-botanical p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#58695F]">Exact Split (3 Members)</span>
+                  <span class="text-xs text-[#58695F]">Share / Net</span>
+                </div>
+                <div class="divide-y divide-[#EEF1EB] text-sm">
+                  <div class="py-2 flex items-center justify-between">
+                    <span class="font-medium text-[#14221B]">Maya</span>
+                    <div class="text-right tabular">
+                      <span class="font-semibold text-[#14221B]">€35.00</span>
+                      <span class="text-xs font-semibold text-[#B93822] ml-2">(-€35.00)</span>
+                    </div>
+                  </div>
+                  <div class="py-2 flex items-center justify-between">
+                    <span class="font-medium text-[#14221B]">Bilal</span>
+                    <div class="text-right tabular">
+                      <span class="font-semibold text-[#14221B]">€35.00</span>
+                      <span class="text-xs font-semibold text-[#0D6644] ml-2">(+€10.00)</span>
+                    </div>
+                  </div>
+                  <div class="pt-2 flex items-center justify-between">
+                    <span class="font-medium text-[#14221B]">Sara</span>
+                    <div class="text-right tabular">
+                      <span class="font-semibold text-[#14221B]">€35.00</span>
+                      <span class="text-xs font-semibold text-[#0D6644] ml-2">(+€25.00)</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Prominent Immutable Edit History Timeline -->
+              <div class="card-botanical p-4 space-y-3.5 border-[#BCE3CE]">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-[#0F5C43]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                    <span class="text-xs font-bold uppercase tracking-wider text-[#0F5C43]">Edit History · Immutable</span>
+                  </div>
+                  <span class="text-xs text-[#58695F] tabular">2 revisions</span>
+                </div>
+
+                <!-- Rev #2 -->
+                <div class="flex gap-3">
+                  <div class="flex flex-col items-center">
+                    <span class="w-3 h-3 rounded-full bg-[#0F5C43] ring-4 ring-[#E6F4EE] mt-1"></span>
+                    <span class="w-0.5 flex-1 bg-[#DDE3D8] my-1.5"></span>
+                  </div>
+                  <div class="flex-1 space-y-2 pb-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-bold text-[#14221B]">Rev #2 · Edited by Bilal</span>
+                      <span class="text-xs text-[#58695F] tabular">9:42 PM</span>
+                    </div>
+
+                    <!-- Field Diffs -->
+                    <div class="p-3 rounded-[14px] bg-[#F6F7F4] border border-[#DDE3D8] space-y-2 text-xs">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[#4C5E54] font-medium">Total</span>
+                        <div class="flex items-center gap-1.5 tabular">
+                          <span class="line-through text-[#B93822] bg-[#FDF0ED] px-1.5 py-0.5 rounded">€100.00</span>
+                          <span class="text-[#58695F]">→</span>
+                          <span class="font-bold text-[#0D6644] bg-[#E7F6EE] border border-[#BCE3CE] px-1.5 py-0.5 rounded">€105.00</span>
+                        </div>
+                      </div>
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[#4C5E54] font-medium">Bilal paid</span>
+                        <div class="flex items-center gap-1.5 tabular">
+                          <span class="line-through text-[#B93822] bg-[#FDF0ED] px-1.5 py-0.5 rounded">€40.00</span>
+                          <span class="text-[#58695F]">→</span>
+                          <span class="font-bold text-[#0D6644] bg-[#E7F6EE] border border-[#BCE3CE] px-1.5 py-0.5 rounded">€45.00</span>
+                        </div>
+                      </div>
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[#4C5E54] font-medium">Maya's share</span>
+                        <div class="flex items-center gap-1.5 tabular">
+                          <span class="line-through text-[#B93822] bg-[#FDF0ED] px-1.5 py-0.5 rounded">€33.33</span>
+                          <span class="text-[#58695F]">→</span>
+                          <span class="font-bold text-[#0D6644] bg-[#E7F6EE] border border-[#BCE3CE] px-1.5 py-0.5 rounded">€35.00</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Rev #1 -->
+                <div class="flex gap-3">
+                  <div class="flex flex-col items-center">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#C5CFC0] mt-1"></span>
+                  </div>
+                  <div class="flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-bold text-[#4C5E54]">Rev #1 · Created by Sara</span>
+                      <span class="text-xs text-[#58695F] tabular">8:15 PM</span>
+                    </div>
+                    <p class="text-xs text-[#58695F] mt-0.5 tabular">Initial expense · €100.00 EUR · Sara €60, Bilal €40</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ===================================================== -->
+        <!-- SCREEN 2: SETTLE UP SHEET + RECIPIENT PAYOUT DETAILS  -->
+        <!-- ===================================================== -->
+        <article id="screen-settle" class="scroll-mt-8 flex flex-col items-center">
+          <div class="w-full max-w-[396px] mb-3 flex items-center justify-between px-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#0F5C43]">Screen 02 · FR-PAY-05 &amp; FR-SET-01</span>
+            <span class="text-xs text-[#58695F]">Settle Up &amp; 1-Tap Payout Copy</span>
+          </div>
+
+          <div class="sheet-botanical w-full max-w-[396px] overflow-hidden">
+            <!-- Sheet Handle + Header -->
+            <div class="pt-3 px-5 pb-3.5 border-b border-[#DDE3D8] bg-white">
+              <div class="w-10 h-1 rounded-full bg-[#C5CFC0] mx-auto mb-3"></div>
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-lg font-bold text-[#14221B]">Settle Up</h3>
+                  <div class="flex items-center gap-1.5 mt-0.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#0D6644]"></span>
+                    <span class="text-xs text-[#0D6644] font-medium">Balances refreshed just now</span>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F3F5F0] border border-[#DDE3D8] text-xs font-semibold text-[#14221B]">
+                  <span class="w-5 h-5 rounded-full bg-[#0F5C43] text-white text-xs font-bold flex items-center justify-center">M</span>
+                  Paying Maya
+                </span>
+              </div>
+            </div>
+
+            <div class="p-4 space-y-4 bg-[#F6F7F4]">
+              <!-- Maya's Payout Methods Directory -->
+              <div class="card-botanical p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#58695F]">Maya's Payout Methods</span>
+                  <span class="text-xs text-[#0F5C43] font-semibold">Group members only</span>
+                </div>
+
+                <!-- Method 1: Revolut IBAN (Preferred) -->
+                <div class="p-3 rounded-[16px] bg-[#E6F4EE]/60 border border-[#BCE3CE] flex items-center justify-between gap-2.5">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs font-bold text-[#14221B]">Revolut · IBAN</span>
+                      <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#0F5C43] text-white">Preferred</span>
+                    </div>
+                    <div class="text-xs text-[#4C5E54] mt-0.5">Maya Lin</div>
+                    <div class="text-xs font-mono-safe font-semibold text-[#14221B] mt-1 truncate tabular">LT60 3250 0982 1445 0219</div>
+                  </div>
+                  <button type="button" data-copy-btn="LT60 3250 0982 1445 0219"
+                          class="copy-payout-btn min-h-[40px] px-3.5 rounded-full bg-white border border-[#BCE3CE] text-[#0F5C43] hover:bg-[#0F5C43] hover:text-white text-xs font-bold transition-colors shrink-0 cursor-pointer">
+                    Copy
+                  </button>
+                </div>
+
+                <!-- Method 2: Easypaisa -->
+                <div class="p-3 rounded-[16px] bg-[#F6F7F4] border border-[#DDE3D8] flex items-center justify-between gap-2.5">
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-[#14221B]">Easypaisa</div>
+                    <div class="text-xs text-[#4C5E54]">Maya Lin</div>
+                    <div class="text-xs font-mono-safe font-semibold text-[#14221B] mt-0.5 tabular">+92 300 482 1904</div>
+                  </div>
+                  <button type="button" data-copy-btn="+92 300 482 1904"
+                          class="copy-payout-btn min-h-[40px] px-3.5 rounded-full bg-white border border-[#C5CFC0] text-[#14221B] hover:border-[#0F5C43] hover:text-[#0F5C43] text-xs font-semibold transition-colors shrink-0 cursor-pointer">
+                    Copy
+                  </button>
+                </div>
+
+                <!-- Method 3: GCash -->
+                <div class="p-3 rounded-[16px] bg-[#F6F7F4] border border-[#DDE3D8] flex items-center justify-between gap-2.5">
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-[#14221B]">GCash</div>
+                    <div class="text-xs text-[#4C5E54]">Maya Lin</div>
+                    <div class="text-xs font-mono-safe font-semibold text-[#14221B] mt-0.5 tabular">0917 552 8841</div>
+                  </div>
+                  <button type="button" data-copy-btn="0917 552 8841"
+                          class="copy-payout-btn min-h-[40px] px-3.5 rounded-full bg-white border border-[#C5CFC0] text-[#14221B] hover:border-[#0F5C43] hover:text-[#0F5C43] text-xs font-semibold transition-colors shrink-0 cursor-pointer">
+                    Copy
+                  </button>
+                </div>
+
+                <!-- Receive-Only Safety Guardrail (FR-PAY-03) -->
+                <div class="flex items-start gap-2 p-2.5 rounded-[12px] bg-[#EEF1EB] text-xs text-[#4C5E54]">
+                  <svg class="w-4 h-4 text-[#0F5C43] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <span>Receive-only details. Never enter credit/debit card numbers, CVVs, PINs, or passwords.</span>
+                </div>
+              </div>
+
+              <!-- Payment Method Toggle + Editable Amount -->
+              <div class="card-botanical p-4 space-y-3.5">
+                <!-- Cash / Bank Transfer Toggle -->
+                <div>
+                  <div class="text-xs font-semibold text-[#58695F] mb-2">Payment Method</div>
+                  <div class="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-[#EEF1EB] border border-[#DDE3D8]">
+                    <button type="button" data-paymethod="Bank Transfer" class="pay-method-btn min-h-[40px] rounded-full text-xs font-semibold bg-[#0F5C43] text-white transition-all cursor-pointer">
+                      Bank Transfer
+                    </button>
+                    <button type="button" data-paymethod="Cash" class="pay-method-btn min-h-[40px] rounded-full text-xs font-semibold text-[#4C5E54] hover:text-[#14221B] transition-all cursor-pointer">
+                      Cash
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Editable Amount -->
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label for="settleAmountInput" class="text-xs font-semibold text-[#58695F]">Settlement Amount (EUR)</label>
+                    <button type="button" id="copySettleAmountBtn" class="text-xs font-semibold text-[#0F5C43] hover:underline cursor-pointer">
+                      Copy 38.33
+                    </button>
+                  </div>
+                  <div class="relative flex items-center">
+                    <span class="absolute left-4 text-xl font-bold text-[#58695F]">€</span>
+                    <input id="settleAmountInput" type="number" step="0.01" min="0.01" value="38.33"
+                           class="input-botanical w-full rounded-[16px] pl-9 pr-4 py-3 text-2xl font-bold tabular text-[#14221B]" />
+                  </div>
+                  <div id="settleAmountHint" class="text-xs text-[#58695F] mt-1.5">Full suggested EUR balance · Partial amounts allowed</div>
+                </div>
+
+                <!-- Record Settlement CTA -->
+                <button type="button" id="recordSettlementBtn" class="btn-primary w-full text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+                  <span>Record Settlement (€38.33)</span>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
+                <p class="text-xs text-center text-[#58695F]">Enters <strong>Pending Confirmation</strong> until Maya taps Confirm.</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ===================================================== -->
+        <!-- SCREEN 3: FAST 3-TAP ADD EXPENSE SHEET                -->
+        <!-- ===================================================== -->
+        <article id="screen-add-expense" class="scroll-mt-8 flex flex-col items-center">
+          <div class="w-full max-w-[396px] mb-3 flex items-center justify-between px-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#0F5C43]">Screen 03 · FR-EXP-01 &amp; FR-EXP-05</span>
+            <span class="text-xs text-[#58695F]">3-Tap Add Expense &amp; 4 Split Modes</span>
+          </div>
+
+          <div class="sheet-botanical w-full max-w-[396px] overflow-hidden">
+            <!-- Header -->
+            <div class="pt-3 px-5 pb-3.5 border-b border-[#DDE3D8] bg-white">
+              <div class="w-10 h-1 rounded-full bg-[#C5CFC0] mx-auto mb-3"></div>
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-lg font-bold text-[#14221B]">Add Expense</h3>
+                  <p class="text-xs text-[#58695F]">Lisbon Trip · 3-tap default ready</p>
+                </div>
+                <button type="button" id="testRoundingBtn" class="px-3 min-h-[36px] rounded-full bg-[#E6F4EE] border border-[#BCE3CE] text-[#0F5C43] text-xs font-semibold hover:bg-[#D7EDE3] transition-colors cursor-pointer">
+                  Test €10 ÷ 3
+                </button>
+              </div>
+            </div>
+
+            <div class="p-4 space-y-4 bg-[#F6F7F4]">
+              <!-- Oversized Amount + Currency Pill -->
+              <div class="card-botanical p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-baseline gap-1.5 flex-1 min-w-0">
+                    <span id="addCurrencySymbol" class="text-3xl font-bold text-[#58695F]">€</span>
+                    <input id="addAmountInput" type="number" step="0.01" min="0.01" value="45.00" aria-label="Expense amount"
+                           class="w-full bg-transparent text-4xl font-bold tracking-tight text-[#14221B] tabular focus:outline-none" />
+                  </div>
+                  <!-- Interactive Currency Pill -->
+                  <button type="button" id="currencyPillBtn" title="Click to switch currency"
+                          class="min-h-[44px] px-3.5 rounded-full bg-[#0F5C43] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#0B4734] transition-colors cursor-pointer shrink-0 tabular">
+                    <span id="currencyPillCode">EUR</span>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                </div>
+
+                <!-- Description Input -->
+                <input id="addDescInput" type="text" value="Airport Taxi" placeholder="What was this for?"
+                       class="input-botanical w-full rounded-[14px] px-3.5 py-2.5 text-sm font-medium" />
+
+                <!-- Progressive Disclosure Pills: Paid By / Multi-Payer + Date -->
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <button type="button" id="payerModeBtn"
+                          class="min-h-[40px] px-3.5 rounded-full bg-[#E6F4EE] border border-[#BCE3CE] text-[#0F5C43] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#D7EDE3] transition-colors cursor-pointer">
+                    <span id="payerModeLabel">Paid by You ▾</span>
+                  </button>
+                  <span class="min-h-[40px] px-3.5 rounded-full bg-[#EEF1EB] border border-[#DDE3D8] text-[#4C5E54] text-xs font-medium inline-flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                    Today
+                  </span>
+                </div>
+
+                <!-- Expandable Multi-Payer Mini Drawer -->
+                <div id="multiPayerDrawer" class="hidden p-3 rounded-[14px] bg-[#F6F7F4] border border-[#DDE3D8] space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-[#14221B]">Multi-Payer Split</span>
+                    <span id="multiPayerStatus" class="font-semibold text-[#0D6644] tabular">Balanced ✓</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div class="p-2 rounded-[10px] bg-white border border-[#DDE3D8]">
+                      <div class="text-[#58695F]">You (Bilal)</div>
+                      <div id="mpBilal" class="font-bold text-[#14221B] tabular mt-0.5">€25.00</div>
+                    </div>
+                    <div class="p-2 rounded-[10px] bg-white border border-[#DDE3D8]">
+                      <div class="text-[#58695F]">Maya</div>
+                      <div id="mpMaya" class="font-bold text-[#14221B] tabular mt-0.5">€20.00</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Working 4-Mode Split Switcher -->
+              <div class="card-botanical p-4 space-y-3.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#58695F]">Split Mode</span>
+                  <span id="splitValidationBadge" class="text-xs font-semibold text-[#0D6644] bg-[#E7F6EE] border border-[#BCE3CE] px-2.5 py-0.5 rounded-full tabular">Balanced ✓</span>
+                </div>
+
+                <div role="tablist" aria-label="Split modes" class="grid grid-cols-4 gap-1 p-1 rounded-full bg-[#EEF1EB] border border-[#DDE3D8]">
+                  <button type="button" data-split="equal" class="split-mode-btn min-h-[38px] rounded-full text-xs font-semibold bg-[#0F5C43] text-white transition-all cursor-pointer">Equal</button>
+                  <button type="button" data-split="exact" class="split-mode-btn min-h-[38px] rounded-full text-xs font-semibold text-[#4C5E54] hover:text-[#14221B] transition-all cursor-pointer">Exact</button>
+                  <button type="button" data-split="percent" class="split-mode-btn min-h-[38px] rounded-full text-xs font-semibold text-[#4C5E54] hover:text-[#14221B] transition-all cursor-pointer">%</button>
+                  <button type="button" data-split="shares" class="split-mode-btn min-h-[38px] rounded-full text-xs font-semibold text-[#4C5E54] hover:text-[#14221B] transition-all cursor-pointer">Shares</button>
+                </div>
+
+                <!-- Dynamic Participant Rows -->
+                <div id="splitRowsContainer" class="space-y-2"></div>
+
+                <!-- Deterministic Penny-Rounding Callout (FR-EXP-06) -->
+                <div id="roundingCallout" class="p-3 rounded-[14px] bg-[#E6F4EE]/70 border border-[#BCE3CE] flex items-start gap-2 text-xs text-[#0D6644]">
+                  <svg class="w-4 h-4 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                  <span id="roundingCalloutText" class="leading-relaxed">Integer minor-unit math · Exact division (€15.00 each). Try "Test €10 ÷ 3" to see Largest Remainder penny allocation.</span>
+                </div>
+
+                <!-- Save Expense CTA -->
+                <button type="button" id="saveExpenseBtn" class="btn-primary w-full text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+                  <span>Save Expense</span>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ===================================================== -->
+        <!-- SCREEN 4: GROUPS HOME + EMAIL-BOUND AUTH & MEMBERS    -->
+        <!-- ===================================================== -->
+        <article id="screen-groups-auth" class="scroll-mt-8 flex flex-col items-center">
+          <div class="w-full max-w-[396px] mb-3 flex items-center justify-between px-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#0F5C43]">Screen 04 · FR-AUTH &amp; FR-GRP</span>
+            <span class="text-xs text-[#58695F]">Groups Home, Invited Members &amp; Magic Link</span>
+          </div>
+
+          <div class="phone-frame bg-[#F6F7F4]">
+            <!-- Groups Home Header -->
+            <div class="px-4 py-3.5 bg-white border-b border-[#DDE3D8] flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-[10px] bg-[#0F5C43] text-[#A7E3C6] font-bold text-sm flex items-center justify-center">S</span>
+                <span class="text-base font-bold text-[#14221B]">SplitWiser</span>
+              </div>
+              <button type="button" onclick="showToast('Create New Group modal opened')" class="px-3.5 min-h-[38px] rounded-full bg-[#0F5C43] text-white text-xs font-bold hover:bg-[#0B4734] transition-colors cursor-pointer">
+                + New Group
+              </button>
+            </div>
+
+            <div class="p-4 space-y-4">
+              <!-- Active Groups List -->
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#58695F]">Active Groups (3)</span>
+                  <span class="text-xs text-[#0F5C43] font-semibold">Groups-only ledger</span>
+                </div>
+
+                <!-- Group 1: Lisbon Trip -->
+                <a href="#interactive-hub" class="block card-botanical p-3.5 hover:border-[#0F5C43] transition-colors no-underline">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-[#14221B]">Lisbon Trip</span>
+                        <span class="w-2 h-2 rounded-full bg-[#945B08]" title="1 pending confirmation"></span>
+                      </div>
+                      <div class="text-xs text-[#58695F] mt-0.5">3 members · 1 pending confirmation</div>
+                    </div>
+                    <div class="text-right space-y-1">
+                      <div class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FDF0ED] text-[#B93822] border border-[#F5C7BD] tabular">-€38.33</div>
+                      <div class="block text-xs font-semibold text-[#0D6644] tabular">+$18.50 USD</div>
+                    </div>
+                  </div>
+                </a>
+
+                <!-- Group 2: Flat 4B -->
+                <div class="card-botanical p-3.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-sm font-bold text-[#14221B]">Flat 4B</div>
+                      <div class="text-xs text-[#58695F] mt-0.5">4 members · Utilities &amp; rent</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#E7F6EE] text-[#0D6644] border border-[#BCE3CE] tabular">+£142.00</span>
+                  </div>
+                </div>
+
+                <!-- Group 3: Friday Dinners -->
+                <div class="card-botanical p-3.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-sm font-bold text-[#14221B]">Friday Dinners</div>
+                      <div class="text-xs text-[#58695F] mt-0.5">6 members · EUR</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#EEF1EB] text-[#4A5A51] border border-[#D6DDD1]">All settled ✓</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Member Status Panel (Email-Bound Invited vs Active) -->
+              <div class="card-botanical p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#58695F]">Lisbon Trip Members</span>
+                  <span class="text-xs text-[#58695F]">Email-bound</span>
+                </div>
+
+                <div class="divide-y divide-[#EEF1EB]">
+                  <div class="py-2 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-[#14221B]">Maya Lin</div>
+                      <div class="text-xs text-[#58695F] truncate">maya@example.com</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#E7F6EE] text-[#0D6644] border border-[#BCE3CE] shrink-0">Active</span>
+                  </div>
+
+                  <div class="py-2 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-[#14221B]">Bilal Ahmed</div>
+                      <div class="text-xs text-[#58695F] truncate">bilal@example.com</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#E7F6EE] text-[#0D6644] border border-[#BCE3CE] shrink-0">Active</span>
+                  </div>
+
+                  <div class="pt-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-[#14221B] truncate">sara@example.com</span>
+                      </div>
+                      <span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#FEF7E6] text-[#945B08] border border-[#F5D896]">
+                        Invited · Auto-inherits on login
+                      </span>
+                    </div>
+                    <button type="button" id="resendInviteBtn"
+                            class="min-h-[38px] px-3 rounded-full bg-white border border-[#C5CFC0] hover:border-[#0F5C43] hover:text-[#0F5C43] text-xs font-semibold text-[#14221B] transition-colors shrink-0 cursor-pointer">
+                      Resend Invite
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Compact Email Magic Link Sign-In Card (Zero Google Auth / Zero Passwords) -->
+              <div class="card-botanical p-4 border-[#BCE3CE] bg-white space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-full bg-[#E6F4EE] text-[#0F5C43] flex items-center justify-center">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                    </span>
+                    <span class="text-sm font-bold text-[#14221B]">Email Magic Link Sign-In</span>
+                  </div>
+                  <span class="text-xs text-[#58695F]">No passwords</span>
+                </div>
+
+                <div id="magicLinkForm" class="space-y-2.5">
+                  <input id="magicEmailInput" type="email" value="sara@example.com" placeholder="you@example.com"
+                         class="input-botanical w-full rounded-[14px] px-3.5 py-2.5 text-sm font-medium" />
+                  <button type="button" id="sendMagicLinkBtn" class="btn-primary w-full text-sm font-bold cursor-pointer">
+                    Send Magic Link
+                  </button>
+                  <p class="text-xs text-[#58695F] text-center">Single-use 15-min link · Zero social OAuth tracking</p>
+                </div>
+
+                <div id="magicLinkSent" class="hidden p-3.5 rounded-[14px] bg-[#E7F6EE] border border-[#BCE3CE] space-y-2">
+                  <div class="flex items-center gap-2 text-xs font-bold text-[#0D6644]">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>
+                    <span>Magic Link sent to <span id="magicSentTarget">sara@example.com</span></span>
+                  </div>
+                  <p class="text-xs text-[#0D6644]/90 leading-relaxed">Open the email on this device to auto-inherit all groups &amp; balances bound to this address.</p>
+                  <button type="button" id="resetMagicLinkBtn" class="text-xs font-bold underline text-[#0F5C43] cursor-pointer">
+                    Use another email
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="pt-6 border-t border-[#DDE3D8] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#58695F]">
+      <div>SplitWiser · Theme 1 of 4 — <strong class="text-[#14221B]">Calm Botanical (Canopy Light)</strong></div>
+      <div>100% Free Utility · Self-Contained Interactive HTML · Zero External Fonts</div>
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- VANILLA JS INTERACTIVITY                                  -->
+  <!-- ========================================================= -->
+  <script>
+    // ---- Global Toast Helper ----
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('globalToast');
+      const text = document.getElementById('globalToastText');
+      text.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    function copyTextSafe(value, onDone) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).then(onDone).catch(() => {
+          fallbackCopy(value);
+          onDone();
+        });
+      } else {
+        fallbackCopy(value);
+        onDone();
+      }
+    }
+
+    function fallbackCopy(value) {
+      const ta = document.createElement('textarea');
+      ta.value = value;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // ---- 1. Swatch Copy ----
+    document.querySelectorAll('.swatch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const hex = btn.getAttribute('data-copy');
+        copyTextSafe(hex, () => showToast(`Copied token ${hex}`));
+      });
+    });
+
+    // ---- 2. 409 Conflict Banner Demo ----
+    const reloadConflictBtn = document.getElementById('reloadConflictBtn');
+    const conflictBanner = document.getElementById('conflictBanner');
+    const conflictMessage = document.getElementById('conflictMessage');
+    let conflictResolved = false;
+
+    reloadConflictBtn.addEventListener('click', () => {
+      if (!conflictResolved) {
+        conflictResolved = true;
+        conflictBanner.className = 'p-3.5 rounded-[16px] bg-[#E7F6EE] border border-[#BCE3CE] flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        conflictMessage.className = 'text-xs text-[#0D6644] mt-0.5 leading-relaxed';
+        conflictMessage.innerHTML = 'Reloaded latest <strong>Rev #3</strong> cleanly. Zero silent overwrites.';
+        reloadConflictBtn.textContent = 'Simulate 409';
+        reloadConflictBtn.className = 'px-3.5 min-h-[38px] rounded-full bg-[#0F5C43] text-white text-xs font-semibold hover:bg-[#0B4734] transition-colors shrink-0 cursor-pointer';
+        showToast('Loaded latest revision v3');
+      } else {
+        conflictResolved = false;
+        conflictBanner.className = 'p-3.5 rounded-[16px] bg-[#FEF7E6] border border-[#F5D896] flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        conflictMessage.className = 'text-xs text-[#7A4B07] mt-0.5 leading-relaxed';
+        conflictMessage.innerHTML = '"Dinner at Time Out" was updated by <strong>Bilal</strong> 2m ago. Reload latest changes before saving so nothing is overwritten.';
+        reloadConflictBtn.textContent = 'Reload v3';
+        reloadConflictBtn.className = 'px-3.5 min-h-[38px] rounded-full bg-[#945B08] text-white text-xs font-semibold hover:bg-[#7A4B07] transition-colors shrink-0 cursor-pointer';
+      }
+    });
+
+    // ---- 3. Hub Refresh Button ----
+    const hubRefreshBtn = document.getElementById('hubRefreshBtn');
+    const hubRefreshIcon = document.getElementById('hubRefreshIcon');
+    const hubFreshnessText = document.getElementById('hubFreshnessText');
+
+    hubRefreshBtn.addEventListener('click', () => {
+      hubRefreshIcon.classList.remove('spin-anim');
+      void hubRefreshIcon.offsetWidth;
+      hubRefreshIcon.classList.add('spin-anim');
+      hubFreshnessText.textContent = 'Refreshing…';
+      setTimeout(() => {
+        hubFreshnessText.textContent = 'Updated just now';
+        showToast('Lisbon Trip balances refreshed');
+      }, 450);
+    });
+
+    // ---- 4. Pending Confirmation Confirm / Reject / Reset ----
+    const pendingBanner = document.getElementById('pendingBanner');
+    const resolvedBanner = document.getElementById('resolvedBanner');
+    const resolvedIcon = document.getElementById('resolvedIcon');
+    const resolvedTitle = document.getElementById('resolvedTitle');
+    const resolvedSubtitle = document.getElementById('resolvedSubtitle');
+    const heroEurLabel = document.getElementById('heroEurLabel');
+    const heroEurAmount = document.getElementById('heroEurAmount');
+    const heroEurBadge = document.getElementById('heroEurBadge');
+
+    document.getElementById('confirmSettlementBtn').addEventListener('click', () => {
+      pendingBanner.classList.add('hidden');
+      resolvedBanner.classList.remove('hidden');
+      resolvedBanner.className = 'rounded-[20px] p-4 border bg-[#E7F6EE] border-[#BCE3CE] transition-all';
+      resolvedIcon.className = 'w-8 h-8 rounded-full bg-[#0F5C43] text-white flex items-center justify-center shrink-0';
+      resolvedIcon.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>';
+      resolvedTitle.className = 'text-sm font-bold text-[#0D6644]';
+      resolvedTitle.textContent = 'Settlement Confirmed (€38.33)';
+      resolvedSubtitle.className = 'text-xs text-[#0D6644]/90 mt-0.5';
+      resolvedSubtitle.textContent = 'Confirmed EUR balance with Maya is now €0.00.';
+
+      heroEurLabel.textContent = 'EUR balance settled';
+      heroEurAmount.textContent = '€0.00';
+      heroEurBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#A7E3C6] text-[#0B4734]';
+      heroEurBadge.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> Settled';
+      showToast('Settlement confirmed · EUR balance updated to €0.00');
+    });
+
+    document.getElementById('rejectSettlementBtn').addEventListener('click', () => {
+      pendingBanner.classList.add('hidden');
+      resolvedBanner.classList.remove('hidden');
+      resolvedBanner.className = 'rounded-[20px] p-4 border bg-[#FDF0ED] border-[#F5C7BD] transition-all';
+      resolvedIcon.className = 'w-8 h-8 rounded-full bg-[#B93822] text-white flex items-center justify-center shrink-0';
+      resolvedIcon.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+      resolvedTitle.className = 'text-sm font-bold text-[#B93822]';
+      resolvedTitle.textContent = 'Settlement Rejected';
+      resolvedSubtitle.className = 'text-xs text-[#B93822]/90 mt-0.5';
+      resolvedSubtitle.textContent = 'Bilal was notified · €38.33 balance remains open.';
+      showToast('Settlement rejected · Balance unchanged');
+    });
+
+    document.getElementById('resetSettlementDemoBtn').addEventListener('click', () => {
+      resolvedBanner.classList.add('hidden');
+      pendingBanner.classList.remove('hidden');
+      heroEurLabel.textContent = 'You owe Maya';
+      heroEurAmount.textContent = '€38.33';
+      heroEurBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FDF0ED] text-[#B93822]';
+      heroEurBadge.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7l10 10"/><path d="M17 7v10H7"/></svg> You owe';
+      showToast('Pending confirmation demo reset');
+    });
+
+    // ---- 5. Hub Segmented Tabs ----
+    const hubTabs = document.querySelectorAll('.hub-tab');
+    const hubPanels = document.querySelectorAll('.hub-panel');
+
+    hubTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-tab');
+        hubTabs.forEach(t => {
+          const active = t === tab;
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+          t.className = active
+            ? 'hub-tab min-h-[40px] rounded-full text-xs font-semibold transition-all bg-white text-[#14221B] shadow-sm cursor-pointer'
+            : 'hub-tab min-h-[40px] rounded-full text-xs font-semibold transition-all text-[#4C5E54] hover:text-[#14221B] cursor-pointer';
+        });
+        hubPanels.forEach(p => {
+          p.classList.toggle('hidden', p.id !== `tab-${target}`);
+        });
+      });
+    });
+
+    // ---- 6. Simplify Debts Toggle & Balances Renderer ----
+    let simplifyOn = true;
+    const simplifyToggle = document.getElementById('simplifyToggle');
+    const simplifySubtitle = document.getElementById('simplifySubtitle');
+    const balancesTransferList = document.getElementById('balancesTransferList');
+
+    const simplifiedTransfers = [
+      { from: 'You (Bilal)', to: 'Maya', amount: '€38.33', cur: 'EUR', tone: 'debt', cta: true },
+      { from: 'Sara', to: 'Maya', amount: '€25.00', cur: 'EUR', tone: 'neutral', cta: false },
+      { from: 'Sara', to: 'You (Bilal)', amount: '$18.50', cur: 'USD', tone: 'credit', cta: false }
+    ];
+
+    const pairwiseTransfers = [
+      { from: 'You (Bilal)', to: 'Maya', amount: '€48.33', cur: 'EUR', tone: 'debt', cta: true },
+      { from: 'Sara', to: 'Maya', amount: '€15.00', cur: 'EUR', tone: 'neutral', cta: false },
+      { from: 'Sara', to: 'You (Bilal)', amount: '€10.00', cur: 'EUR', tone: 'credit', cta: false },
+      { from: 'Sara', to: 'You (Bilal)', amount: '$18.50', cur: 'USD', tone: 'credit', cta: false }
+    ];
+
+    function renderBalances() {
+      const list = simplifyOn ? simplifiedTransfers : pairwiseTransfers;
+      simplifySubtitle.textContent = simplifyOn
+        ? 'ON · Minimal 2 EUR transfers (saves 1)'
+        : 'OFF · Pairwise direct edges (3 EUR transfers)';
+
+      balancesTransferList.innerHTML = list.map(item => {
+        const amtClass = item.tone === 'debt'
+          ? 'text-[#B93822]'
+          : item.tone === 'credit'
+            ? 'text-[#0D6644]'
+            : 'text-[#14221B]';
+        return `
+          <div class="card-botanical p-3.5 flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 text-sm font-bold text-[#14221B]">
+                <span class="truncate">${item.from}</span>
+                <span class="text-[#58695F]">→</span>
+                <span class="truncate">${item.to}</span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#EEF1EB] text-[#4A5A51] tabular">${item.cur}</span>
+                <span class="text-xs font-bold tabular ${amtClass}">${item.amount}</span>
+              </div>
+            </div>
+            ${item.cta
+              ? `<a href="#screen-settle" class="min-h-[38px] px-3.5 rounded-full bg-[#0F5C43] text-white text-xs font-bold inline-flex items-center hover:bg-[#0B4734] transition-colors no-underline shrink-0">Settle</a>`
+              : `<span class="text-xs font-medium text-[#58695F] shrink-0">${item.tone === 'credit' ? 'Owed to you' : 'Group peer'}</span>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+    renderBalances();
+
+    simplifyToggle.addEventListener('click', () => {
+      simplifyOn = !simplifyOn;
+      simplifyToggle.setAttribute('aria-checked', String(simplifyOn));
+      renderBalances();
+      showToast(simplifyOn ? 'Simplify Debts ON (2 EUR transfers)' : 'Simplify Debts OFF (Pairwise view)');
+    });
+
+    // Why expander
+    const whyExpandBtn = document.getElementById('whyExpandBtn');
+    const whyPanel = document.getElementById('whyPanel');
+    const whyChevron = document.getElementById('whyChevron');
+    whyExpandBtn.addEventListener('click', () => {
+      const expanded = whyExpandBtn.getAttribute('aria-expanded') === 'true';
+      whyExpandBtn.setAttribute('aria-expanded', String(!expanded));
+      whyPanel.classList.toggle('hidden', expanded);
+      whyChevron.classList.toggle('rotate-180', !expanded);
+    });
+
+    // ---- 7. Settle Up Sheet Interactivity ----
+    document.querySelectorAll('.copy-payout-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-copy-btn');
+        copyTextSafe(val, () => {
+          const orig = btn.textContent;
+          btn.textContent = '✓ Copied';
+          btn.classList.add('bg-[#0F5C43]', 'text-white', 'border-[#0F5C43]');
+          showToast(`Copied payout details: ${val}`);
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('bg-[#0F5C43]', 'text-white', 'border-[#0F5C43]');
+          }, 1800);
+        });
+      });
+    });
+
+    let selectedPayMethod = 'Bank Transfer';
+    document.querySelectorAll('.pay-method-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedPayMethod = btn.getAttribute('data-paymethod');
+        document.querySelectorAll('.pay-method-btn').forEach(b => {
+          const active = b === btn;
+          b.className = active
+            ? 'pay-method-btn min-h-[40px] rounded-full text-xs font-semibold bg-[#0F5C43] text-white transition-all cursor-pointer'
+            : 'pay-method-btn min-h-[40px] rounded-full text-xs font-semibold text-[#4C5E54] hover:text-[#14221B] transition-all cursor-pointer';
+        });
+      });
+    });
+
+    const settleAmountInput = document.getElementById('settleAmountInput');
+    const copySettleAmountBtn = document.getElementById('copySettleAmountBtn');
+    const settleAmountHint = document.getElementById('settleAmountHint');
+    const recordSettlementBtn = document.getElementById('recordSettlementBtn');
+
+    function updateSettleUI() {
+      const val = parseFloat(settleAmountInput.value) || 0;
+      const fmt = val.toFixed(2);
+      copySettleAmountBtn.textContent = `Copy ${fmt}`;
+      recordSettlementBtn.querySelector('span').textContent = `Record Settlement (€${fmt})`;
+      if (val > 38.33) {
+        settleAmountHint.textContent = `Exceeds suggested €38.33 by €${(val - 38.33).toFixed(2)} (over-settlement allowed)`;
+        settleAmountHint.className = 'text-xs text-[#945B08] font-medium mt-1.5';
+      } else if (val > 0 && val < 38.33) {
+        settleAmountHint.textContent = `Partial settlement · €${(38.33 - val).toFixed(2)} will remain open`;
+        settleAmountHint.className = 'text-xs text-[#0F5C43] font-medium mt-1.5';
+      } else {
+        settleAmountHint.textContent = 'Full suggested EUR balance · Partial amounts allowed';
+        settleAmountHint.className = 'text-xs text-[#58695F] mt-1.5';
+      }
+    }
+    settleAmountInput.addEventListener('input', updateSettleUI);
+
+    copySettleAmountBtn.addEventListener('click', () => {
+      const val = (parseFloat(settleAmountInput.value) || 0).toFixed(2);
+      copyTextSafe(val, () => showToast(`Copied amount ${val}`));
+    });
+
+    recordSettlementBtn.addEventListener('click', () => {
+      const val = (parseFloat(settleAmountInput.value) || 0).toFixed(2);
+      showToast(`Recorded €${val} (${selectedPayMethod}) · Pending Maya's confirmation`);
+    });
+
+    // ---- 8. Fast 3-Tap Add Expense Sheet (4 Split Modes + Integer Minor Units) ----
+    const currencies = [
+      { code: 'EUR', sym: '€' },
+      { code: 'USD', sym: '$' },
+      { code: 'PKR', sym: 'Rs ' },
+      { code: 'GBP', sym: '£' }
+    ];
+    let curIdx = 0;
+    let splitMode = 'equal';
+    let isMultiPayer = false;
+
+    const members = [
+      { id: 'maya', name: 'Maya', init: 'M', bg: '#0F5C43', fg: '#FFFFFF', included: true, exact: 1500, pct: 33.34, shares: 1 },
+      { id: 'bilal', name: 'Bilal (You)', init: 'B', bg: '#3D7A68', fg: '#FFFFFF', included: true, exact: 1500, pct: 33.33, shares: 1 },
+      { id: 'sara', name: 'Sara', init: 'S', bg: '#FEF7E6', fg: '#945B08', included: true, exact: 1500, pct: 33.33, shares: 1 }
+    ];
+
+    const addAmountInput = document.getElementById('addAmountInput');
+    const addCurrencySymbol = document.getElementById('addCurrencySymbol');
+    const currencyPillBtn = document.getElementById('currencyPillBtn');
+    const currencyPillCode = document.getElementById('currencyPillCode');
+    const splitRowsContainer = document.getElementById('splitRowsContainer');
+    const splitValidationBadge = document.getElementById('splitValidationBadge');
+    const roundingCalloutText = document.getElementById('roundingCalloutText');
+
+    function getTotalCents() {
+      const n = parseFloat(addAmountInput.value);
+      return isNaN(n) || n <= 0 ? 0 : Math.round(n * 100);
+    }
+
+    function fmtCents(cents) {
+      return `${currencies[curIdx].sym}${(cents / 100).toFixed(2)}`;
+    }
+
+    function updateMultiPayerPreview() {
+      const total = getTotalCents();
+      const bilalPart = Math.ceil(total * 0.55);
+      const mayaPart = total - bilalPart;
+      document.getElementById('mpBilal').textContent = fmtCents(bilalPart);
+      document.getElementById('mpMaya').textContent = fmtCents(mayaPart);
+    }
+
+    function renderSplitRows() {
+      const total = getTotalCents();
+      const sym = currencies[curIdx].sym;
+      updateMultiPayerPreview();
+
+      if (splitMode === 'equal') {
+        const active = members.filter(m => m.included);
+        const count = active.length;
+        const base = count > 0 ? Math.floor(total / count) : 0;
+        const rem = count > 0 ? total % count : 0;
+
+        let activeIdx = 0;
+        splitRowsContainer.innerHTML = members.map((m, idx) => {
+          let owed = 0;
+          let extraPenny = false;
+          if (m.included && count > 0) {
+            extraPenny = activeIdx < rem;
+            owed = base + (extraPenny ? 1 : 0);
+            activeIdx++;
+          }
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-[14px] ${m.included ? 'bg-[#F6F7F4] border border-[#DDE3D8]' : 'bg-[#F6F7F4]/40 border border-dashed border-[#DDE3D8] opacity-60'}">
+              <button type="button" onclick="toggleMemberEqual(${idx})" class="flex items-center gap-2.5 text-left cursor-pointer">
+                <span class="w-5 h-5 rounded-md flex items-center justify-center ${m.included ? 'bg-[#0F5C43] text-white' : 'bg-white border border-[#C5CFC0]'}">
+                  ${m.included ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>' : ''}
+                </span>
+                <span class="text-sm font-semibold text-[#14221B]">${m.name}</span>
+                ${extraPenny ? '<span class="text-xs px-1.5 py-0.5 rounded bg-[#E6F4EE] text-[#0D6644] font-semibold tabular">+0.01</span>' : ''}
+              </button>
+              <span class="text-sm font-bold text-[#14221B] tabular">${fmtCents(owed)}</span>
+            </div>
+          `;
+        }).join('');
+
+        if (count === 0) {
+          setValidation(false, 'Select ≥ 1 member');
+        } else {
+          setValidation(true, `Balanced · ${fmtCents(total)}`);
+        }
+
+        if (rem > 0 && count > 0) {
+          roundingCalloutText.textContent = `Largest Remainder applied: ${rem} extra minor unit (+0.01) deterministically assigned so shares sum to exact ${fmtCents(total)}.`;
+        } else {
+          roundingCalloutText.textContent = `Exact integer division (${fmtCents(base)} each across ${count} members). Try "Test €10 ÷ 3" for penny rounding.`;
+        }
+      }
+
+      else if (splitMode === 'exact') {
+        const sumExact = members.reduce((acc, m) => acc + m.exact, 0);
+        const diff = total - sumExact;
+        splitRowsContainer.innerHTML = members.map((m, idx) => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-[14px] bg-[#F6F7F4] border border-[#DDE3D8]">
+            <span class="text-sm font-semibold text-[#14221B]">${m.name}</span>
+            <div class="flex items-center gap-1">
+              <span class="text-xs font-bold text-[#58695F]">${sym}</span>
+              <input type="number" step="0.01" min="0" value="${(m.exact / 100).toFixed(2)}"
+                     onchange="updateExact(${idx}, this.value)"
+                     class="input-botanical w-24 rounded-[10px] px-2.5 py-1.5 text-sm font-bold text-right tabular" />
+            </div>
+          </div>
+        `).join('');
+
+        if (diff === 0) {
+          setValidation(true, 'Exact sum ✓');
+        } else {
+          setValidation(false, `${diff > 0 ? fmtCents(diff) + ' left' : fmtCents(Math.abs(diff)) + ' over'}`);
+        }
+        roundingCalloutText.textContent = 'Exact Amounts mode persists exact integer minor units per member (sum must equal total).';
+      }
+
+      else if (splitMode === 'percent') {
+        const sumPct = Math.round(members.reduce((acc, m) => acc + m.pct, 0) * 100) / 100;
+        // Largest remainder over percentages
+        const exacts = members.map(m => (total * m.pct) / 100);
+        const floors = exacts.map(v => Math.floor(v));
+        let rem = total - floors.reduce((a, b) => a + b, 0);
+        const order = exacts.map((v, i) => ({ i, frac: v - floors[i] })).sort((a, b) => b.frac - a.frac);
+        if (Math.abs(sumPct - 100) < 0.001 && rem > 0) {
+          for (let k = 0; k < rem && k < order.length; k++) floors[order[k].i]++;
+        }
+
+        splitRowsContainer.innerHTML = members.map((m, idx) => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-[14px] bg-[#F6F7F4] border border-[#DDE3D8]">
+            <div>
+              <div class="text-sm font-semibold text-[#14221B]">${m.name}</div>
+              <div class="text-xs text-[#58695F] tabular">${fmtCents(floors[idx])}</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <input type="number" step="0.01" min="0" max="100" value="${m.pct.toFixed(2)}"
+                     onchange="updatePct(${idx}, this.value)"
+                     class="input-botanical w-20 rounded-[10px] px-2 py-1.5 text-sm font-bold text-right tabular" />
+              <span class="text-xs font-bold text-[#58695F]">%</span>
+            </div>
+          </div>
+        `).join('');
+
+        if (Math.abs(sumPct - 100) < 0.001) {
+          setValidation(true, '100.00% ✓');
+        } else {
+          setValidation(false, `${sumPct.toFixed(2)}% (need 100%)`);
+        }
+        roundingCalloutText.textContent = 'Percentage shares convert to integer minor units via Largest Remainder Method.';
+      }
+
+      else if (splitMode === 'shares') {
+        const totalW = members.reduce((a, m) => a + m.shares, 0);
+        const exacts = members.map(m => totalW > 0 ? (total * m.shares) / totalW : 0);
+        const floors = exacts.map(v => Math.floor(v));
+        let rem = totalW > 0 ? total - floors.reduce((a, b) => a + b, 0) : 0;
+        const order = exacts.map((v, i) => ({ i, frac: v - floors[i] })).sort((a, b) => b.frac - a.frac);
+        for (let k = 0; k < rem && k < order.length; k++) floors[order[k].i]++;
+
+        splitRowsContainer.innerHTML = members.map((m, idx) => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-[14px] bg-[#F6F7F4] border border-[#DDE3D8]">
+            <div>
+              <div class="text-sm font-semibold text-[#14221B]">${m.name}</div>
+              <div class="text-xs text-[#0D6644] font-semibold tabular">${fmtCents(floors[idx])}</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="stepShare(${idx}, -0.5)" class="w-8 h-8 rounded-full bg-white border border-[#C5CFC0] text-sm font-bold text-[#14221B] cursor-pointer">−</button>
+              <span class="w-10 text-center text-sm font-bold tabular text-[#14221B]">${m.shares}x</span>
+              <button type="button" onclick="stepShare(${idx}, 0.5)" class="w-8 h-8 rounded-full bg-white border border-[#C5CFC0] text-sm font-bold text-[#14221B] cursor-pointer">+</button>
+            </div>
+          </div>
+        `).join('');
+
+        setValidation(totalW > 0, `${totalW} total shares ✓`);
+        roundingCalloutText.textContent = 'Weighted shares support fractional weights (e.g. 0.5x, 1.5x, 2x) with deterministic integer rounding.';
+      }
+    }
+
+    function setValidation(ok, label) {
+      splitValidationBadge.textContent = label;
+      splitValidationBadge.className = ok
+        ? 'text-xs font-semibold text-[#0D6644] bg-[#E7F6EE] border border-[#BCE3CE] px-2.5 py-0.5 rounded-full tabular'
+        : 'text-xs font-semibold text-[#B93822] bg-[#FDF0ED] border border-[#F5C7BD] px-2.5 py-0.5 rounded-full tabular';
+    }
+
+    window.toggleMemberEqual = (idx) => {
+      members[idx].included = !members[idx].included;
+      renderSplitRows();
+    };
+    window.updateExact = (idx, val) => {
+      members[idx].exact = Math.max(0, Math.round((parseFloat(val) || 0) * 100));
+      renderSplitRows();
+    };
+    window.updatePct = (idx, val) => {
+      members[idx].pct = Math.max(0, Math.min(100, parseFloat(val) || 0));
+      renderSplitRows();
+    };
+    window.stepShare = (idx, delta) => {
+      members[idx].shares = Math.max(0, Math.round((members[idx].shares + delta) * 10) / 10);
+      renderSplitRows();
+    };
+
+    document.querySelectorAll('.split-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        splitMode = btn.getAttribute('data-split');
+        if (splitMode === 'exact') {
+          const total = getTotalCents();
+          const b = Math.floor(total / 3);
+          const r = total % 3;
+          members.forEach((m, i) => m.exact = b + (i < r ? 1 : 0));
+        }
+        document.querySelectorAll('.split-mode-btn').forEach(b => {
+          const active = b === btn;
+          b.className = active
+            ? 'split-mode-btn min-h-[38px] rounded-full text-xs font-semibold bg-[#0F5C43] text-white transition-all cursor-pointer'
+            : 'split-mode-btn min-h-[38px] rounded-full text-xs font-semibold text-[#4C5E54] hover:text-[#14221B] transition-all cursor-pointer';
+        });
+        renderSplitRows();
+      });
+    });
+
+    addAmountInput.addEventListener('input', () => {
+      if (splitMode === 'exact') {
+        const total = getTotalCents();
+        const b = Math.floor(total / 3);
+        const r = total % 3;
+        members.forEach((m, i) => m.exact = b + (i < r ? 1 : 0));
+      }
+      renderSplitRows();
+    });
+
+    currencyPillBtn.addEventListener('click', () => {
+      curIdx = (curIdx + 1) % currencies.length;
+      addCurrencySymbol.textContent = currencies[curIdx].sym;
+      currencyPillCode.textContent = currencies[curIdx].code;
+      renderSplitRows();
+      showToast(`Expense currency switched to ${currencies[curIdx].code}`);
+    });
+
+    document.getElementById('payerModeBtn').addEventListener('click', () => {
+      isMultiPayer = !isMultiPayer;
+      document.getElementById('payerModeLabel').textContent = isMultiPayer ? 'Multi-Payer (2) ▴' : 'Paid by You ▾';
+      document.getElementById('multiPayerDrawer').classList.toggle('hidden', !isMultiPayer);
+    });
+
+    document.getElementById('testRoundingBtn').addEventListener('click', () => {
+      addAmountInput.value = '10.00';
+      splitMode = 'equal';
+      members.forEach(m => m.included = true);
+      document.querySelectorAll('.split-mode-btn').forEach(b => {
+        const active = b.getAttribute('data-split') === 'equal';
+        b.className = active
+          ? 'split-mode-btn min-h-[38px] rounded-full text-xs font-semibold bg-[#0F5C43] text-white transition-all cursor-pointer'
+          : 'split-mode-btn min-h-[38px] rounded-full text-xs font-semibold text-[#4C5E54] hover:text-[#14221B] transition-all cursor-pointer';
+      });
+      renderSplitRows();
+      showToast('Set €10.00 ÷ 3 → €3.34, €3.33, €3.33 (Zero-sum intact)');
+    });
+
+    document.getElementById('saveExpenseBtn').addEventListener('click', () => {
+      const desc = document.getElementById('addDescInput').value.trim() || 'Expense';
+      showToast(`Saved "${desc}" (${fmtCents(getTotalCents())} ${currencies[curIdx].code}) · Rev #1`);
+    });
+
+    renderSplitRows();
+
+    // ---- 9. Resend Invite & Magic Link Demo ----
+    const resendInviteBtn = document.getElementById('resendInviteBtn');
+    resendInviteBtn.addEventListener('click', () => {
+      resendInviteBtn.textContent = 'Sent ✓';
+      resendInviteBtn.classList.add('bg-[#E7F6EE]', 'text-[#0D6644]', 'border-[#BCE3CE]');
+      showToast('Fresh 7-day Magic Link invite resent to sara@example.com');
+      setTimeout(() => {
+        resendInviteBtn.textContent = 'Resend Invite';
+        resendInviteBtn.classList.remove('bg-[#E7F6EE]', 'text-[#0D6644]', 'border-[#BCE3CE]');
+      }, 2200);
+    });
+
+    const sendMagicLinkBtn = document.getElementById('sendMagicLinkBtn');
+    const magicLinkForm = document.getElementById('magicLinkForm');
+    const magicLinkSent = document.getElementById('magicLinkSent');
+    const magicEmailInput = document.getElementById('magicEmailInput');
+    const magicSentTarget = document.getElementById('magicSentTarget');
+
+    sendMagicLinkBtn.addEventListener('click', () => {
+      const email = (magicEmailInput.value || 'sara@example.com').trim().toLowerCase();
+      magicSentTarget.textContent = email;
+      magicLinkForm.classList.add('hidden');
+      magicLinkSent.classList.remove('hidden');
+      showToast(`15-min Magic Link emailed to ${email}`);
+    });
+
+    document.getElementById('resetMagicLinkBtn').addEventListener('click', () => {
+      magicLinkSent.classList.add('hidden');
+      magicLinkForm.classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitWiser — Mockup Explorer</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0F172A;
+      color: #F8FAFC;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: #FFFFFF;
+      color: #0F172A;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+  <header class="shrink-0 bg-[#0F172A] border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white/10 text-white font-bold text-sm border border-white/15">S</span>
+      <div>
+        <div class="text-sm font-semibold tracking-tight text-white leading-none">SplitWiser Mockup Explorer</div>
+        <div class="text-xs text-slate-400 mt-0.5">Impeccable + Velonx full-page product UIs</div>
+      </div>
+    </div>
+
+    <nav role="tablist" aria-label="Theme Switcher" class="flex flex-wrap items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+      <button type="button" role="tab" aria-selected="true" data-src="theme-2-light-daylight-obsidian.html"
+              class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#F5F6F8] ring-1 ring-slate-400"></span>
+        Theme 2 Light
+      </button>
+      <button type="button" role="tab" aria-selected="false" data-src="theme-2-midnight-obsidian.html"
+              class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#090B0E] ring-1 ring-[#34D399]"></span>
+        Theme 2 Dark
+      </button>
+      <span class="w-px h-4 bg-slate-700 mx-0.5" aria-hidden="true"></span>
+      <button type="button" role="tab" aria-selected="false" data-src="design-signal-rail.html"
+              class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#2563EB] ring-1 ring-white/30"></span>
+        Signal Rail
+      </button>
+      <button type="button" role="tab" aria-selected="false" data-src="design-pocket-sheet.html"
+              class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#111111] ring-1 ring-slate-300"></span>
+        Pocket Sheet
+      </button>
+      <button type="button" role="tab" aria-selected="false" data-src="design-tactile-split.html"
+              class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#0E7490] ring-1 ring-white/30"></span>
+        Tactile Split
+      </button>
+    </nav>
+
+    <a id="openDirect" href="theme-2-light-daylight-obsidian.html" target="_blank" rel="noopener"
+       class="text-xs font-medium text-slate-300 hover:text-white px-3 py-1.5 rounded-lg border border-slate-700 hover:border-slate-500 transition-colors">
+      Open Standalone ↗
+    </a>
+  </header>
+
+  <main class="flex-1 min-h-0 bg-slate-950">
+    <iframe id="previewFrame" src="theme-2-light-daylight-obsidian.html" title="SplitWiser Theme Preview"
+            class="w-full h-full border-0 block"></iframe>
+  </main>
+
+  <script>
+    const tabs = document.querySelectorAll('.tab-btn');
+    const frame = document.getElementById('previewFrame');
+    const direct = document.getElementById('openDirect');
+
+    tabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tabs.forEach((t) => t.setAttribute('aria-selected', 'false'));
+        btn.setAttribute('aria-selected', 'true');
+        const src = btn.dataset.src;
+        frame.src = src;
+        direct.href = src;
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitWiser — Theme 4: Neo-Swiss Electric Cobalt (Grid Velocity)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #FFFFFF;
+      --bg-surface: #F3F6FA;
+      --bg-hover: #EBF0F7;
+      --border-grid: #D9E0EB;
+      --ink-black: #0B1220;
+      --text-primary: #0B1220;
+      --text-secondary: #435066;
+      --text-muted: #5F6E85;
+
+      --brand-cobalt: #1D4ED8;
+      --brand-cobalt-hover: #1E40AF;
+      --brand-cobalt-tint: #EFF4FF;
+      --signal-cyan: #0369A1;
+      --signal-cyan-bright: #0EA5E9;
+
+      --credit-bg: #ECFDF3;
+      --credit-text: #067647;
+      --credit-border: #ABEFC6;
+
+      --debt-bg: #FEF3F2;
+      --debt-text: #B42318;
+      --debt-border: #FECDCA;
+
+      --pending-bg: #FFFAEB;
+      --pending-text: #9A4D06;
+      --pending-border: #FEDF89;
+      --pending-rail: #D97706;
+
+      --neutral-bg: #F3F6FA;
+      --neutral-text: #435066;
+      --neutral-border: #D9E0EB;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .font-mono-swiss {
+      font-family: ui-monospace, "SF Mono", Consolas, monospace;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .swiss-label {
+      font-size: 12px;
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .swiss-card {
+      background: #FFFFFF;
+      border: 1px solid #D9E0EB;
+      border-radius: 8px;
+      box-shadow: none;
+    }
+
+    .swiss-device {
+      width: 100%;
+      max-width: 390px;
+      background: #FFFFFF;
+      border: 2px solid #0B1220;
+      border-radius: 8px;
+      box-shadow: none;
+      overflow: hidden;
+    }
+
+    .swiss-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+      user-select: none;
+    }
+
+    .swiss-btn-sm {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+    .swiss-btn-primary {
+      background-color: #1D4ED8;
+      color: #FFFFFF;
+      border: 1px solid #1D4ED8;
+    }
+    .swiss-btn-primary:hover {
+      background-color: #1E40AF;
+      border-color: #1E40AF;
+    }
+
+    .swiss-btn-dark {
+      background-color: #0B1220;
+      color: #FFFFFF;
+      border: 1px solid #0B1220;
+    }
+    .swiss-btn-dark:hover {
+      background-color: #1E293B;
+    }
+
+    .swiss-btn-secondary {
+      background-color: #FFFFFF;
+      color: #0B1220;
+      border: 1px solid #D9E0EB;
+    }
+    .swiss-btn-secondary:hover {
+      background-color: #EBF0F7;
+      border-color: #0B1220;
+    }
+
+    .swiss-btn-danger-outline {
+      background-color: #FFFFFF;
+      color: #B42318;
+      border: 1px solid #FECDCA;
+    }
+    .swiss-btn-danger-outline:hover {
+      background-color: #FEF3F2;
+      border-color: #B42318;
+    }
+
+    .swiss-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .swiss-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid #D9E0EB;
+      border-radius: 6px;
+      background-color: #FFFFFF;
+      color: #0B1220;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 120ms ease;
+    }
+    .swiss-input:focus {
+      border-color: #1D4ED8;
+      box-shadow: inset 0 0 0 1px #1D4ED8;
+    }
+
+    /* Swiss grid background accent for top specimen band */
+    .swiss-hairline-grid {
+      background-image:
+        linear-gradient(to right, rgba(217, 224, 235, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(217, 224, 235, 0.45) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Spin animation for refresh button */
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-once {
+      animation: spinOnce 450ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Custom sharp toggle switch */
+    .swiss-switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 4px;
+      background: #D9E0EB;
+      border: 1px solid #0B1220;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+      flex-shrink: 0;
+    }
+    .swiss-switch[aria-checked="true"] {
+      background: #1D4ED8;
+      border-color: #1D4ED8;
+    }
+    .swiss-switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 2px;
+      background: #FFFFFF;
+      transition: transform 140ms ease;
+    }
+    .swiss-switch[aria-checked="true"] .swiss-switch-thumb {
+      transform: translateX(20px);
+    }
+
+    /* Toast notification */
+    #swiss-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      background: #0B1220;
+      color: #FFFFFF;
+      border: 1px solid #0B1220;
+      border-left: 4px solid #1D4ED8;
+      border-radius: 6px;
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      max-width: 360px;
+    }
+    #swiss-toast.show {
+      display: flex;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid #1D4ED8;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F3F6FA] text-[#0B1220]">
+
+  <!-- Global Crisp Toast -->
+  <div id="swiss-toast" role="status" aria-live="polite">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0EA5E9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="swiss-toast-msg">Copied to clipboard</span>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- 1. TOP DESIGN SYSTEM HEADER & TOKEN STRIP                              -->
+  <!-- ====================================================================== -->
+  <header class="bg-[#FFFFFF] border-t-[4px] border-t-[#1D4ED8] border-b-[2px] border-b-[#0B1220]">
+    <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <!-- Title & Meta Row -->
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 pb-6 border-b border-[#D9E0EB]">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="swiss-tag bg-[#0B1220] text-[#FFFFFF]">SPLITWISER DESIGN SYSTEM</span>
+            <span class="swiss-tag bg-[#EFF4FF] text-[#1D4ED8] border border-[#1D4ED8]">THEME 4 OF 4</span>
+            <span class="swiss-tag bg-[#F3F6FA] text-[#435066] border border-[#D9E0EB] font-mono-swiss">GRID VELOCITY · V1.0</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#0B1220]">
+            Neo-Swiss Electric Cobalt <span class="text-[#1D4ED8]">— Grid Velocity</span>
+          </h1>
+          <p class="mt-2 text-[14px] text-[#435066] max-w-3xl">
+            Stripe / Monzo / Swiss International Grid architectural precision. Pure-white ledger canvas, zero decorative card drop-shadows, razor-sharp <span class="font-mono-swiss text-[#0B1220]">1px solid #D9E0EB</span> structural rules, bold <span class="font-mono-swiss text-[#0B1220]">2px–3px</span> cobalt &amp; ink rails, tight functional radii (<span class="font-mono-swiss">8px / 6px / 4px</span>), and strict right-aligned tabular numerals.
+          </p>
+        </div>
+        <div class="grid grid-cols-3 border border-[#D9E0EB] rounded-[6px] overflow-hidden bg-[#F3F6FA] shrink-0">
+          <div class="px-3 py-2 border-r border-[#D9E0EB]">
+            <div class="swiss-label text-[#5F6E85]">SHADOWS</div>
+            <div class="font-mono-swiss text-[13px] font-bold text-[#0B1220] mt-0.5">0px / FLAT</div>
+          </div>
+          <div class="px-3 py-2 border-r border-[#D9E0EB]">
+            <div class="swiss-label text-[#5F6E85]">RADII</div>
+            <div class="font-mono-swiss text-[13px] font-bold text-[#0B1220] mt-0.5">8 · 6 · 4PX</div>
+          </div>
+          <div class="px-3 py-2">
+            <div class="swiss-label text-[#5F6E85]">MATH</div>
+            <div class="font-mono-swiss text-[13px] font-bold text-[#1D4ED8] mt-0.5">TABULAR INT</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Token Strip: Colors + Typography + Core Component Kit -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-6">
+
+        <!-- A. Color Token Swatches (5 cols) -->
+        <div class="lg:col-span-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="swiss-label text-[#0B1220]">01 · COLOR TOKENS (CLICK HEX TO COPY)</h2>
+            <span class="font-mono-swiss text-[12px] text-[#5F6E85]">WCAG AA+</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <button type="button" onclick="copyText('#1D4ED8', 'Copied #1D4ED8 (Electric Cobalt)')" class="text-left border border-[#D9E0EB] rounded-[6px] overflow-hidden hover:border-[#0B1220] transition-colors bg-[#FFFFFF]">
+              <div class="h-8 bg-[#1D4ED8] flex items-center justify-end px-2"><span class="font-mono-swiss text-[12px] text-[#FFFFFF] font-bold">PRIMARY</span></div>
+              <div class="p-2">
+                <div class="text-[12px] font-bold text-[#0B1220]">Electric Cobalt</div>
+                <div class="font-mono-swiss text-[12px] text-[#5F6E85]">#1D4ED8</div>
+              </div>
+            </button>
+            <button type="button" onclick="copyText('#0B1220', 'Copied #0B1220 (Structural Ink)')" class="text-left border border-[#D9E0EB] rounded-[6px] overflow-hidden hover:border-[#0B1220] transition-colors bg-[#FFFFFF]">
+              <div class="h-8 bg-[#0B1220] flex items-center justify-end px-2"><span class="font-mono-swiss text-[12px] text-[#FFFFFF] font-bold">INK</span></div>
+              <div class="p-2">
+                <div class="text-[12px] font-bold text-[#0B1220]">Structural Black</div>
+                <div class="font-mono-swiss text-[12px] text-[#5F6E85]">#0B1220</div>
+              </div>
+            </button>
+            <button type="button" onclick="copyText('#0369A1', 'Copied #0369A1 (Signal Cyan)')" class="text-left border border-[#D9E0EB] rounded-[6px] overflow-hidden hover:border-[#0B1220] transition-colors bg-[#FFFFFF]">
+              <div class="h-8 bg-[#0369A1] flex items-center justify-end px-2"><span class="font-mono-swiss text-[12px] text-[#FFFFFF] font-bold">SIGNAL</span></div>
+              <div class="p-2">
+                <div class="text-[12px] font-bold text-[#0B1220]">Signal Cyan</div>
+                <div class="font-mono-swiss text-[12px] text-[#5F6E85]">#0369A1</div>
+              </div>
+            </button>
+            <button type="button" onclick="copyText('#067647', 'Copied #067647 (Credit / Owed)')" class="text-left border border-[#ABEFC6] rounded-[6px] overflow-hidden hover:border-[#067647] transition-colors bg-[#FFFFFF]">
+              <div class="h-8 bg-[#ECFDF3] border-b border-[#ABEFC6] flex items-center justify-between px-2">
+                <span class="font-mono-swiss text-[12px] text-[#067647] font-bold">+$18.50</span>
+                <span class="w-2.5 h-2.5 rounded-[2px] bg-[#067647]"></span>
+              </div>
+              <div class="p-2">
+                <div class="text-[12px] font-bold text-[#067647]">Credit / Owed</div>
+                <div class="font-mono-swiss text-[12px] text-[#5F6E85]">#067647 · #ECFDF3</div>
+              </div>
+            </button>
+            <button type="button" onclick="copyText('#B42318', 'Copied #B42318 (Debt / You Owe)')" class="text-left border border-[#FECDCA] rounded-[6px] overflow-hidden hover:border-[#B42318] transition-colors bg-[#FFFFFF]">
+              <div class="h-8 bg-[#FEF3F2] border-b border-[#FECDCA] flex items-center justify-between px-2">
+                <span class="font-mono-swiss text-[12px] text-[#B42318] font-bold">-€38.33</span>
+                <span class="w-2.5 h-2.5 rounded-[2px] bg-[#B42318]"></span>
+              </div>
+              <div class="p-2">
+                <div class="text-[12px] font-bold text-[#B42318]">Debt / You Owe</div>
+                <div class="font-mono-swiss text-[12px] text-[#5F6E85]">#B42318 · #FEF3F2</div>
+              </div>
+            </button>
+            <button type="button" onclick="copyText('#9A4D06', 'Copied #9A4D06 (Pending Amber)')" class="text-left border border-[#FEDF89] rounded-[6px] overflow-hidden hover:border-[#9A4D06] transition-colors bg-[#FFFFFF]">
+              <div class="h-8 bg-[#FFFAEB] border-b border-[#FEDF89] flex items-center justify-between px-2">
+                <span class="font-mono-swiss text-[12px] text-[#9A4D06] font-bold">PENDING</span>
+                <span class="w-2.5 h-2.5 rounded-[2px] bg-[#D97706]"></span>
+              </div>
+              <div class="p-2">
+                <div class="text-[12px] font-bold text-[#9A4D06]">Pending Amber</div>
+                <div class="font-mono-swiss text-[12px] text-[#5F6E85]">#9A4D06 · #FFFAEB</div>
+              </div>
+            </button>
+            <button type="button" onclick="copyText('#FFFFFF', 'Copied #FFFFFF (Pure Canvas)')" class="text-left border border-[#D9E0EB] rounded-[6px] p-2 hover:border-[#0B1220] bg-[#FFFFFF]">
+              <div class="flex items-center justify-between">
+                <span class="text-[12px] font-bold text-[#0B1220]">Canvas</span>
+                <span class="w-4 h-4 rounded-[2px] bg-[#FFFFFF] border border-[#D9E0EB]"></span>
+              </div>
+              <div class="font-mono-swiss text-[12px] text-[#5F6E85] mt-0.5">#FFFFFF</div>
+            </button>
+            <button type="button" onclick="copyText('#F3F6FA', 'Copied #F3F6FA (Utility Band)')" class="text-left border border-[#D9E0EB] rounded-[6px] p-2 hover:border-[#0B1220] bg-[#F3F6FA]">
+              <div class="flex items-center justify-between">
+                <span class="text-[12px] font-bold text-[#0B1220]">Inset Band</span>
+                <span class="w-4 h-4 rounded-[2px] bg-[#F3F6FA] border border-[#D9E0EB]"></span>
+              </div>
+              <div class="font-mono-swiss text-[12px] text-[#5F6E85] mt-0.5">#F3F6FA</div>
+            </button>
+            <button type="button" onclick="copyText('#D9E0EB', 'Copied #D9E0EB (1px Grid Rule)')" class="text-left border border-[#D9E0EB] rounded-[6px] p-2 hover:border-[#0B1220] bg-[#FFFFFF]">
+              <div class="flex items-center justify-between">
+                <span class="text-[12px] font-bold text-[#0B1220]">Grid Rule</span>
+                <span class="w-4 h-4 rounded-[2px] bg-[#D9E0EB]"></span>
+              </div>
+              <div class="font-mono-swiss text-[12px] text-[#5F6E85] mt-0.5">#D9E0EB</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- B. Typography & Tabular Column Specimen (3 cols) -->
+        <div class="lg:col-span-3">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="swiss-label text-[#0B1220]">02 · TYPE &amp; TABULAR SPECIMEN</h2>
+            <span class="font-mono-swiss text-[12px] text-[#5F6E85]">≥12PX</span>
+          </div>
+          <div class="swiss-card p-3.5 space-y-3 h-[calc(100%-28px)] flex flex-col justify-between">
+            <div class="pb-2.5 border-b border-[#D9E0EB]">
+              <div class="swiss-label text-[#5F6E85]">DISPLAY LEDGER NUMERAL</div>
+              <div class="tabular text-[26px] font-bold tracking-tight text-[#0B1220] leading-tight mt-0.5">
+                €105.00 <span class="text-[13px] font-mono-swiss font-semibold text-[#5F6E85]">EUR</span>
+              </div>
+            </div>
+            <div class="pb-2.5 border-b border-[#D9E0EB]">
+              <div class="swiss-label text-[#1D4ED8] mb-1">TRACKED 12PX MICRO-LABEL</div>
+              <div class="text-[13px] text-[#435066]">Helvetica Neue / System Sans · <span class="font-mono-swiss text-[#0B1220]">0.06em</span></div>
+            </div>
+            <div>
+              <div class="swiss-label text-[#5F6E85] mb-1.5">RIGHT-ALIGNED TABULAR PROOF</div>
+              <div class="bg-[#F3F6FA] border border-[#D9E0EB] rounded-[4px] divide-y divide-[#D9E0EB] font-mono-swiss text-[12px]">
+                <div class="flex justify-between px-2.5 py-1.5">
+                  <span class="text-[#5F6E85]">12 OCT · EUR</span>
+                  <span class="font-bold text-[#B42318]">-€38.33</span>
+                </div>
+                <div class="flex justify-between px-2.5 py-1.5">
+                  <span class="text-[#5F6E85]">11 OCT · EUR</span>
+                  <span class="font-bold text-[#0B1220]">€105.00</span>
+                </div>
+                <div class="flex justify-between px-2.5 py-1.5">
+                  <span class="text-[#5F6E85]">09 OCT · USD</span>
+                  <span class="font-bold text-[#067647]">+$18.50</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- C. Core UI Component Kit (4 cols) -->
+        <div class="lg:col-span-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="swiss-label text-[#0B1220]">03 · CORE UI KIT &amp; 409 CONFLICT</h2>
+            <span class="font-mono-swiss text-[12px] text-[#5F6E85]">FR-SYNC-02</span>
+          </div>
+          <div class="swiss-card p-3.5 space-y-3 h-[calc(100%-28px)] flex flex-col justify-between">
+            <!-- Flat 6px Buttons -->
+            <div>
+              <div class="swiss-label text-[#5F6E85] mb-2">FLAT 6PX BUTTONS</div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="showToast('Primary Electric Cobalt action')" class="swiss-btn-sm swiss-btn-primary">Settle Up</button>
+                <button type="button" onclick="showToast('Structural Ink action')" class="swiss-btn-sm swiss-btn-dark">Confirm</button>
+                <button type="button" onclick="showToast('Bordered utility action')" class="swiss-btn-sm swiss-btn-secondary">Edit</button>
+                <button type="button" onclick="showToast('Destructive / Reject action')" class="swiss-btn-sm swiss-btn-danger-outline">Reject</button>
+              </div>
+            </div>
+
+            <!-- Sharp 4px Rectangular Tags + Currency Codes -->
+            <div>
+              <div class="swiss-label text-[#5F6E85] mb-2">4PX RECTANGULAR SWISS TAGS &amp; ISO CODES</div>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="swiss-tag bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6]">ACTIVE</span>
+                <span class="swiss-tag bg-[#FFFAEB] text-[#9A4D06] border border-[#FEDF89]">INVITED</span>
+                <span class="swiss-tag bg-[#EFF4FF] text-[#1D4ED8] border border-[#1D4ED8]">EDITED · V2</span>
+                <span class="swiss-tag bg-[#FFFAEB] text-[#9A4D06] border border-[#FEDF89]">PENDING</span>
+                <span class="swiss-tag bg-[#0B1220] text-[#FFFFFF]">SIMPLIFIED</span>
+                <span class="swiss-tag font-mono-swiss bg-[#F3F6FA] text-[#0B1220] border border-[#D9E0EB]">EUR</span>
+                <span class="swiss-tag font-mono-swiss bg-[#F3F6FA] text-[#0B1220] border border-[#D9E0EB]">USD</span>
+                <span class="swiss-tag font-mono-swiss bg-[#F3F6FA] text-[#0B1220] border border-[#D9E0EB]">PKR</span>
+              </div>
+            </div>
+
+            <!-- High-visibility 409 Conflict Alert Strip -->
+            <div id="conflict-banner" class="border border-[#FECDCA] border-l-[4px] border-l-[#B42318] bg-[#FEF3F2] rounded-[6px] p-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-mono-swiss text-[12px] font-bold text-[#B42318]">HTTP 409 CONFLICT</span>
+                    <span class="text-[12px] text-[#9A4D06] font-mono-swiss">v2 ≠ v3</span>
+                  </div>
+                  <p id="conflict-msg" class="text-[12px] text-[#0B1220] mt-0.5 leading-snug">
+                    Updated by <strong>Sara</strong> 20s ago. Reload latest revision before saving.
+                  </p>
+                </div>
+                <button type="button" id="conflict-reload-btn" onclick="resolveConflictDemo()" class="swiss-btn-sm bg-[#0B1220] text-[#FFFFFF] border border-[#0B1220] hover:bg-[#1D4ED8] hover:border-[#1D4ED8] shrink-0">
+                  Reload v3
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================== -->
+  <!-- 2. PRIMARY SHOWCASE: INTERACTIVE MOBILE PWA FRAME + RATIONALE SIDEBAR  -->
+  <!-- ====================================================================== -->
+  <main class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+
+    <section aria-labelledby="primary-showcase-heading">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5 pb-3 border-b-[2px] border-[#0B1220]">
+        <div>
+          <div class="swiss-label text-[#1D4ED8]">PRIMARY INTERACTIVE PROTOTYPE · 390PX MOBILE PWA SHELL</div>
+          <h2 id="primary-showcase-heading" class="text-xl font-bold text-[#0B1220] mt-0.5">Lisbon Trip — Group Detail Hub</h2>
+        </div>
+        <div class="font-mono-swiss text-[12px] text-[#5F6E85]">INTERACTIVE: REFRESH · CONFIRM/REJECT · TABS · SIMPLIFY TOGGLE · WHY? TABLE</div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- Left/Center: 390px Mobile PWA Frame (5 cols) -->
+        <div class="lg:col-span-5 flex justify-center lg:justify-start">
+          <div class="swiss-device flex flex-col">
+
+            <!-- PWA Top Utility Strip -->
+            <div class="bg-[#0B1220] text-[#FFFFFF] px-3.5 py-2 flex items-center justify-between text-[12px] font-mono-swiss">
+              <div class="flex items-center gap-2">
+                <span class="inline-block w-2 h-2 bg-[#0EA5E9] rounded-[1px]"></span>
+                <span class="font-bold tracking-wide">SPLITWISER</span>
+              </div>
+              <span class="text-[#D9E0EB]">PWA · FREE UTILITY</span>
+            </div>
+
+            <!-- Crisp Swiss Header Bar -->
+            <div class="bg-[#FFFFFF] px-3.5 py-3 border-b border-[#D9E0EB] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" onclick="showToast('Back to Groups Home')" aria-label="Back to groups" class="w-9 h-9 rounded-[6px] border border-[#D9E0EB] flex items-center justify-center text-[#0B1220] hover:bg-[#EBF0F7] shrink-0">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <h3 class="text-[16px] font-bold text-[#0B1220] truncate">Lisbon Trip</h3>
+                    <span class="swiss-tag bg-[#F3F6FA] text-[#435066] border border-[#D9E0EB] font-mono-swiss">3</span>
+                  </div>
+                  <div class="text-[12px] text-[#5F6E85] truncate">Maya · Bilal · Sara</div>
+                </div>
+              </div>
+
+              <!-- Inline Synced Refresh Utility -->
+              <button type="button" id="sync-refresh-btn" onclick="triggerManualRefresh()" class="inline-flex items-center gap-1.5 px-2.5 min-h-[36px] rounded-[6px] bg-[#F3F6FA] border border-[#D9E0EB] hover:bg-[#EBF0F7] hover:border-[#0B1220] text-[12px] font-mono-swiss font-semibold text-[#435066] shrink-0 transition-colors">
+                <span id="sync-status-label">SYNCED 2M AGO</span>
+                <svg id="sync-refresh-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                  <polyline points="21 3 21 9 15 9"></polyline>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Mobile Scrollable Body -->
+            <div class="bg-[#F3F6FA] p-3.5 space-y-3">
+
+              <!-- Architectural Hero Multi-Currency Grid Card -->
+              <div class="bg-[#FFFFFF] border border-[#D9E0EB] border-t-[3px] border-t-[#1D4ED8] rounded-[8px] overflow-hidden">
+                <div class="px-3.5 py-2.5 bg-[#F3F6FA] border-b border-[#D9E0EB] flex items-center justify-between">
+                  <span class="swiss-label text-[#0B1220]">NET BALANCES · ISOLATED</span>
+                  <span class="font-mono-swiss text-[12px] text-[#5F6E85]">NO AUTO-FX</span>
+                </div>
+
+                <!-- 1px-Divided Currency Ledger Rows -->
+                <div class="divide-y divide-[#D9E0EB]">
+                  <!-- EUR Row -->
+                  <div id="hero-eur-row" class="px-3.5 py-3 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                      <span class="font-mono-swiss text-[12px] font-bold px-2 py-1 rounded-[4px] bg-[#0B1220] text-[#FFFFFF]">EUR</span>
+                      <div>
+                        <div id="hero-eur-label" class="text-[13px] font-bold text-[#B42318]">You owe</div>
+                        <div id="hero-eur-sub" class="text-[12px] text-[#5F6E85]">Confirmed net</div>
+                      </div>
+                    </div>
+                    <div id="hero-eur-amount" class="tabular font-mono-swiss text-[20px] font-bold text-[#B42318] tracking-tight">-€38.33</div>
+                  </div>
+
+                  <!-- USD Row -->
+                  <div class="px-3.5 py-3 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                      <span class="font-mono-swiss text-[12px] font-bold px-2 py-1 rounded-[4px] bg-[#F3F6FA] text-[#0B1220] border border-[#D9E0EB]">USD</span>
+                      <div>
+                        <div class="text-[13px] font-bold text-[#067647]">You are owed</div>
+                        <div class="text-[12px] text-[#5F6E85]">Confirmed net</div>
+                      </div>
+                    </div>
+                    <div class="tabular font-mono-swiss text-[20px] font-bold text-[#067647] tracking-tight">+$18.50</div>
+                  </div>
+                </div>
+
+                <!-- Hero CTA Strip -->
+                <div class="px-3.5 py-2.5 bg-[#FFFFFF] border-t border-[#D9E0EB] flex items-center justify-between gap-2">
+                  <button type="button" onclick="scrollToSheet('sheet-settle')" class="swiss-btn swiss-btn-primary w-full">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"></path><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><path d="M7 23l-4-4 4-4"></path><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+                    <span>Settle Up</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Pinned Pending Confirmation Alert Strip -->
+              <div id="pending-card" class="bg-[#FFFAEB] border border-[#FEDF89] border-l-[4px] border-l-[#D97706] rounded-[8px] p-3">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span id="pending-badge" class="swiss-tag bg-[#FEF3C7] text-[#9A4D06] border border-[#FEDF89]">PENDING CONFIRMATION</span>
+                  <span class="font-mono-swiss text-[12px] text-[#9A4D06]">10M AGO</span>
+                </div>
+                <p id="pending-copy" class="text-[13px] text-[#0B1220] leading-snug">
+                  <strong>Bilal</strong> recorded <span class="font-mono-swiss font-bold">€38.33</span> · Bank Transfer
+                </p>
+                <div id="pending-meta" class="text-[12px] text-[#5F6E85] mt-0.5 font-mono-swiss">
+                  Ref: REV-8841 · Does not alter balance until confirmed
+                </div>
+
+                <div id="pending-actions" class="grid grid-cols-2 gap-2 mt-3">
+                  <button type="button" onclick="handlePendingAction('confirm')" class="swiss-btn swiss-btn-primary">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <span>Confirm</span>
+                  </button>
+                  <button type="button" onclick="handlePendingAction('reject')" class="swiss-btn bg-[#FFFFFF] text-[#0B1220] border border-[#0B1220] hover:bg-[#FEF3F2] hover:text-[#B42318] hover:border-[#B42318]">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    <span>Reject</span>
+                  </button>
+                </div>
+
+                <div id="pending-reset-wrap" class="hidden mt-2.5 pt-2 border-t border-[#D9E0EB] flex items-center justify-between">
+                  <span id="pending-result-note" class="text-[12px] font-medium text-[#435066]">Ledger updated</span>
+                  <button type="button" onclick="handlePendingAction('reset')" class="text-[12px] font-bold text-[#1D4ED8] hover:underline">
+                    Reset demo
+                  </button>
+                </div>
+              </div>
+
+              <!-- Underlined Swiss Tabs + Ledger Panel -->
+              <div class="bg-[#FFFFFF] border border-[#D9E0EB] rounded-[8px] overflow-hidden">
+                <!-- Tab Bar -->
+                <div role="tablist" aria-label="Group sections" class="grid grid-cols-3 border-b border-[#D9E0EB] bg-[#FFFFFF]">
+                  <button type="button" role="tab" id="tab-btn-expenses" aria-selected="true" onclick="switchGroupTab('expenses')" class="min-h-[44px] text-[13px] font-bold text-[#0B1220] border-b-[2px] border-[#0B1220] -mb-[1px] transition-colors">
+                    Expenses
+                  </button>
+                  <button type="button" role="tab" id="tab-btn-balances" aria-selected="false" onclick="switchGroupTab('balances')" class="min-h-[44px] text-[13px] font-semibold text-[#5F6E85] border-b-[2px] border-transparent -mb-[1px] hover:text-[#0B1220] transition-colors">
+                    Balances
+                  </button>
+                  <button type="button" role="tab" id="tab-btn-activity" aria-selected="false" onclick="switchGroupTab('activity')" class="min-h-[44px] text-[13px] font-semibold text-[#5F6E85] border-b-[2px] border-transparent -mb-[1px] hover:text-[#0B1220] transition-colors">
+                    Activity
+                  </button>
+                </div>
+
+                <!-- TAB 1: EXPENSES -->
+                <div id="tab-panel-expenses" class="divide-y divide-[#D9E0EB]">
+                  <!-- Column Header Strip -->
+                  <div class="px-3 py-1.5 bg-[#F3F6FA] flex items-center justify-between text-[12px] swiss-label text-[#5F6E85]">
+                    <span>DATE / EXPENSE</span>
+                    <span>TOTAL / YOUR SHARE</span>
+                  </div>
+
+                  <!-- Row 1: Dinner at Time Out -->
+                  <button type="button" onclick="scrollToSheet('sheet-tx-details')" class="w-full text-left px-3 py-3 hover:bg-[#EBF0F7] transition-colors flex items-start gap-2.5">
+                    <div class="font-mono-swiss text-[12px] font-bold text-[#5F6E85] w-12 shrink-0 pt-0.5 leading-tight">
+                      12 OCT
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[13px] font-bold text-[#0B1220] leading-snug truncate">Dinner at Time Out</div>
+                      <div class="text-[12px] text-[#5F6E85] mt-0.5">Multi-Payer · Sara &amp; Bilal</div>
+                      <div class="mt-1">
+                        <span class="swiss-tag bg-[#EFF4FF] text-[#1D4ED8] border border-[#1D4ED8]">EDITED · V2</span>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="font-mono-swiss text-[14px] font-bold text-[#0B1220]">€105.00</div>
+                      <div class="font-mono-swiss text-[12px] font-semibold text-[#B42318] mt-0.5">Owe €35.00</div>
+                    </div>
+                  </button>
+
+                  <!-- Row 2: Airport Taxi -->
+                  <div class="px-3 py-3 hover:bg-[#EBF0F7] transition-colors flex items-start gap-2.5">
+                    <div class="font-mono-swiss text-[12px] font-bold text-[#5F6E85] w-12 shrink-0 pt-0.5 leading-tight">
+                      11 OCT
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[13px] font-bold text-[#0B1220] leading-snug truncate">Airport Taxi</div>
+                      <div class="text-[12px] text-[#5F6E85] mt-0.5">Paid by Maya · Equal (3)</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="font-mono-swiss text-[14px] font-bold text-[#0B1220]">€45.00</div>
+                      <div class="font-mono-swiss text-[12px] font-semibold text-[#B42318] mt-0.5">Owe €15.00</div>
+                    </div>
+                  </div>
+
+                  <!-- Row 3: Pastéis de Belém -->
+                  <div class="px-3 py-3 hover:bg-[#EBF0F7] transition-colors flex items-start gap-2.5">
+                    <div class="font-mono-swiss text-[12px] font-bold text-[#5F6E85] w-12 shrink-0 pt-0.5 leading-tight">
+                      10 OCT
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[13px] font-bold text-[#0B1220] leading-snug truncate">Pastéis de Belém</div>
+                      <div class="text-[12px] text-[#5F6E85] mt-0.5">Paid by You · Equal (3)</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="font-mono-swiss text-[14px] font-bold text-[#0B1220]">€18.60</div>
+                      <div class="font-mono-swiss text-[12px] font-semibold text-[#067647] mt-0.5">Owed €12.40</div>
+                    </div>
+                  </div>
+
+                  <!-- Row 4: US eSIM Shared Data -->
+                  <div class="px-3 py-3 hover:bg-[#EBF0F7] transition-colors flex items-start gap-2.5">
+                    <div class="font-mono-swiss text-[12px] font-bold text-[#5F6E85] w-12 shrink-0 pt-0.5 leading-tight">
+                      09 OCT
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[13px] font-bold text-[#0B1220] leading-snug truncate">US eSIM Shared Data</div>
+                      <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="text-[12px] text-[#5F6E85]">Paid by You</span>
+                        <span class="swiss-tag font-mono-swiss bg-[#F3F6FA] text-[#0B1220] border border-[#D9E0EB]">USD</span>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="font-mono-swiss text-[14px] font-bold text-[#0B1220]">$37.00</div>
+                      <div class="font-mono-swiss text-[12px] font-semibold text-[#067647] mt-0.5">Owed $18.50</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TAB 2: BALANCES -->
+                <div id="tab-panel-balances" class="hidden">
+                  <!-- Simplify Debts Toggle Bar -->
+                  <div class="px-3.5 py-2.5 bg-[#F3F6FA] border-b border-[#D9E0EB] flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-[13px] font-bold text-[#0B1220]">Simplify Debts</div>
+                      <div id="simplify-mode-sub" class="text-[12px] text-[#5F6E85]">Computed view · Min transfers</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span id="simplify-state-tag" class="swiss-tag bg-[#0B1220] text-[#FFFFFF]">ON</span>
+                      <button type="button" id="simplify-toggle-btn" role="switch" aria-checked="true" aria-label="Toggle Simplify Debts" onclick="toggleSimplifyDebts()" class="swiss-switch">
+                        <span class="swiss-switch-thumb"></span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Simplified Mode View -->
+                  <div id="balances-simplified-view" class="divide-y divide-[#D9E0EB]">
+                    <!-- EUR Simplified Transfer -->
+                    <div class="p-3.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <div>
+                          <div class="flex items-center gap-1.5">
+                            <span class="swiss-tag font-mono-swiss bg-[#0B1220] text-[#FFFFFF]">EUR</span>
+                            <span class="swiss-tag bg-[#EFF4FF] text-[#1D4ED8] border border-[#1D4ED8]">SIMPLIFIED</span>
+                          </div>
+                          <div class="text-[14px] font-bold text-[#0B1220] mt-1.5">
+                            Bilal <span class="text-[#5F6E85] font-normal">pays</span> Maya
+                          </div>
+                        </div>
+                        <div class="text-right">
+                          <div class="font-mono-swiss text-[17px] font-bold text-[#B42318]">€38.33</div>
+                          <button type="button" id="why-toggle-btn" onclick="toggleWhyTable()" class="mt-1 inline-flex items-center gap-1 text-[12px] font-mono-swiss font-bold text-[#1D4ED8] hover:underline">
+                            <span id="why-toggle-label">WHY? ▾</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- Expandable Cobalt WHY? Zero-Sum Verification Table -->
+                      <div id="why-verification-box" class="hidden mt-3 border border-[#1D4ED8] rounded-[6px] overflow-hidden bg-[#FFFFFF]">
+                        <div class="px-2.5 py-1.5 bg-[#EFF4FF] border-b border-[#1D4ED8] flex items-center justify-between">
+                          <span class="swiss-label text-[#1D4ED8]">EUR NET VERIFICATION</span>
+                          <span class="font-mono-swiss text-[12px] font-bold text-[#067647]">ZERO-SUM ✓</span>
+                        </div>
+                        <table class="w-full text-[12px] border-collapse">
+                          <thead>
+                            <tr class="bg-[#F3F6FA] border-b border-[#D9E0EB] text-[#5F6E85] swiss-label">
+                              <th class="text-left py-1.5 px-2.5 font-bold">Member</th>
+                              <th class="text-right py-1.5 px-2 font-bold">Paid</th>
+                              <th class="text-right py-1.5 px-2 font-bold">Owed</th>
+                              <th class="text-right py-1.5 px-2.5 font-bold">Net</th>
+                            </tr>
+                          </thead>
+                          <tbody class="divide-y divide-[#D9E0EB] font-mono-swiss">
+                            <tr>
+                              <td class="py-1.5 px-2.5 font-sans font-semibold text-[#0B1220]">Maya</td>
+                              <td class="py-1.5 px-2 text-right text-[#435066]">€94.53</td>
+                              <td class="py-1.5 px-2 text-right text-[#435066]">€56.20</td>
+                              <td class="py-1.5 px-2.5 text-right font-bold text-[#067647]">+€38.33</td>
+                            </tr>
+                            <tr>
+                              <td class="py-1.5 px-2.5 font-sans font-semibold text-[#0B1220]">Bilal</td>
+                              <td class="py-1.5 px-2 text-right text-[#435066]">€17.87</td>
+                              <td class="py-1.5 px-2 text-right text-[#435066]">€56.20</td>
+                              <td class="py-1.5 px-2.5 text-right font-bold text-[#B42318]">-€38.33</td>
+                            </tr>
+                            <tr>
+                              <td class="py-1.5 px-2.5 font-sans font-semibold text-[#0B1220]">Sara</td>
+                              <td class="py-1.5 px-2 text-right text-[#435066]">€56.20</td>
+                              <td class="py-1.5 px-2 text-right text-[#435066]">€56.20</td>
+                              <td class="py-1.5 px-2.5 text-right font-bold text-[#435066]">€0.00</td>
+                            </tr>
+                            <tr class="bg-[#F3F6FA] border-t-[2px] border-[#0B1220]">
+                              <td class="py-1.5 px-2.5 font-sans font-bold text-[#0B1220]">Sum</td>
+                              <td class="py-1.5 px-2 text-right font-bold text-[#0B1220]">€168.60</td>
+                              <td class="py-1.5 px-2 text-right font-bold text-[#0B1220]">€168.60</td>
+                              <td class="py-1.5 px-2.5 text-right font-bold text-[#0B1220]">€0.00</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div class="mt-3">
+                        <button type="button" onclick="scrollToSheet('sheet-settle')" class="swiss-btn swiss-btn-primary w-full">
+                          Settle €38.33 with Maya
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- USD Simplified Transfer -->
+                    <div class="p-3.5 flex items-center justify-between gap-2">
+                      <div>
+                        <span class="swiss-tag font-mono-swiss bg-[#F3F6FA] text-[#0B1220] border border-[#D9E0EB]">USD</span>
+                        <div class="text-[14px] font-bold text-[#0B1220] mt-1">
+                          Sara <span class="text-[#5F6E85] font-normal">pays</span> You
+                        </div>
+                      </div>
+                      <div class="text-right">
+                        <div class="font-mono-swiss text-[16px] font-bold text-[#067647]">+$18.50</div>
+                        <button type="button" onclick="showToast('Reminder / record received for $18.50 USD')" class="text-[12px] font-bold text-[#1D4ED8] hover:underline mt-0.5">Record Received</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Pairwise Mode View (when Simplify Debts = OFF) -->
+                  <div id="balances-pairwise-view" class="hidden divide-y divide-[#D9E0EB]">
+                    <div class="px-3.5 py-2 bg-[#EFF4FF] text-[12px] text-[#1D4ED8] font-medium">
+                      Pairwise edges shown · Underlying net balances unchanged (€0.00 zero-sum).
+                    </div>
+                    <div class="p-3.5 flex items-center justify-between gap-2">
+                      <div>
+                        <span class="swiss-tag font-mono-swiss bg-[#F3F6FA] text-[#0B1220] border border-[#D9E0EB]">EUR · DIRECT</span>
+                        <div class="text-[13px] font-bold text-[#0B1220] mt-1">Bilal → Maya</div>
+                        <div class="text-[12px] text-[#5F6E85]">Airport Taxi + Direct shares</div>
+                      </div>
+                      <div class="font-mono-swiss text-[15px] font-bold text-[#B42318]">€25.00</div>
+                    </div>
+                    <div class="p-3.5 flex items-center justify-between gap-2">
+                      <div>
+                        <span class="swiss-tag font-mono-swiss bg-[#F3F6FA] text-[#0B1220] border border-[#D9E0EB]">EUR · DIRECT</span>
+                        <div class="text-[13px] font-bold text-[#0B1220] mt-1">Bilal → Sara</div>
+                        <div class="text-[12px] text-[#5F6E85]">Dinner at Time Out share</div>
+                      </div>
+                      <div class="font-mono-swiss text-[15px] font-bold text-[#B42318]">€13.33</div>
+                    </div>
+                    <div class="p-3.5 flex items-center justify-between gap-2">
+                      <div>
+                        <span class="swiss-tag font-mono-swiss bg-[#F3F6FA] text-[#0B1220] border border-[#D9E0EB]">EUR · DIRECT</span>
+                        <div class="text-[13px] font-bold text-[#0B1220] mt-1">Sara → Maya</div>
+                        <div class="text-[12px] text-[#5F6E85]">Net pairwise transfer</div>
+                      </div>
+                      <div class="font-mono-swiss text-[15px] font-bold text-[#435066]">€13.33</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TAB 3: ACTIVITY -->
+                <div id="tab-panel-activity" class="hidden divide-y divide-[#D9E0EB]">
+                  <div class="px-3 py-1.5 bg-[#F3F6FA] flex items-center justify-between swiss-label text-[#5F6E85]">
+                    <span>AUDIT STREAM</span>
+                    <span>UTC</span>
+                  </div>
+                  <div class="px-3 py-2.5 flex items-start gap-2.5">
+                    <span class="font-mono-swiss text-[12px] text-[#5F6E85] w-11 shrink-0 pt-0.5">21:55</span>
+                    <div class="text-[12px] leading-snug">
+                      <span class="swiss-tag bg-[#FFFAEB] text-[#9A4D06] border border-[#FEDF89] mb-1">SETTLEMENT REQ</span>
+                      <div class="text-[#0B1220]"><strong>Bilal</strong> recorded <strong>€38.33</strong> to Maya (Bank Transfer).</div>
+                    </div>
+                  </div>
+                  <div class="px-3 py-2.5 flex items-start gap-2.5">
+                    <span class="font-mono-swiss text-[12px] text-[#5F6E85] w-11 shrink-0 pt-0.5">21:42</span>
+                    <div class="text-[12px] leading-snug">
+                      <span class="swiss-tag bg-[#EFF4FF] text-[#1D4ED8] border border-[#1D4ED8] mb-1">EDITED · V2</span>
+                      <div class="text-[#0B1220]"><strong>Bilal</strong> edited <em>Dinner at Time Out</em> (<span class="font-mono-swiss">€100 → €105</span>).</div>
+                    </div>
+                  </div>
+                  <div class="px-3 py-2.5 flex items-start gap-2.5">
+                    <span class="font-mono-swiss text-[12px] text-[#5F6E85] w-11 shrink-0 pt-0.5">20:10</span>
+                    <div class="text-[12px] leading-snug">
+                      <span class="swiss-tag bg-[#F3F6FA] text-[#435066] border border-[#D9E0EB] mb-1">CREATED · V1</span>
+                      <div class="text-[#0B1220]"><strong>Sara</strong> added <em>Dinner at Time Out</em> (<span class="font-mono-swiss">€100.00</span>).</div>
+                    </div>
+                  </div>
+                  <div class="px-3 py-2.5 flex items-start gap-2.5">
+                    <span class="font-mono-swiss text-[12px] text-[#5F6E85] w-11 shrink-0 pt-0.5">14:20</span>
+                    <div class="text-[12px] leading-snug">
+                      <span class="swiss-tag bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6] mb-1">INVITE ACCEPTED</span>
+                      <div class="text-[#0B1220]"><strong>Bilal</strong> verified Magic Link (<span class="font-mono-swiss">INVITED → ACTIVE</span>).</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Sticky Add Expense Footer -->
+            <div class="bg-[#FFFFFF] border-t-[2px] border-[#0B1220] p-3">
+              <button type="button" onclick="scrollToSheet('sheet-add-expense')" class="swiss-btn swiss-btn-primary w-full justify-between px-4">
+                <span class="flex items-center gap-2 font-bold text-[14px]">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  <span>Add Expense</span>
+                </span>
+                <span class="font-mono-swiss text-[12px] bg-[#1E40AF] px-2 py-0.5 rounded-[4px]">3-TAP · FREE</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Right: Design Rationale & Architectural Specification Sidebar (7 cols) -->
+        <div class="lg:col-span-7 space-y-5">
+
+          <div class="swiss-card border-t-[3px] border-t-[#0B1220] p-6">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#D9E0EB]">
+              <span class="swiss-label text-[#1D4ED8]">DESIGN RATIONALE · ARCHITECTURAL PHILOSOPHY</span>
+              <span class="font-mono-swiss text-[12px] text-[#5F6E85]">STRIPE × SWISS GRID</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 bg-[#F3F6FA] border border-[#D9E0EB] rounded-[6px]">
+                <div class="swiss-label text-[#0B1220] mb-1.5">01 · ZERO SHADOWS, PURE RULES</div>
+                <p class="text-[13px] text-[#435066]">
+                  Drop shadows create visual fuzziness on dense financial tables. Grid Velocity uses crisp <span class="font-mono-swiss text-[#0B1220]">1px #D9E0EB</span> hairlines and directional <span class="font-mono-swiss text-[#0B1220]">3px–4px</span> structural rails to separate hierarchy instantaneously.
+                </p>
+              </div>
+              <div class="p-4 bg-[#F3F6FA] border border-[#D9E0EB] rounded-[6px]">
+                <div class="swiss-label text-[#0B1220] mb-1.5">02 · TABULAR LEDGER ALIGNMENT</div>
+                <p class="text-[13px] text-[#435066]">
+                  Every monetary amount, date column, and revision diff enforces <span class="font-mono-swiss text-[#0B1220]">tabular-nums lining-nums</span> right-aligned to the decimal point so eyes scan vertical balances at high velocity.
+                </p>
+              </div>
+              <div class="p-4 bg-[#F3F6FA] border border-[#D9E0EB] rounded-[6px]">
+                <div class="swiss-label text-[#0B1220] mb-1.5">03 · NEVER COLOR ALONE</div>
+                <p class="text-[13px] text-[#435066]">
+                  Semantic balance colors always pair with explicit sign prefixes (<span class="font-mono-swiss text-[#B42318]">-€38.33</span> / <span class="font-mono-swiss text-[#067647]">+$18.50</span>) and clear labels (<strong>You owe</strong> / <strong>You are owed</strong> / <strong>Pending</strong>) exceeding WCAG AA contrast.
+                </p>
+              </div>
+              <div class="p-4 bg-[#F3F6FA] border border-[#D9E0EB] rounded-[6px]">
+                <div class="swiss-label text-[#0B1220] mb-1.5">04 · ZERO-SCROLL ACTION RAIL</div>
+                <p class="text-[13px] text-[#435066]">
+                  Two-sided pending confirmations pin immediately below the hero net card with a <span class="font-mono-swiss text-[#9A4D06]">4px #D97706</span> rail—ensuring no counterparty ever misses an unconfirmed transfer.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Prototype Quick-Jump & State Inspector -->
+          <div class="swiss-card p-6">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#D9E0EB]">
+              <span class="swiss-label text-[#0B1220]">INTERACTIVE DEMO CONTROLS</span>
+              <span class="font-mono-swiss text-[12px] text-[#0369A1]">LIVE STATE BINDING</span>
+            </div>
+            <p class="text-[13px] text-[#435066] mb-4">
+              Test SplitWiser's signature trust &amp; accounting mechanics directly inside the 390px mobile frame on the left:
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button type="button" onclick="triggerManualRefresh()" class="swiss-btn swiss-btn-secondary justify-between">
+                <span>1. Trigger Manual Refresh</span>
+                <span class="font-mono-swiss text-[12px] text-[#1D4ED8]">FR-SYNC-03</span>
+              </button>
+              <button type="button" onclick="switchGroupTab('balances'); setTimeout(() => { if(document.getElementById('why-verification-box').classList.contains('hidden')) toggleWhyTable(); }, 60);" class="swiss-btn swiss-btn-secondary justify-between">
+                <span>2. Open WHY? Zero-Sum Table</span>
+                <span class="font-mono-swiss text-[12px] text-[#1D4ED8]">FR-BAL-05</span>
+              </button>
+              <button type="button" onclick="handlePendingAction('confirm')" class="swiss-btn swiss-btn-secondary justify-between">
+                <span>3. Confirm €38.33 Settlement</span>
+                <span class="font-mono-swiss text-[12px] text-[#067647]">FR-SET-02</span>
+              </button>
+              <button type="button" onclick="handlePendingAction('reset')" class="swiss-btn swiss-btn-secondary justify-between">
+                <span>4. Reset Pending Demo State</span>
+                <span class="font-mono-swiss text-[12px] text-[#5F6E85]">RESET</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Grid Velocity Specification Table -->
+          <div class="swiss-card overflow-hidden">
+            <div class="px-5 py-3 bg-[#F3F6FA] border-b border-[#D9E0EB] flex items-center justify-between">
+              <span class="swiss-label text-[#0B1220]">PRD COMPLIANCE MATRIX</span>
+              <span class="font-mono-swiss text-[12px] text-[#067647] font-bold">100% MVP SCOPE</span>
+            </div>
+            <div class="divide-y divide-[#D9E0EB] text-[13px]">
+              <div class="px-5 py-2.5 flex items-center justify-between gap-4">
+                <span class="text-[#435066]">Auth &amp; Email-Bound Auto-Inheritance (No Google OAuth)</span>
+                <span class="swiss-tag font-mono-swiss bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6]">FR-AUTH-01..04</span>
+              </div>
+              <div class="px-5 py-2.5 flex items-center justify-between gap-4">
+                <span class="text-[#435066]">Isolated Multi-Currency Integer Minor-Unit Ledger</span>
+                <span class="swiss-tag font-mono-swiss bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6]">FR-EXP-06 / BAL-02</span>
+              </div>
+              <div class="px-5 py-2.5 flex items-center justify-between gap-4">
+                <span class="text-[#435066]">Field-Level Transaction Edit History &amp; Diff Log</span>
+                <span class="swiss-tag font-mono-swiss bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6]">FR-HIST-01..03</span>
+              </div>
+              <div class="px-5 py-2.5 flex items-center justify-between gap-4">
+                <span class="text-[#435066]">Receive-Only Payout Directory + 1-Tap Copy</span>
+                <span class="swiss-tag font-mono-swiss bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6]">FR-PAY-01..05</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- 3. COMPLETE PRD COMPONENT GALLERY (2-COLUMN RESPONSIVE 390PX SCREENS)  -->
+    <!-- ====================================================================== -->
+    <section aria-labelledby="gallery-heading">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6 pb-3 border-b-[2px] border-[#0B1220]">
+        <div>
+          <div class="swiss-label text-[#1D4ED8]">COMPLETE PRD COMPONENT GALLERY · 4 SIGNATURE FLOWS</div>
+          <h2 id="gallery-heading" class="text-xl font-bold text-[#0B1220] mt-0.5">Core Mobile Screens &amp; Interactive Sheets</h2>
+        </div>
+        <div class="font-mono-swiss text-[12px] text-[#5F6E85]">ALL 390PX MOBILE VIEWPORTS · ZERO LOREM IPSUM</div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+        <!-- ================================================================ -->
+        <!-- SCREEN 01: TRANSACTION DETAILS + STRIPE-STYLE AUDIT DIFF LOG     -->
+        <!-- ================================================================ -->
+        <article id="sheet-tx-details" class="swiss-card p-5 sm:p-6 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between pb-3 mb-5 border-b border-[#D9E0EB]">
+            <div>
+              <span class="swiss-label text-[#1D4ED8]">SCREEN 01 · FR-HIST-02</span>
+              <h3 class="text-[16px] font-bold text-[#0B1220] mt-0.5">Transaction Details &amp; Audit Diff Log</h3>
+            </div>
+            <span class="swiss-tag font-mono-swiss bg-[#EFF4FF] text-[#1D4ED8] border border-[#1D4ED8]">REV #2</span>
+          </div>
+
+          <div class="swiss-device">
+            <!-- Header -->
+            <div class="px-3.5 py-3 bg-[#FFFFFF] border-b border-[#D9E0EB] flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="swiss-label text-[#5F6E85]">EXPENSE DETAIL</span>
+                <span class="swiss-tag bg-[#EFF4FF] text-[#1D4ED8] border border-[#1D4ED8]">EDITED · V2</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="showToast('Edit expense opens with expected_version = 2')" class="swiss-btn-sm swiss-btn-secondary">Edit</button>
+                <button type="button" onclick="showToast('Soft-delete records DELETED revision (restorable)')" class="swiss-btn-sm swiss-btn-danger-outline">Delete</button>
+              </div>
+            </div>
+
+            <!-- Amount Hero Strip -->
+            <div class="px-3.5 py-4 bg-[#FFFFFF] border-b border-[#D9E0EB] border-t-[3px] border-t-[#0B1220]">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h4 class="text-[17px] font-bold text-[#0B1220]">Dinner at Time Out</h4>
+                  <div class="text-[12px] text-[#5F6E85] font-mono-swiss mt-1">12 OCT 2026 · EXACT SPLIT · EUR</div>
+                </div>
+                <div class="text-right">
+                  <div class="font-mono-swiss text-[22px] font-bold text-[#0B1220] leading-none">€105.00</div>
+                  <div class="text-[12px] text-[#5F6E85] mt-1">Total bill</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-[#F3F6FA] p-3.5 space-y-3">
+              <!-- Multi-Payer Table -->
+              <div class="bg-[#FFFFFF] border border-[#D9E0EB] rounded-[6px] overflow-hidden">
+                <div class="px-3 py-1.5 bg-[#F3F6FA] border-b border-[#D9E0EB] flex items-center justify-between">
+                  <span class="swiss-label text-[#0B1220]">MULTI-PAYER BREAKDOWN</span>
+                  <span class="font-mono-swiss text-[12px] text-[#067647] font-bold">SUM = €105.00</span>
+                </div>
+                <table class="w-full text-[13px] border-collapse">
+                  <tbody class="divide-y divide-[#D9E0EB]">
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-[#0B1220]">Sara</td>
+                      <td class="py-2 px-3 text-[#5F6E85] text-[12px]">Paid</td>
+                      <td class="py-2 px-3 text-right font-mono-swiss font-bold text-[#0B1220]">€60.00</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-[#0B1220]">Bilal</td>
+                      <td class="py-2 px-3 text-[#5F6E85] text-[12px]">Paid</td>
+                      <td class="py-2 px-3 text-right font-mono-swiss font-bold text-[#0B1220]">€45.00</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Exact Split Table -->
+              <div class="bg-[#FFFFFF] border border-[#D9E0EB] rounded-[6px] overflow-hidden">
+                <div class="px-3 py-1.5 bg-[#F3F6FA] border-b border-[#D9E0EB] flex items-center justify-between">
+                  <span class="swiss-label text-[#0B1220]">EXACT SPLIT SHARES</span>
+                  <span class="font-mono-swiss text-[12px] text-[#5F6E85]">3 MEMBERS</span>
+                </div>
+                <table class="w-full text-[12px] border-collapse">
+                  <thead>
+                    <tr class="bg-[#FFFFFF] border-b border-[#D9E0EB] text-[#5F6E85] swiss-label">
+                      <th class="text-left py-1.5 px-3">Member</th>
+                      <th class="text-right py-1.5 px-2">Owed</th>
+                      <th class="text-right py-1.5 px-3">Tx Net</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#D9E0EB] font-mono-swiss">
+                    <tr>
+                      <td class="py-2 px-3 font-sans font-semibold text-[#0B1220]">Maya</td>
+                      <td class="py-2 px-2 text-right text-[#435066]">€35.00</td>
+                      <td class="py-2 px-3 text-right font-bold text-[#B42318]">-€35.00</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 px-3 font-sans font-semibold text-[#0B1220]">Bilal</td>
+                      <td class="py-2 px-2 text-right text-[#435066]">€35.00</td>
+                      <td class="py-2 px-3 text-right font-bold text-[#067647]">+€10.00</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 px-3 font-sans font-semibold text-[#0B1220]">Sara</td>
+                      <td class="py-2 px-2 text-right text-[#435066]">€35.00</td>
+                      <td class="py-2 px-3 text-right font-bold text-[#067647]">+€25.00</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Stripe-Style Edit History Timeline -->
+              <div class="bg-[#FFFFFF] border border-[#D9E0EB] border-l-[3px] border-l-[#1D4ED8] rounded-[6px] overflow-hidden">
+                <div class="px-3 py-2 bg-[#EFF4FF] border-b border-[#D9E0EB] flex items-center justify-between">
+                  <span class="swiss-label text-[#1D4ED8]">EDIT HISTORY · IMMUTABLE LOG</span>
+                  <span class="font-mono-swiss text-[12px] text-[#435066]">2 REVISIONS</span>
+                </div>
+
+                <div class="p-3 space-y-3.5">
+                  <!-- REV #2 -->
+                  <div class="relative pl-4 border-l-[2px] border-[#1D4ED8]">
+                    <span class="absolute -left-[5px] top-1 w-2 h-2 bg-[#1D4ED8] rounded-[1px]"></span>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="swiss-tag font-mono-swiss bg-[#1D4ED8] text-[#FFFFFF]">REV #2 · EDITED</span>
+                      <span class="font-mono-swiss text-[12px] text-[#5F6E85]">21:42 UTC</span>
+                    </div>
+                    <div class="text-[12px] text-[#0B1220] mt-1">
+                      Edited by <strong>Bilal</strong> · 12 Oct
+                    </div>
+
+                    <!-- Sharp Tabular Diff Grid -->
+                    <div class="mt-2 border border-[#D9E0EB] rounded-[4px] overflow-hidden">
+                      <table class="w-full text-[12px] border-collapse">
+                        <thead>
+                          <tr class="bg-[#F3F6FA] border-b border-[#D9E0EB] text-[#5F6E85] swiss-label">
+                            <th class="text-left py-1 px-2">Field</th>
+                            <th class="text-right py-1 px-2">Before</th>
+                            <th class="text-right py-1 px-2">After</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#D9E0EB] font-mono-swiss">
+                          <tr>
+                            <td class="py-1.5 px-2 font-sans font-medium text-[#435066]">Total</td>
+                            <td class="py-1.5 px-2 text-right text-[#5F6E85] line-through">€100.00</td>
+                            <td class="py-1.5 px-2 text-right font-bold text-[#0B1220] bg-[#EFF4FF]">€105.00</td>
+                          </tr>
+                          <tr>
+                            <td class="py-1.5 px-2 font-sans font-medium text-[#435066]">Bilal paid</td>
+                            <td class="py-1.5 px-2 text-right text-[#5F6E85] line-through">€40.00</td>
+                            <td class="py-1.5 px-2 text-right font-bold text-[#0B1220] bg-[#EFF4FF]">€45.00</td>
+                          </tr>
+                          <tr>
+                            <td class="py-1.5 px-2 font-sans font-medium text-[#435066]">Maya's share</td>
+                            <td class="py-1.5 px-2 text-right text-[#5F6E85] line-through">€33.33</td>
+                            <td class="py-1.5 px-2 text-right font-bold text-[#0B1220] bg-[#EFF4FF]">€35.00</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <!-- REV #1 -->
+                  <div class="relative pl-4 border-l-[2px] border-[#D9E0EB]">
+                    <span class="absolute -left-[5px] top-1 w-2 h-2 bg-[#0B1220] rounded-[1px]"></span>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="swiss-tag font-mono-swiss bg-[#F3F6FA] text-[#435066] border border-[#D9E0EB]">REV #1 · CREATED</span>
+                      <span class="font-mono-swiss text-[12px] text-[#5F6E85]">20:10 UTC</span>
+                    </div>
+                    <div class="text-[12px] text-[#435066] mt-1">
+                      Created by <strong class="text-[#0B1220]">Sara</strong> · Total <span class="font-mono-swiss text-[#0B1220]">€100.00</span> (Sara €60.00, Bilal €40.00)
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ================================================================ -->
+        <!-- SCREEN 02: SETTLE UP SHEET + STRUCTURED PAYOUT CARD              -->
+        <!-- ================================================================ -->
+        <article id="sheet-settle" class="swiss-card p-5 sm:p-6 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between pb-3 mb-5 border-b border-[#D9E0EB]">
+            <div>
+              <span class="swiss-label text-[#1D4ED8]">SCREEN 02 · FR-PAY-05 &amp; FR-SET-01</span>
+              <h3 class="text-[16px] font-bold text-[#0B1220] mt-0.5">Settle Up Sheet &amp; Structured Payout Card</h3>
+            </div>
+            <span class="swiss-tag font-mono-swiss bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6]">1-TAP COPY</span>
+          </div>
+
+          <div class="swiss-device">
+            <!-- Sheet Top Bar -->
+            <div class="px-3.5 py-3 bg-[#FFFFFF] border-b border-[#D9E0EB] flex items-center justify-between">
+              <div>
+                <h4 class="text-[16px] font-bold text-[#0B1220]">Settle Up</h4>
+                <div class="text-[12px] text-[#5F6E85]">You (Bilal) → <strong>Maya Al-Mansoor</strong></div>
+              </div>
+              <span class="swiss-tag font-mono-swiss bg-[#0B1220] text-[#FFFFFF]">EUR</span>
+            </div>
+
+            <!-- Pre-Settle Freshness Strip -->
+            <div class="px-3.5 py-2 bg-[#EFF4FF] border-b border-[#D9E0EB] flex items-center justify-between text-[12px]">
+              <span class="font-semibold text-[#0369A1]">Balances refreshed just now</span>
+              <span class="font-mono-swiss text-[#1D4ED8] font-bold">SUGGESTED €38.33</span>
+            </div>
+
+            <div class="bg-[#F3F6FA] p-3.5 space-y-3">
+              <!-- Maya's Preferred Payout Card (Structured Key-Value Grid) -->
+              <div class="bg-[#FFFFFF] border border-[#D9E0EB] border-l-[3px] border-l-[#1D4ED8] rounded-[6px] overflow-hidden">
+                <div class="px-3 py-2 bg-[#F3F6FA] border-b border-[#D9E0EB] flex items-center justify-between">
+                  <span class="text-[13px] font-bold text-[#0B1220]">Revolut · IBAN</span>
+                  <span class="swiss-tag bg-[#1D4ED8] text-[#FFFFFF]">PREFERRED</span>
+                </div>
+
+                <!-- Labeled Key-Value Grid -->
+                <div class="divide-y divide-[#D9E0EB] text-[12px]">
+                  <div class="grid grid-cols-12 px-3 py-2">
+                    <span class="col-span-4 swiss-label text-[#5F6E85]">INSTITUTION</span>
+                    <span class="col-span-8 font-semibold text-[#0B1220] text-right">Revolut Bank UAB</span>
+                  </div>
+                  <div class="grid grid-cols-12 px-3 py-2">
+                    <span class="col-span-4 swiss-label text-[#5F6E85]">HOLDER</span>
+                    <span class="col-span-8 font-semibold text-[#0B1220] text-right">Maya Al-Mansoor</span>
+                  </div>
+                  <div class="px-3 py-2.5 bg-[#FFFFFF]">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                      <span class="swiss-label text-[#5F6E85]">IBAN</span>
+                      <button type="button" id="copy-iban-btn" onclick="copyPayoutField('LT60 3250 0981 2240 1190', 'copy-iban-btn', 'Copy IBAN')" class="swiss-btn-sm swiss-btn-primary">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        <span>Copy IBAN</span>
+                      </button>
+                    </div>
+                    <div class="font-mono-swiss text-[13px] font-bold text-[#0B1220] bg-[#F3F6FA] border border-[#D9E0EB] rounded-[4px] px-2.5 py-1.5 tracking-wide">
+                      LT60 3250 0981 2240 1190
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Secondary Payout Methods (Easypaisa + GCash) -->
+              <div class="bg-[#FFFFFF] border border-[#D9E0EB] rounded-[6px] divide-y divide-[#D9E0EB]">
+                <div class="px-3 py-2.5 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-[12px] font-bold text-[#0B1220]">Easypaisa <span class="text-[#5F6E85] font-normal">· Mobile Wallet</span></div>
+                    <div class="font-mono-swiss text-[12px] text-[#435066] mt-0.5">+92 300 555 0194</div>
+                  </div>
+                  <button type="button" id="copy-ep-btn" onclick="copyPayoutField('+92 300 555 0194', 'copy-ep-btn', 'Copy')" class="swiss-btn-sm swiss-btn-secondary shrink-0">Copy</button>
+                </div>
+                <div class="px-3 py-2.5 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-[12px] font-bold text-[#0B1220]">GCash <span class="text-[#5F6E85] font-normal">· PH Wallet</span></div>
+                    <div class="font-mono-swiss text-[12px] text-[#435066] mt-0.5">+63 917 555 0142</div>
+                  </div>
+                  <button type="button" id="copy-gcash-btn" onclick="copyPayoutField('+63 917 555 0142', 'copy-gcash-btn', 'Copy')" class="swiss-btn-sm swiss-btn-secondary shrink-0">Copy</button>
+                </div>
+              </div>
+
+              <!-- Receive-Only Safety Notice -->
+              <div class="px-3 py-2 bg-[#FFFFFF] border border-[#D9E0EB] rounded-[6px] flex items-start gap-2 text-[12px] text-[#435066]">
+                <svg class="shrink-0 mt-0.5 text-[#0369A1]" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                <span><strong>Receive-only details:</strong> Visible strictly to shared group members. Never enter card numbers, CVVs, or PINs.</span>
+              </div>
+
+              <!-- Method Toggle + Editable Amount -->
+              <div class="bg-[#FFFFFF] border border-[#D9E0EB] rounded-[6px] p-3 space-y-3">
+                <div>
+                  <div class="swiss-label text-[#5F6E85] mb-1.5">PAYMENT METHOD</div>
+                  <div class="grid grid-cols-2 border border-[#0B1220] rounded-[6px] overflow-hidden">
+                    <button type="button" id="method-bank-btn" onclick="selectSettleMethod('bank')" class="min-h-[44px] text-[13px] font-bold bg-[#0B1220] text-[#FFFFFF] transition-colors">
+                      Bank Transfer
+                    </button>
+                    <button type="button" id="method-cash-btn" onclick="selectSettleMethod('cash')" class="min-h-[44px] text-[13px] font-semibold bg-[#FFFFFF] text-[#435066] hover:bg-[#EBF0F7] transition-colors">
+                      Cash
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label for="settle-amount-input" class="swiss-label text-[#5F6E85]">SETTLEMENT AMOUNT (EDITABLE)</label>
+                    <button type="button" id="copy-amt-btn" onclick="copyPayoutField(document.getElementById('settle-amount-input').value, 'copy-amt-btn', 'Copy amt')" class="text-[12px] font-mono-swiss font-bold text-[#1D4ED8] hover:underline">Copy amt</button>
+                  </div>
+                  <div class="flex items-stretch border border-[#D9E0EB] rounded-[6px] overflow-hidden focus-within:border-[#1D4ED8]">
+                    <span class="px-3 flex items-center bg-[#F3F6FA] border-r border-[#D9E0EB] font-mono-swiss font-bold text-[#0B1220]">€</span>
+                    <input id="settle-amount-input" type="text" inputmode="decimal" value="38.33" oninput="updateSettleHint()" class="w-full min-h-[44px] px-3 font-mono-swiss text-[18px] font-bold text-[#0B1220] text-right outline-none" />
+                  </div>
+                  <div id="settle-amount-hint" class="text-[12px] text-[#5F6E85] mt-1 font-mono-swiss">
+                    Full EUR balance · Requires Maya's confirmation
+                  </div>
+                </div>
+
+                <button type="button" id="record-settle-btn" onclick="submitSettleDemo()" class="swiss-btn swiss-btn-primary w-full">
+                  Record Settlement
+                </button>
+                <div id="settle-feedback" class="hidden p-2.5 rounded-[6px] bg-[#FFFAEB] border border-[#FEDF89] text-[12px] text-[#9A4D06] font-medium"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ================================================================ -->
+        <!-- SCREEN 03: FAST 3-TAP ADD EXPENSE SHEET                          -->
+        <!-- ================================================================ -->
+        <article id="sheet-add-expense" class="swiss-card p-5 sm:p-6 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between pb-3 mb-5 border-b border-[#D9E0EB]">
+            <div>
+              <span class="swiss-label text-[#1D4ED8]">SCREEN 03 · FR-EXP-01..06</span>
+              <h3 class="text-[16px] font-bold text-[#0B1220] mt-0.5">Fast 3-Tap Add Expense Sheet</h3>
+            </div>
+            <span class="swiss-tag font-mono-swiss bg-[#0B1220] text-[#FFFFFF]">4 SPLIT MODES</span>
+          </div>
+
+          <div class="swiss-device">
+            <!-- Header -->
+            <div class="px-3.5 py-3 bg-[#FFFFFF] border-b border-[#D9E0EB] flex items-center justify-between">
+              <div>
+                <h4 class="text-[16px] font-bold text-[#0B1220]">Add Expense</h4>
+                <div class="text-[12px] text-[#5F6E85]">Lisbon Trip · Today (12 Oct)</div>
+              </div>
+              <span class="swiss-tag bg-[#EFF4FF] text-[#1D4ED8] border border-[#1D4ED8]">3-TAP DEFAULT</span>
+            </div>
+
+            <div class="bg-[#F3F6FA] p-3.5 space-y-3">
+              <!-- Structured Amount Bar with Left-Locked Currency Selector -->
+              <div class="bg-[#FFFFFF] border border-[#D9E0EB] border-t-[3px] border-t-[#1D4ED8] rounded-[6px] p-3 space-y-3">
+                <div>
+                  <label for="exp-amount" class="swiss-label text-[#5F6E85] block mb-1.5">AMOUNT &amp; CURRENCY</label>
+                  <div class="flex items-stretch border border-[#0B1220] rounded-[6px] overflow-hidden">
+                    <select id="exp-currency" aria-label="Expense currency" onchange="recalcExpenseSplits()" class="min-h-[48px] px-2.5 bg-[#0B1220] text-[#FFFFFF] font-mono-swiss text-[13px] font-bold outline-none cursor-pointer">
+                      <option value="EUR" selected>EUR €</option>
+                      <option value="USD">USD $</option>
+                      <option value="PKR">PKR ₨</option>
+                      <option value="GBP">GBP £</option>
+                    </select>
+                    <input id="exp-amount" type="number" step="0.01" min="0.01" value="45.00" oninput="recalcExpenseSplits()" class="w-full min-h-[48px] px-3 font-mono-swiss text-[24px] font-bold text-[#0B1220] text-right outline-none bg-[#FFFFFF]" />
+                  </div>
+                </div>
+
+                <!-- Description -->
+                <div>
+                  <label for="exp-desc" class="swiss-label text-[#5F6E85] block mb-1.5">DESCRIPTION</label>
+                  <input id="exp-desc" type="text" value="Airport Taxi to Baixa" class="swiss-input font-semibold" />
+                </div>
+
+                <!-- Paid By Progressive Disclosure Row -->
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <span class="swiss-label text-[#5F6E85]">PAID BY</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" id="payer-single-chip" onclick="togglePayerMode('single')" class="swiss-btn-sm bg-[#0B1220] text-[#FFFFFF] border border-[#0B1220]">
+                      You ▾
+                    </button>
+                    <button type="button" id="payer-multi-chip" onclick="togglePayerMode('multi')" class="swiss-btn-sm swiss-btn-secondary">
+                      Multi-Payer
+                    </button>
+                  </div>
+                </div>
+                <div id="multi-payer-preview" class="hidden p-2.5 bg-[#F3F6FA] border border-[#D9E0EB] rounded-[4px] text-[12px] font-mono-swiss space-y-1">
+                  <div class="flex justify-between">
+                    <span class="font-sans font-semibold text-[#0B1220]">You (Bilal)</span>
+                    <span id="mp-you-amt" class="font-bold text-[#0B1220]">€25.00</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="font-sans font-semibold text-[#0B1220]">Sara</span>
+                    <span id="mp-sara-amt" class="font-bold text-[#0B1220]">€20.00</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4-Mode Split Switcher -->
+              <div class="bg-[#FFFFFF] border border-[#D9E0EB] rounded-[6px] overflow-hidden">
+                <div class="p-3 border-b border-[#D9E0EB]">
+                  <div class="swiss-label text-[#5F6E85] mb-2">SPLIT MODE</div>
+                  <div role="tablist" aria-label="Split mode" class="grid grid-cols-4 border border-[#0B1220] rounded-[6px] overflow-hidden">
+                    <button type="button" data-split-mode="equal" onclick="setSplitMode('equal')" class="split-mode-btn min-h-[44px] text-[12px] font-bold bg-[#0B1220] text-[#FFFFFF] border-r border-[#0B1220]">Equal</button>
+                    <button type="button" data-split-mode="exact" onclick="setSplitMode('exact')" class="split-mode-btn min-h-[44px] text-[12px] font-semibold bg-[#FFFFFF] text-[#435066] border-r border-[#D9E0EB] hover:bg-[#EBF0F7]">Exact</button>
+                    <button type="button" data-split-mode="percent" onclick="setSplitMode('percent')" class="split-mode-btn min-h-[44px] text-[12px] font-semibold bg-[#FFFFFF] text-[#435066] border-r border-[#D9E0EB] hover:bg-[#EBF0F7]">%</button>
+                    <button type="button" data-split-mode="shares" onclick="setSplitMode('shares')" class="split-mode-btn min-h-[44px] text-[12px] font-semibold bg-[#FFFFFF] text-[#435066] hover:bg-[#EBF0F7]">Shares</button>
+                  </div>
+                </div>
+
+                <!-- Dynamic Participant Rows -->
+                <div id="split-participants-list" class="divide-y divide-[#D9E0EB]">
+                  <!-- Rendered via JS -->
+                </div>
+
+                <!-- Live Remaining Counter + Penny-Rounding Note -->
+                <div class="px-3 py-2.5 bg-[#F3F6FA] border-t border-[#D9E0EB] space-y-1">
+                  <div class="flex items-center justify-between text-[13px]">
+                    <span class="font-bold text-[#0B1220]">Remaining</span>
+                    <span id="split-remaining-val" class="font-mono-swiss font-bold text-[#067647]">€0.00</span>
+                  </div>
+                  <div id="split-rounding-note" class="text-[12px] text-[#5F6E85]">
+                    Integer minor-unit math · Largest Remainder + deterministic hash tie-break.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Save CTA -->
+              <button type="button" onclick="saveExpenseDemo()" class="swiss-btn swiss-btn-primary w-full">
+                Save Expense
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- ================================================================ -->
+        <!-- SCREEN 04: GROUPS HOME + EMAIL-BOUND AUTH & MEMBERS              -->
+        <!-- ================================================================ -->
+        <article id="sheet-groups-auth" class="swiss-card p-5 sm:p-6 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between pb-3 mb-5 border-b border-[#D9E0EB]">
+            <div>
+              <span class="swiss-label text-[#1D4ED8]">SCREEN 04 · FR-GRP &amp; FR-AUTH</span>
+              <h3 class="text-[16px] font-bold text-[#0B1220] mt-0.5">Groups Home, Members &amp; Magic Link Auth</h3>
+            </div>
+            <span class="swiss-tag font-mono-swiss bg-[#F3F6FA] text-[#435066] border border-[#D9E0EB]">NO OAUTH</span>
+          </div>
+
+          <div class="swiss-device">
+            <!-- Groups Home Header -->
+            <div class="px-3.5 py-3 bg-[#FFFFFF] border-b border-[#D9E0EB] flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-[4px] bg-[#1D4ED8] text-[#FFFFFF] font-mono-swiss text-[12px] font-bold flex items-center justify-center">SW</span>
+                <h4 class="text-[16px] font-bold text-[#0B1220]">Groups</h4>
+              </div>
+              <button type="button" onclick="showToast('+ New Group modal (Name, Default Currency, Invite Emails)')" class="swiss-btn-sm swiss-btn-primary">+ New Group</button>
+            </div>
+
+            <div class="bg-[#F3F6FA] p-3.5 space-y-3">
+              <!-- Groups List -->
+              <div class="bg-[#FFFFFF] border border-[#D9E0EB] rounded-[6px] divide-y divide-[#D9E0EB]">
+                <div class="px-3 py-1.5 bg-[#F3F6FA] flex items-center justify-between swiss-label text-[#5F6E85]">
+                  <span>ACTIVE GROUPS (3)</span>
+                  <span>NET SUMMARY</span>
+                </div>
+
+                <!-- Group 1: Lisbon Trip -->
+                <div class="px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-[#EBF0F7]">
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[14px] font-bold text-[#0B1220]">Lisbon Trip</span>
+                      <span class="w-2 h-2 rounded-[2px] bg-[#D97706]" title="Pending confirmation"></span>
+                    </div>
+                    <div class="text-[12px] text-[#5F6E85]">3 members · 1 pending confirm</div>
+                  </div>
+                  <div class="text-right font-mono-swiss text-[12px] leading-tight">
+                    <div class="font-bold text-[#B42318]">-€38.33</div>
+                    <div class="font-bold text-[#067647] mt-0.5">+$18.50</div>
+                  </div>
+                </div>
+
+                <!-- Group 2: Flat 4B -->
+                <div class="px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-[#EBF0F7]">
+                  <div>
+                    <div class="text-[14px] font-bold text-[#0B1220]">Flat 4B</div>
+                    <div class="text-[12px] text-[#5F6E85]">4 members · Utilities &amp; rent</div>
+                  </div>
+                  <div class="text-right">
+                    <span class="swiss-tag bg-[#F3F6FA] text-[#435066] border border-[#D9E0EB] font-mono-swiss">SETTLED €0</span>
+                  </div>
+                </div>
+
+                <!-- Group 3: Friday Dinners -->
+                <div class="px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-[#EBF0F7]">
+                  <div>
+                    <div class="text-[14px] font-bold text-[#0B1220]">Friday Dinners</div>
+                    <div class="text-[12px] text-[#5F6E85]">5 members · GBP</div>
+                  </div>
+                  <div class="text-right font-mono-swiss text-[13px] font-bold text-[#067647]">
+                    +£24.50
+                  </div>
+                </div>
+              </div>
+
+              <!-- Member Status Table (Email-Bound INVITED / ACTIVE) -->
+              <div class="bg-[#FFFFFF] border border-[#D9E0EB] rounded-[6px] overflow-hidden">
+                <div class="px-3 py-1.5 bg-[#F3F6FA] border-b border-[#D9E0EB] flex items-center justify-between">
+                  <span class="swiss-label text-[#0B1220]">LISBON TRIP MEMBERS</span>
+                  <span class="font-mono-swiss text-[12px] text-[#5F6E85]">EMAIL-BOUND</span>
+                </div>
+                <div class="divide-y divide-[#D9E0EB]">
+                  <div class="px-3 py-2 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-[13px] font-bold text-[#0B1220] truncate">Maya</div>
+                      <div class="font-mono-swiss text-[12px] text-[#5F6E85] truncate">maya@example.com</div>
+                    </div>
+                    <span class="swiss-tag bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6]">ACTIVE</span>
+                  </div>
+                  <div class="px-3 py-2 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-[13px] font-bold text-[#0B1220] truncate">Bilal</div>
+                      <div class="font-mono-swiss text-[12px] text-[#5F6E85] truncate">bilal@example.com</div>
+                    </div>
+                    <span class="swiss-tag bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6]">ACTIVE</span>
+                  </div>
+                  <div class="px-3 py-2.5 flex items-center justify-between gap-2 bg-[#FFFAEB]/50">
+                    <div class="min-w-0">
+                      <div class="font-mono-swiss text-[12px] font-bold text-[#0B1220] truncate">sara@example.com</div>
+                      <div class="mt-1">
+                        <span class="swiss-tag bg-[#FFFAEB] text-[#9A4D06] border border-[#FEDF89]">INVITED</span>
+                      </div>
+                    </div>
+                    <button type="button" id="resend-invite-btn" onclick="resendInviteDemo()" class="swiss-btn-sm swiss-btn-secondary shrink-0">
+                      Resend
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Compact Email Magic Link Sign-In Card (NO Google OAuth) -->
+              <div class="bg-[#FFFFFF] border border-[#0B1220] border-t-[3px] border-t-[#1D4ED8] rounded-[6px] p-3">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="swiss-label text-[#0B1220]">SIGN IN · MAGIC LINK ONLY</span>
+                  <span class="font-mono-swiss text-[12px] text-[#0369A1]">15M TOKEN</span>
+                </div>
+
+                <div id="magic-link-form" class="space-y-2.5">
+                  <div>
+                    <label for="auth-email-input" class="sr-only">Email address</label>
+                    <input id="auth-email-input" type="email" value="sara@example.com" placeholder="you@example.com" class="swiss-input font-mono-swiss text-[13px]" />
+                  </div>
+                  <button type="button" onclick="sendMagicLinkDemo()" class="swiss-btn swiss-btn-primary w-full">
+                    Send Magic Link
+                  </button>
+                  <p class="text-[12px] text-[#5F6E85] leading-snug">
+                    No passwords or social logins. Auto-inherits all ledgers bound strictly to your verified email.
+                  </p>
+                </div>
+
+                <div id="magic-link-sent" class="hidden space-y-2">
+                  <div class="p-2.5 bg-[#ECFDF3] border border-[#ABEFC6] rounded-[4px] text-[12px] text-[#067647]">
+                    <strong>Check your inbox:</strong> Single-use Magic Link sent to <span id="sent-email-display" class="font-mono-swiss font-bold"></span>.
+                  </div>
+                  <button type="button" onclick="resetMagicLinkDemo()" class="text-[12px] font-bold text-[#1D4ED8] hover:underline">
+                    Use a different email
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Minimal Swiss Footer -->
+  <footer class="mt-10 bg-[#FFFFFF] border-t border-[#D9E0EB]">
+    <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-[#5F6E85]">
+      <div class="font-mono-swiss font-bold text-[#0B1220]">SPLITWISER · THEME 4 — NEO-SWISS ELECTRIC COBALT (GRID VELOCITY)</div>
+      <div class="font-mono-swiss">SELF-CONTAINED INTERACTIVE DESIGN SYSTEM · 100% CSP-SAFE</div>
+    </div>
+  </footer>
+
+  <!-- ====================================================================== -->
+  <!-- VANILLA JS INTERACTIVITY                                               -->
+  <!-- ====================================================================== -->
+  <script>
+    // --- Toast Utility ---
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('swiss-toast');
+      const txt = document.getElementById('swiss-toast-msg');
+      txt.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+      }, 2600);
+    }
+
+    function copyText(text, toastMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast(toastMsg || ('Copied: ' + text));
+    }
+
+    function scrollToSheet(id) {
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    // --- 409 Conflict Demo ---
+    let conflictResolved = false;
+    function resolveConflictDemo() {
+      const banner = document.getElementById('conflict-banner');
+      const msg = document.getElementById('conflict-msg');
+      const btn = document.getElementById('conflict-reload-btn');
+
+      if (!conflictResolved) {
+        conflictResolved = true;
+        banner.className = 'border border-[#ABEFC6] border-l-[4px] border-l-[#067647] bg-[#ECFDF3] rounded-[6px] p-2.5';
+        msg.innerHTML = 'Reloaded latest <strong>v3</strong> from Sara. Safe to apply your edits.';
+        btn.textContent = 'Simulate 409';
+        showToast('Loaded revision v3 — zero silent overwrite');
+      } else {
+        conflictResolved = false;
+        banner.className = 'border border-[#FECDCA] border-l-[4px] border-l-[#B42318] bg-[#FEF3F2] rounded-[6px] p-2.5';
+        msg.innerHTML = 'Updated by <strong>Sara</strong> 20s ago. Reload latest revision before saving.';
+        btn.textContent = 'Reload v3';
+      }
+    }
+
+    // --- Manual Refresh Utility ---
+    function triggerManualRefresh() {
+      const label = document.getElementById('sync-status-label');
+      const icon = document.getElementById('sync-refresh-icon');
+      const btn = document.getElementById('sync-refresh-btn');
+
+      icon.classList.remove('animate-spin-once');
+      void icon.offsetWidth; // trigger reflow
+      icon.classList.add('animate-spin-once');
+
+      label.textContent = 'SYNCED JUST NOW';
+      btn.classList.remove('text-[#435066]', 'bg-[#F3F6FA]', 'border-[#D9E0EB]');
+      btn.classList.add('text-[#067647]', 'bg-[#ECFDF3]', 'border-[#ABEFC6]');
+      showToast('Lisbon Trip ledger refreshed (GET /groups/lisbon)');
+    }
+
+    // --- Pending Settlement Confirm / Reject / Reset ---
+    function handlePendingAction(action) {
+      const card = document.getElementById('pending-card');
+      const badge = document.getElementById('pending-badge');
+      const copy = document.getElementById('pending-copy');
+      const meta = document.getElementById('pending-meta');
+      const actions = document.getElementById('pending-actions');
+      const resetWrap = document.getElementById('pending-reset-wrap');
+      const resultNote = document.getElementById('pending-result-note');
+
+      const eurLabel = document.getElementById('hero-eur-label');
+      const eurSub = document.getElementById('hero-eur-sub');
+      const eurAmt = document.getElementById('hero-eur-amount');
+
+      if (action === 'confirm') {
+        card.className = 'bg-[#ECFDF3] border border-[#ABEFC6] border-l-[4px] border-l-[#067647] rounded-[8px] p-3';
+        badge.className = 'swiss-tag bg-[#FFFFFF] text-[#067647] border border-[#ABEFC6]';
+        badge.textContent = 'CONFIRMED';
+        copy.innerHTML = '<strong>€38.33</strong> Bank Transfer from <strong>Bilal</strong> confirmed.';
+        meta.textContent = 'Immutable settlement logged · EUR net balance updated';
+        actions.classList.add('hidden');
+        resetWrap.classList.remove('hidden');
+        resultNote.textContent = 'EUR debt cleared to €0.00';
+
+        eurLabel.textContent = 'All settled';
+        eurLabel.className = 'text-[13px] font-bold text-[#067647]';
+        eurSub.textContent = 'Confirmed €0.00';
+        eurAmt.textContent = '€0.00';
+        eurAmt.className = 'tabular font-mono-swiss text-[20px] font-bold text-[#435066] tracking-tight';
+        showToast('Settlement confirmed — EUR balance is now €0.00');
+      } else if (action === 'reject') {
+        card.className = 'bg-[#FEF3F2] border border-[#FECDCA] border-l-[4px] border-l-[#B42318] rounded-[8px] p-3';
+        badge.className = 'swiss-tag bg-[#FFFFFF] text-[#B42318] border border-[#FECDCA]';
+        badge.textContent = 'REJECTED';
+        copy.innerHTML = 'Rejected <strong>€38.33</strong> Bank Transfer from <strong>Bilal</strong>.';
+        meta.textContent = 'Bilal notified via email · Confirmed balances unchanged';
+        actions.classList.add('hidden');
+        resetWrap.classList.remove('hidden');
+        resultNote.textContent = 'EUR balance remains -€38.33';
+        showToast('Settlement rejected — balances untouched');
+      } else {
+        card.className = 'bg-[#FFFAEB] border border-[#FEDF89] border-l-[4px] border-l-[#D97706] rounded-[8px] p-3';
+        badge.className = 'swiss-tag bg-[#FEF3C7] text-[#9A4D06] border border-[#FEDF89]';
+        badge.textContent = 'PENDING CONFIRMATION';
+        copy.innerHTML = '<strong>Bilal</strong> recorded <span class="font-mono-swiss font-bold">€38.33</span> · Bank Transfer';
+        meta.textContent = 'Ref: REV-8841 · Does not alter balance until confirmed';
+        actions.classList.remove('hidden');
+        resetWrap.classList.add('hidden');
+
+        eurLabel.textContent = 'You owe';
+        eurLabel.className = 'text-[13px] font-bold text-[#B42318]';
+        eurSub.textContent = 'Confirmed net';
+        eurAmt.textContent = '-€38.33';
+        eurAmt.className = 'tabular font-mono-swiss text-[20px] font-bold text-[#B42318] tracking-tight';
+      }
+    }
+
+    // --- Group Hub Tabs ---
+    function switchGroupTab(tab) {
+      ['expenses', 'balances', 'activity'].forEach((t) => {
+        const btn = document.getElementById('tab-btn-' + t);
+        const panel = document.getElementById('tab-panel-' + t);
+        const active = t === tab;
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        if (active) {
+          btn.className = 'min-h-[44px] text-[13px] font-bold text-[#0B1220] border-b-[2px] border-[#0B1220] -mb-[1px] transition-colors';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'min-h-[44px] text-[13px] font-semibold text-[#5F6E85] border-b-[2px] border-transparent -mb-[1px] hover:text-[#0B1220] transition-colors';
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    // --- Simplify Debts Toggle + WHY? Table ---
+    let simplifyOn = true;
+    function toggleSimplifyDebts() {
+      simplifyOn = !simplifyOn;
+      const sw = document.getElementById('simplify-toggle-btn');
+      const tag = document.getElementById('simplify-state-tag');
+      const sub = document.getElementById('simplify-mode-sub');
+      const simpView = document.getElementById('balances-simplified-view');
+      const pairView = document.getElementById('balances-pairwise-view');
+
+      sw.setAttribute('aria-checked', simplifyOn ? 'true' : 'false');
+      if (simplifyOn) {
+        tag.textContent = 'ON';
+        tag.className = 'swiss-tag bg-[#0B1220] text-[#FFFFFF]';
+        sub.textContent = 'Computed view · Min transfers';
+        simpView.classList.remove('hidden');
+        pairView.classList.add('hidden');
+      } else {
+        tag.textContent = 'OFF';
+        tag.className = 'swiss-tag bg-[#F3F6FA] text-[#435066] border border-[#D9E0EB]';
+        sub.textContent = 'Direct pairwise obligations';
+        simpView.classList.add('hidden');
+        pairView.classList.remove('hidden');
+      }
+    }
+
+    function toggleWhyTable() {
+      const box = document.getElementById('why-verification-box');
+      const lbl = document.getElementById('why-toggle-label');
+      const isHidden = box.classList.contains('hidden');
+      if (isHidden) {
+        box.classList.remove('hidden');
+        lbl.textContent = 'WHY? ▴';
+      } else {
+        box.classList.add('hidden');
+        lbl.textContent = 'WHY? ▾';
+      }
+    }
+
+    // --- Settle Up Sheet Copy & Method Toggle ---
+    function copyPayoutField(val, btnId, defaultLabel) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).catch(() => {});
+      }
+      const btn = document.getElementById(btnId);
+      if (btn) {
+        const origHtml = btn.innerHTML;
+        btn.textContent = 'Copied ✓';
+        btn.classList.add('!bg-[#067647]', '!text-[#FFFFFF]', '!border-[#067647]');
+        setTimeout(() => {
+          btn.innerHTML = origHtml;
+          btn.classList.remove('!bg-[#067647]', '!text-[#FFFFFF]', '!border-[#067647]');
+        }, 1800);
+      }
+      showToast('Copied ' + val);
+    }
+
+    let settleMethod = 'Bank Transfer';
+    function selectSettleMethod(mode) {
+      const bankBtn = document.getElementById('method-bank-btn');
+      const cashBtn = document.getElementById('method-cash-btn');
+      if (mode === 'bank') {
+        settleMethod = 'Bank Transfer';
+        bankBtn.className = 'min-h-[44px] text-[13px] font-bold bg-[#0B1220] text-[#FFFFFF] transition-colors';
+        cashBtn.className = 'min-h-[44px] text-[13px] font-semibold bg-[#FFFFFF] text-[#435066] hover:bg-[#EBF0F7] transition-colors';
+      } else {
+        settleMethod = 'Cash';
+        cashBtn.className = 'min-h-[44px] text-[13px] font-bold bg-[#0B1220] text-[#FFFFFF] transition-colors';
+        bankBtn.className = 'min-h-[44px] text-[13px] font-semibold bg-[#FFFFFF] text-[#435066] hover:bg-[#EBF0F7] transition-colors';
+      }
+    }
+
+    function updateSettleHint() {
+      const val = parseFloat(document.getElementById('settle-amount-input').value);
+      const hint = document.getElementById('settle-amount-hint');
+      if (isNaN(val) || val <= 0) {
+        hint.textContent = 'Enter a positive amount (> €0.00)';
+        hint.className = 'text-[12px] text-[#B42318] mt-1 font-mono-swiss font-bold';
+      } else if (val < 38.33) {
+        const rem = (38.33 - val).toFixed(2);
+        hint.textContent = 'Partial settlement · Remaining debt will be €' + rem;
+        hint.className = 'text-[12px] text-[#0369A1] mt-1 font-mono-swiss font-semibold';
+      } else if (val > 38.33) {
+        const flip = (val - 38.33).toFixed(2);
+        hint.textContent = 'Over-settlement warning · Maya will owe you €' + flip;
+        hint.className = 'text-[12px] text-[#9A4D06] mt-1 font-mono-swiss font-bold';
+      } else {
+        hint.textContent = 'Full EUR balance · Requires Maya\'s confirmation';
+        hint.className = 'text-[12px] text-[#5F6E85] mt-1 font-mono-swiss';
+      }
+    }
+
+    function submitSettleDemo() {
+      const val = parseFloat(document.getElementById('settle-amount-input').value);
+      const fb = document.getElementById('settle-feedback');
+      if (isNaN(val) || val <= 0) {
+        showToast('Please enter a valid positive settlement amount');
+        return;
+      }
+      fb.classList.remove('hidden');
+      fb.innerHTML = 'Recorded <strong>€' + val.toFixed(2) + ' (' + settleMethod + ')</strong> as <span class="font-mono-swiss font-bold">PENDING_CONFIRMATION</span>. Maya emailed to confirm.';
+      showToast('Settlement recorded — awaiting Maya\'s confirmation');
+    }
+
+    // --- Fast 3-Tap Add Expense Sheet (4 Split Modes + Integer Minor Units) ---
+    const CURRENCY_SYM = { EUR: '€', USD: '$', PKR: '₨', GBP: '£' };
+    let currentSplitMode = 'equal';
+    const members = [
+      { id: 'maya', name: 'Maya', exact: 1500, pct: 33.34, shares: 1 },
+      { id: 'bilal', name: 'Bilal (You)', exact: 1500, pct: 33.33, shares: 1 },
+      { id: 'sara', name: 'Sara', exact: 1500, pct: 33.33, shares: 1 }
+    ];
+
+    function togglePayerMode(mode) {
+      const sBtn = document.getElementById('payer-single-chip');
+      const mBtn = document.getElementById('payer-multi-chip');
+      const preview = document.getElementById('multi-payer-preview');
+      if (mode === 'single') {
+        sBtn.className = 'swiss-btn-sm bg-[#0B1220] text-[#FFFFFF] border border-[#0B1220]';
+        mBtn.className = 'swiss-btn-sm swiss-btn-secondary';
+        preview.classList.add('hidden');
+      } else {
+        mBtn.className = 'swiss-btn-sm bg-[#0B1220] text-[#FFFFFF] border border-[#0B1220]';
+        sBtn.className = 'swiss-btn-sm swiss-btn-secondary';
+        preview.classList.remove('hidden');
+        recalcExpenseSplits();
+      }
+    }
+
+    function setSplitMode(mode) {
+      currentSplitMode = mode;
+      document.querySelectorAll('.split-mode-btn').forEach((btn) => {
+        const isActive = btn.dataset.splitMode === mode;
+        if (isActive) {
+          btn.className = 'split-mode-btn min-h-[44px] text-[12px] font-bold bg-[#0B1220] text-[#FFFFFF] border-r border-[#0B1220]';
+        } else {
+          btn.className = 'split-mode-btn min-h-[44px] text-[12px] font-semibold bg-[#FFFFFF] text-[#435066] border-r border-[#D9E0EB] hover:bg-[#EBF0F7]';
+        }
+      });
+
+      // Reset exact values proportionally to current total when entering exact mode
+      const totalCents = Math.max(0, Math.round((parseFloat(document.getElementById('exp-amount').value) || 0) * 100));
+      if (mode === 'exact') {
+        const base = Math.floor(totalCents / 3);
+        const rem = totalCents - base * 3;
+        members.forEach((m, i) => {
+          m.exact = base + (i < rem ? 1 : 0);
+        });
+      }
+      recalcExpenseSplits();
+    }
+
+    function onMemberInputChange(idx, val) {
+      const num = parseFloat(val);
+      if (currentSplitMode === 'exact') {
+        members[idx].exact = isNaN(num) ? 0 : Math.round(num * 100);
+      } else if (currentSplitMode === 'percent') {
+        members[idx].pct = isNaN(num) ? 0 : num;
+      } else if (currentSplitMode === 'shares') {
+        members[idx].shares = isNaN(num) || num < 0 ? 0 : num;
+      }
+      updateSplitSummaryOnly();
+    }
+
+    function formatMoney(cents, sym) {
+      return sym + (cents / 100).toFixed(2);
+    }
+
+    function computeSharesDistribution(totalCents) {
+      if (currentSplitMode === 'equal') {
+        const base = Math.floor(totalCents / members.length);
+        const rem = totalCents - base * members.length;
+        return members.map((_, i) => base + (i < rem ? 1 : 0));
+      }
+      if (currentSplitMode === 'exact') {
+        return members.map((m) => m.exact);
+      }
+      if (currentSplitMode === 'percent') {
+        const raw = members.map((m) => (totalCents * m.pct) / 100);
+        const floors = raw.map((v) => Math.floor(v));
+        const totalPct = members.reduce((s, m) => s + m.pct, 0);
+        if (Math.abs(totalPct - 100) < 0.005) {
+          let rem = totalCents - floors.reduce((a, b) => a + b, 0);
+          const order = raw.map((v, i) => ({ i, frac: v - floors[i] })).sort((a, b) => b.frac - a.frac);
+          for (let k = 0; k < rem; k++) floors[order[k].i] += 1;
+        }
+        return floors;
+      }
+      // Shares / weights
+      const totalW = members.reduce((s, m) => s + m.shares, 0);
+      if (totalW <= 0) return members.map(() => 0);
+      const raw = members.map((m) => (totalCents * m.shares) / totalW);
+      const floors = raw.map((v) => Math.floor(v));
+      let rem = totalCents - floors.reduce((a, b) => a + b, 0);
+      const order = raw.map((v, i) => ({ i, frac: v - floors[i] })).sort((a, b) => b.frac - a.frac);
+      for (let k = 0; k < rem; k++) floors[order[k].i] += 1;
+      return floors;
+    }
+
+    function recalcExpenseSplits() {
+      const curr = document.getElementById('exp-currency').value;
+      const sym = CURRENCY_SYM[curr] || '€';
+      const totalCents = Math.max(0, Math.round((parseFloat(document.getElementById('exp-amount').value) || 0) * 100));
+
+      // Update multi-payer preview proportionally
+      const p1 = Math.ceil(totalCents * 0.55);
+      const p2 = totalCents - p1;
+      document.getElementById('mp-you-amt').textContent = formatMoney(p1, sym);
+      document.getElementById('mp-sara-amt').textContent = formatMoney(p2, sym);
+
+      const dist = computeSharesDistribution(totalCents);
+      const list = document.getElementById('split-participants-list');
+      list.innerHTML = '';
+
+      members.forEach((m, idx) => {
+        const row = document.createElement('div');
+        row.className = 'px-3 py-2.5 flex items-center justify-between gap-2 bg-[#FFFFFF]';
+
+        let rightControl = '';
+        if (currentSplitMode === 'equal') {
+          rightControl = `<span id="share-out-${idx}" class="font-mono-swiss text-[14px] font-bold text-[#0B1220]">${formatMoney(dist[idx], sym)}</span>`;
+        } else if (currentSplitMode === 'exact') {
+          rightControl = `
+            <div class="flex items-center border border-[#D9E0EB] rounded-[4px] overflow-hidden w-28">
+              <span class="px-2 bg-[#F3F6FA] border-r border-[#D9E0EB] font-mono-swiss text-[12px] text-[#5F6E85]">${sym}</span>
+              <input type="number" step="0.01" value="${(m.exact / 100).toFixed(2)}" oninput="onMemberInputChange(${idx}, this.value)" class="w-full py-1.5 px-2 text-right font-mono-swiss text-[13px] font-bold text-[#0B1220] outline-none" />
+            </div>
+          `;
+        } else if (currentSplitMode === 'percent') {
+          rightControl = `
+            <div class="flex items-center gap-2">
+              <span id="share-out-${idx}" class="font-mono-swiss text-[12px] text-[#5F6E85]">${formatMoney(dist[idx], sym)}</span>
+              <div class="flex items-center border border-[#D9E0EB] rounded-[4px] overflow-hidden w-24">
+                <input type="number" step="0.01" value="${m.pct.toFixed(2)}" oninput="onMemberInputChange(${idx}, this.value)" class="w-full py-1.5 px-1.5 text-right font-mono-swiss text-[13px] font-bold text-[#0B1220] outline-none" />
+                <span class="px-1.5 bg-[#F3F6FA] border-l border-[#D9E0EB] font-mono-swiss text-[12px] text-[#5F6E85]">%</span>
+              </div>
+            </div>
+          `;
+        } else {
+          rightControl = `
+            <div class="flex items-center gap-2">
+              <span id="share-out-${idx}" class="font-mono-swiss text-[12px] text-[#5F6E85]">${formatMoney(dist[idx], sym)}</span>
+              <div class="flex items-center border border-[#D9E0EB] rounded-[4px] overflow-hidden w-24">
+                <input type="number" step="0.5" min="0" value="${m.shares}" oninput="onMemberInputChange(${idx}, this.value)" class="w-full py-1.5 px-1.5 text-right font-mono-swiss text-[13px] font-bold text-[#0B1220] outline-none" />
+                <span class="px-1.5 bg-[#F3F6FA] border-l border-[#D9E0EB] font-mono-swiss text-[12px] text-[#5F6E85]">x</span>
+              </div>
+            </div>
+          `;
+        }
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-[1px] bg-[#1D4ED8]"></span>
+            <span class="text-[13px] font-semibold text-[#0B1220]">${m.name}</span>
+          </div>
+          ${rightControl}
+        `;
+        list.appendChild(row);
+      });
+
+      updateSplitSummaryOnly();
+    }
+
+    function updateSplitSummaryOnly() {
+      const curr = document.getElementById('exp-currency').value;
+      const sym = CURRENCY_SYM[curr] || '€';
+      const totalCents = Math.max(0, Math.round((parseFloat(document.getElementById('exp-amount').value) || 0) * 100));
+      const dist = computeSharesDistribution(totalCents);
+
+      // Refresh computed outputs without rebuilding inputs
+      dist.forEach((c, idx) => {
+        const out = document.getElementById('share-out-' + idx);
+        if (out) out.textContent = formatMoney(c, sym);
+      });
+
+      const remEl = document.getElementById('split-remaining-val');
+      const noteEl = document.getElementById('split-rounding-note');
+
+      if (currentSplitMode === 'exact') {
+        const sumExact = members.reduce((s, m) => s + m.exact, 0);
+        const diff = totalCents - sumExact;
+        remEl.textContent = (diff < 0 ? '-' : '') + formatMoney(Math.abs(diff), sym);
+        remEl.className = diff === 0
+          ? 'font-mono-swiss font-bold text-[#067647]'
+          : 'font-mono-swiss font-bold text-[#B42318]';
+        noteEl.textContent = diff === 0
+          ? 'Exact integer minor-unit sum verified.'
+          : 'Adjust member amounts until Remaining equals ' + sym + '0.00.';
+      } else if (currentSplitMode === 'percent') {
+        const sumPct = members.reduce((s, m) => s + m.pct, 0);
+        const diffPct = +(100 - sumPct).toFixed(2);
+        remEl.textContent = diffPct === 0 ? (sym + '0.00 (100.00%)') : (diffPct.toFixed(2) + '% left');
+        remEl.className = Math.abs(diffPct) < 0.005
+          ? 'font-mono-swiss font-bold text-[#067647]'
+          : 'font-mono-swiss font-bold text-[#B42318]';
+        noteEl.textContent = 'Largest Remainder method distributes odd minor units deterministically.';
+      } else {
+        const hasOddPenny = totalCents % members.length !== 0;
+        remEl.textContent = sym + '0.00';
+        remEl.className = 'font-mono-swiss font-bold text-[#067647]';
+        noteEl.textContent = hasOddPenny
+          ? 'Penny-rounding active: +1 minor unit assigned deterministically via hash.'
+          : 'Integer minor-unit math · Largest Remainder + deterministic hash tie-break.';
+      }
+    }
+
+    function saveExpenseDemo() {
+      const desc = document.getElementById('exp-desc').value.trim() || 'Untitled Expense';
+      const curr = document.getElementById('exp-currency').value;
+      const sym = CURRENCY_SYM[curr] || '€';
+      const amt = (parseFloat(document.getElementById('exp-amount').value) || 0).toFixed(2);
+      showToast('Saved "' + desc + '" (' + sym + amt + ' ' + curr + ' · ' + currentSplitMode.toUpperCase() + ')');
+    }
+
+    // --- Resend Invite & Magic Link Auth Demos ---
+    function resendInviteDemo() {
+      const btn = document.getElementById('resend-invite-btn');
+      btn.textContent = 'Sent ✓';
+      btn.classList.add('!bg-[#ECFDF3]', '!text-[#067647]', '!border-[#ABEFC6]');
+      showToast('Invite Magic Link resent to sara@example.com');
+      setTimeout(() => {
+        btn.textContent = 'Resend';
+        btn.classList.remove('!bg-[#ECFDF3]', '!text-[#067647]', '!border-[#ABEFC6]');
+      }, 2400);
+    }
+
+    function sendMagicLinkDemo() {
+      const email = (document.getElementById('auth-email-input').value || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        showToast('Enter a valid email address');
+        return;
+      }
+      document.getElementById('sent-email-display').textContent = email;
+      document.getElementById('magic-link-form').classList.add('hidden');
+      document.getElementById('magic-link-sent').classList.remove('hidden');
+      showToast('15-min Magic Link dispatched to ' + email);
+    }
+
+    function resetMagicLinkDemo() {
+      document.getElementById('magic-link-sent').classList.add('hidden');
+      document.getElementById('magic-link-form').classList.remove('hidden');
+    }
+
+    // Initialize Add Expense Split Rows on load
+    document.addEventListener('DOMContentLoaded', () => {
+      recalcExpenseSplits();
+    });
+  </script>
+</body>
+</html>

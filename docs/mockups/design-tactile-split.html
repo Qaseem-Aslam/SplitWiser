@@ -1,0 +1,3706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitWiser — Lisbon Trip</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      /* Committed Top-Bar Palette (Deep Pine-Slate) */
+      --topbar-bg: #0F292E;
+      --topbar-surface: #183B42;
+      --topbar-surface-hover: #1E4750;
+      --topbar-border: #255059;
+      --topbar-fg: #F0F6F6;
+      --topbar-muted: #98B5B8;
+
+      /* Workspace Ground & Surfaces */
+      --bg: #F4F5F6;
+      --surface: #FFFFFF;
+      --surface-subtle: #F8F9FA;
+      --surface-hover: #F1F4F6;
+      --border: #E2E5E9;
+      --border-subtle: #EDF0F3;
+      --border-input: #CBD2D9;
+
+      /* Text Hierarchy (WCAG AA >= 4.5:1) */
+      --text: #111827;
+      --text-secondary: #374151;
+      --text-muted: #52606D;
+
+      /* Single Purposeful Accent (Deep Sea-Teal) */
+      --accent: #0E7490;
+      --accent-hover: #0B5E75;
+      --accent-fg: #FFFFFF;
+      --accent-tint: #ECFEFF;
+      --accent-border: #A5F3FC;
+      --accent-text: #0E6077;
+
+      /* Semantic Financial States (WCAG AA paired with icons & labels) */
+      --owed-fg: #15803D;
+      --owed-bg: #F0FDF4;
+      --owed-border: #BBF7D0;
+
+      --owe-fg: #C2410C;
+      --owe-bg: #FFF7ED;
+      --owe-border: #FED7AA;
+
+      --pending-fg: #92400E;
+      --pending-bg: #FEFCE8;
+      --pending-border: #FDE047;
+
+      --neutral-fg: #475569;
+      --neutral-bg: #F1F5F9;
+      --neutral-border: #CBD5E1;
+
+      /* Typography (Operate Mode: Fixed rem scale, 1.125-1.2 ratio, >= 12px) */
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+      --radius-panel: 12px;
+      --radius-control: 8px;
+      --radius-pill: 9999px;
+
+      --dur-fast: 150ms;
+      --dur-base: 200ms;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: var(--font-sans);
+      font-size: 16px;
+      color: var(--text);
+      background-color: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    ::selection {
+      background-color: var(--accent-tint);
+      color: var(--accent-text);
+    }
+
+    input, select, textarea, button {
+      font-family: inherit;
+      caret-color: var(--accent);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .topbar :focus-visible {
+      outline: 2px solid #67E8F9;
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* Top Bar */
+    .topbar {
+      background-color: var(--topbar-bg);
+      color: var(--topbar-fg);
+      border-bottom: 1px solid #0B1F23;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .topbar-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-control);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--topbar-muted);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    }
+
+    .topbar-tab:hover {
+      background-color: var(--topbar-surface);
+      color: var(--topbar-fg);
+    }
+
+    .topbar-tab[aria-selected="true"] {
+      background-color: var(--topbar-surface);
+      color: var(--topbar-fg);
+      border-color: var(--topbar-border);
+      font-weight: 600;
+    }
+
+    .topbar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-control);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--topbar-fg);
+      background-color: transparent;
+      border: 1px solid var(--topbar-border);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    }
+
+    .topbar-btn:hover {
+      background-color: var(--topbar-surface-hover);
+      border-color: #366C77;
+    }
+
+    /* Sub-header */
+    .sub-header {
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Main Split Panels (Elevation declared ONCE via 1px crisp border, zero drop shadow) */
+    .panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      overflow: hidden;
+    }
+
+    /* Form Controls */
+    .field {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border-input);
+      background-color: var(--surface);
+      color: var(--text);
+      font-size: 0.875rem;
+      transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+    }
+
+    .field:hover {
+      border-color: #9AA5B1;
+    }
+
+    .field:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.14);
+    }
+
+    .field-sm {
+      height: 36px;
+      padding: 0 10px;
+      font-size: 0.8125rem;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: var(--radius-control);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    }
+
+    .btn-sm {
+      height: 34px;
+      padding: 0 11px;
+      font-size: 0.8125rem;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background-color: var(--surface);
+      color: var(--text);
+      border-color: var(--border-input);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--surface-subtle);
+      border-color: #9AA5B1;
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--text-secondary);
+      border-color: transparent;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background-color: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .btn-confirm {
+      background-color: var(--owed-fg);
+      color: #FFFFFF;
+      border-color: var(--owed-fg);
+    }
+
+    .btn-confirm:hover:not(:disabled) {
+      background-color: #166534;
+      border-color: #166534;
+    }
+
+    .btn-danger-outline {
+      background-color: var(--surface);
+      color: var(--owe-fg);
+      border-color: var(--owe-border);
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background-color: var(--owe-bg);
+      border-color: #FDBA74;
+    }
+
+    /* Quick-Add inline pills */
+    .inline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--radius-pill);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    }
+
+    .inline-pill:hover {
+      background-color: var(--surface-hover);
+      border-color: var(--border-input);
+      color: var(--text);
+    }
+
+    .inline-pill.is-active {
+      background-color: var(--accent-tint);
+      border-color: var(--accent-border);
+      color: var(--accent-text);
+    }
+
+    /* Panel Tabs */
+    .panel-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--surface);
+      overflow-x: auto;
+    }
+
+    .panel-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 44px;
+      padding: 0 10px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color var(--dur-fast) var(--ease-out);
+    }
+
+    .panel-tab:hover {
+      color: var(--text);
+    }
+
+    .panel-tab[aria-selected="true"] {
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .panel-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 0;
+      height: 2px;
+      background-color: var(--accent);
+      border-radius: 2px 2px 0 0;
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      background-color: var(--neutral-bg);
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border);
+    }
+
+    .segmented-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    }
+
+    .segmented-btn:hover {
+      color: var(--text);
+    }
+
+    .segmented-btn[aria-pressed="true"] {
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 41, 46, 0.08);
+    }
+
+    /* Ledger Row */
+    .ledger-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      background-color: var(--surface);
+      border: none;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease-out);
+    }
+
+    .ledger-row:last-child {
+      border-bottom: none;
+    }
+
+    .ledger-row:hover {
+      background-color: var(--surface-subtle);
+    }
+
+    .ledger-row.is-selected {
+      background-color: var(--accent-tint);
+    }
+
+    .ledger-row.is-deleted {
+      opacity: 0.68;
+      background-color: #FAFAFA;
+    }
+
+    /* Semantic Pills */
+    .pill-owed {
+      background-color: var(--owed-bg);
+      color: var(--owed-fg);
+      border: 1px solid var(--owed-border);
+    }
+
+    .pill-owe {
+      background-color: var(--owe-bg);
+      color: var(--owe-fg);
+      border: 1px solid var(--owe-border);
+    }
+
+    .pill-pending {
+      background-color: var(--pending-bg);
+      color: var(--pending-fg);
+      border: 1px solid var(--pending-border);
+    }
+
+    .pill-neutral {
+      background-color: var(--neutral-bg);
+      color: var(--neutral-fg);
+      border: 1px solid var(--neutral-border);
+    }
+
+    .pill-accent {
+      background-color: var(--accent-tint);
+      color: var(--accent-text);
+      border: 1px solid var(--accent-border);
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 40px;
+      height: 22px;
+      border-radius: 9999px;
+      background-color: #CBD5E1;
+      border: none;
+      padding: 2px;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease-out);
+      flex-shrink: 0;
+    }
+
+    .switch[aria-checked="true"] {
+      background-color: var(--accent);
+    }
+
+    .switch-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background-color: #FFFFFF;
+      transition: transform var(--dur-fast) var(--ease-out);
+    }
+
+    .switch[aria-checked="true"] .switch-thumb {
+      transform: translateX(18px);
+    }
+
+    /* Smooth Expandable Drawer */
+    .drawer-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows var(--dur-base) var(--ease-out);
+    }
+
+    .drawer-content.is-open {
+      grid-template-rows: 1fr;
+    }
+
+    .drawer-inner {
+      overflow: hidden;
+    }
+
+    /* Dialogs (Native <dialog> escapes overflow containers cleanly) */
+    dialog.app-dialog {
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background-color: var(--surface);
+      color: var(--text);
+      width: min(480px, calc(100vw - 24px));
+      max-height: calc(100vh - 32px);
+      box-shadow: 0 20px 44px -12px rgba(15, 41, 46, 0.24);
+      overflow: auto;
+    }
+
+    dialog.app-dialog::backdrop {
+      background-color: rgba(15, 41, 46, 0.48);
+    }
+
+    /* Refresh spin */
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .spinning {
+      animation: spinOnce 450ms var(--ease-out);
+    }
+
+    /* Toast */
+    .toast-region {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast-item {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background-color: var(--topbar-bg);
+      color: var(--topbar-fg);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      box-shadow: 0 10px 24px -8px rgba(15, 41, 46, 0.35);
+    }
+
+    /* Mobile Touch Targets >= 44px */
+    @media (max-width: 1023px) {
+      .topbar-tab, .topbar-btn, .btn, .panel-tab, .field {
+        min-height: 44px;
+      }
+      .inline-pill {
+        min-height: 36px;
+        padding: 0 12px;
+      }
+      .segmented-btn {
+        min-height: 36px;
+      }
+    }
+
+    /* Workspace Split Layout */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .workspace-grid {
+        grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+        gap: 18px;
+      }
+      .workbench-sticky {
+        position: sticky;
+        top: 72px;
+      }
+    }
+
+    /* Subtle scrollbar for horizontal group bar */
+    .no-scrollbar::-webkit-scrollbar {
+      height: 0;
+      width: 0;
+    }
+    .no-scrollbar {
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Committed Deep Pine-Slate Top Bar (No Left Sidebar — 100% Full-Width Workspace) -->
+  <header class="topbar" role="banner">
+    <div class="max-w-[1360px] mx-auto px-4 lg:px-6 h-14 flex items-center justify-between gap-3">
+      <!-- Brand + Horizontal Group Switcher -->
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        <a href="#workspace" class="flex items-center gap-2.5 text-[#F0F6F6] no-underline shrink-0 pr-2" aria-label="SplitWiser Home">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="18" rx="4.5" stroke="#67E8F9" stroke-width="1.75"/>
+            <path d="M12 3V21" stroke="#67E8F9" stroke-width="1.75"/>
+            <path d="M6.5 9.5H9.5M6.5 14.5H9.5M14.5 12H17.5" stroke="#F0F6F6" stroke-width="1.75" stroke-linecap="round"/>
+          </svg>
+          <span class="text-[0.9375rem] font-semibold tracking-[-0.02em]">SplitWiser</span>
+        </a>
+
+        <div class="h-5 w-px bg-[#255059] shrink-0 hidden sm:block" aria-hidden="true"></div>
+
+        <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0" role="tablist" aria-label="Groups" id="topGroupTabs">
+          <!-- Rendered by JS -->
+        </nav>
+
+        <button type="button" id="btnNewGroup" class="topbar-tab shrink-0" title="Create a new group">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>New group</span>
+        </button>
+      </div>
+
+      <!-- Right Global Utilities -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="btnMyPayouts" class="topbar-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="5" width="20" height="14" rx="2.5"/>
+            <path d="M2 10h20"/>
+          </svg>
+          <span class="hidden sm:inline">My Payouts</span>
+        </button>
+        <button type="button" id="btnMagicLink" class="topbar-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2"/>
+            <path d="m3 7 9 6 9-6"/>
+          </svg>
+          <span class="hidden md:inline">Magic Link</span>
+        </button>
+        <div class="hidden sm:flex items-center gap-2 pl-1.5 text-[0.8125rem] text-[#98B5B8]" title="Signed in as Bilal (bilal@example.com)">
+          <span class="w-7 h-7 rounded-full bg-[#1E4750] border border-[#326773] text-[#F0F6F6] text-[0.75rem] font-semibold inline-flex items-center justify-center">B</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Compact Sub-Header Band -->
+  <section class="sub-header" aria-label="Group overview">
+    <div class="max-w-[1360px] mx-auto px-4 lg:px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <!-- Left: Group Heading + Isolated Multi-Currency Inline Balance Pills -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
+        <div class="flex items-center gap-2.5">
+          <h1 id="groupTitle" class="text-[1.25rem] font-semibold tracking-[-0.02em] text-[#111827] m-0">Lisbon Trip</h1>
+          <span id="groupMeta" class="text-[0.75rem] text-[#52606D] bg-[#F1F5F9] border border-[#E2E5E9] px-2 py-0.5 rounded-full tabular">3 members</span>
+        </div>
+
+        <div id="currencyBalancePills" class="flex flex-wrap items-center gap-2" aria-live="polite">
+          <!-- Isolated per-currency balance pills rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Right: Manual Refresh + Primary Settle Up CTA -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button type="button" id="btnRefresh" class="btn btn-secondary btn-sm text-[#52606D]" title="Refresh group balances and activity">
+          <svg id="refreshIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <path d="M21 3v6h-6"/>
+          </svg>
+          <span id="refreshLabel" class="tabular">Updated 2m ago</span>
+        </button>
+
+        <button type="button" id="btnHeaderSettle" class="btn btn-primary btn-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"/>
+            <path d="m13 6 6 6-6 6"/>
+          </svg>
+          <span>Settle up</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main id="workspace" class="max-w-[1360px] mx-auto px-4 lg:px-6 py-4 lg:py-5 space-y-4">
+    <!-- Full-Width Pinned Pending Confirmation Strip (Full 1px Border, Soft Tint — ZERO Left Accent Stripe) -->
+    <div id="pendingStripContainer" aria-live="polite"></div>
+
+    <!-- Two-Column Split Workspace: Left 58% Main Ledger | Right 42% Contextual Workbench -->
+    <div class="workspace-grid">
+      <!-- LEFT COLUMN (58%) -->
+      <div class="space-y-4 min-w-0">
+        <!-- Signature Move: Zero-Modal Inline 3-Tap Quick-Add Expense Bar -->
+        <section class="panel" aria-label="Quick add expense">
+          <form id="quickAddForm" novalidate>
+            <!-- Primary 3-Tap Input Row -->
+            <div class="p-3.5 sm:p-4">
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <!-- Currency + Amount Composite -->
+                <div class="flex items-center shrink-0">
+                  <label for="qaCurrency" class="sr-only">Currency</label>
+                  <select id="qaCurrency" class="field mono font-medium rounded-r-none border-r-0 w-[78px] px-2 text-[0.8125rem] bg-[#F8F9FA]">
+                    <option value="EUR">EUR</option>
+                    <option value="USD">USD</option>
+                    <option value="GBP">GBP</option>
+                    <option value="PKR">PKR</option>
+                    <option value="JPY">JPY</option>
+                  </select>
+                  <label for="qaAmount" class="sr-only">Amount</label>
+                  <input
+                    id="qaAmount"
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="45.00"
+                    autocomplete="off"
+                    class="field tabular font-semibold rounded-l-none w-full sm:w-[116px]"
+                  />
+                </div>
+
+                <!-- Description -->
+                <div class="flex-1 min-w-0">
+                  <label for="qaTitle" class="sr-only">Expense description</label>
+                  <input
+                    id="qaTitle"
+                    type="text"
+                    maxlength="120"
+                    placeholder="Add an expense (e.g. Airport Taxi)..."
+                    autocomplete="off"
+                    class="field w-full"
+                  />
+                </div>
+
+                <!-- Save CTA -->
+                <button type="submit" id="qaSubmitBtn" class="btn btn-primary shrink-0">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"/>
+                  </svg>
+                  <span>Add</span>
+                </button>
+              </div>
+
+              <!-- Quick-Add Secondary Inline Pills + Split Options Trigger -->
+              <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="qaPaidSummaryPill" class="inline-pill">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                      <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    <span id="qaPaidSummaryText">Paid by You</span>
+                  </button>
+
+                  <button type="button" id="qaSplitSummaryPill" class="inline-pill">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                      <circle cx="9" cy="7" r="4"/>
+                      <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <span id="qaSplitSummaryText">Split Equally (3)</span>
+                  </button>
+
+                  <span class="text-[0.75rem] text-[#52606D] px-1 hidden sm:inline">Today</span>
+                </div>
+
+                <button type="button" id="btnToggleSplitOptions" class="inline-pill" aria-expanded="false" aria-controls="splitOptionsDrawer">
+                  <span>Split options</span>
+                  <svg id="splitOptionsChevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Validation Error Line -->
+              <p id="qaError" class="hidden mt-2 text-[0.8125rem] text-[#C2410C] font-medium" role="alert"></p>
+            </div>
+
+            <!-- Inline Unfolding Multi-Payer & 4-Mode Split Options Drawer -->
+            <div id="splitOptionsDrawer" class="drawer-content">
+              <div class="drawer-inner">
+                <div class="border-t border-[#E2E5E9] bg-[#F8F9FA] p-4 space-y-4">
+                  <!-- Payers Section -->
+                  <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                      <span class="text-[0.8125rem] font-semibold text-[#111827]">Who paid?</span>
+                      <div class="flex items-center gap-2">
+                        <label class="inline-flex items-center gap-2 text-[0.75rem] font-medium text-[#374151] cursor-pointer">
+                          <input type="checkbox" id="qaMultiPayerToggle" class="accent-[#0E7490] w-3.5 h-3.5" />
+                          <span>Multiple payers</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <!-- Single Payer Selector -->
+                    <div id="qaSinglePayerRow" class="flex flex-wrap gap-1.5"></div>
+
+                    <!-- Multi-Payer Inputs -->
+                    <div id="qaMultiPayerRows" class="hidden space-y-2"></div>
+                    <div id="qaMultiPayerStatus" class="hidden mt-2 text-[0.75rem] tabular font-medium"></div>
+                  </div>
+
+                  <div class="h-px bg-[#E2E5E9]"></div>
+
+                  <!-- 4-Mode Split Switcher -->
+                  <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-[0.8125rem] font-semibold text-[#111827]">How to split</span>
+                        <div class="segmented" role="group" aria-label="Split mode">
+                          <button type="button" class="segmented-btn" data-split-mode="EQUAL" aria-pressed="true">Equal</button>
+                          <button type="button" class="segmented-btn" data-split-mode="EXACT" aria-pressed="false">Exact</button>
+                          <button type="button" class="segmented-btn" data-split-mode="PERCENTAGE" aria-pressed="false">%</button>
+                          <button type="button" class="segmented-btn" data-split-mode="SHARES" aria-pressed="false">Shares</button>
+                        </div>
+                      </div>
+
+                      <!-- Deterministic Largest Remainder Test Trigger -->
+                      <button type="button" id="btnTestRounding" class="inline-pill pill-accent" title="Fill €10.00 split equally by 3 to inspect Largest Remainder penny rounding">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M5 12h14"/>
+                          <circle cx="12" cy="6" r="1.5" fill="currentColor" stroke="none"/>
+                          <circle cx="12" cy="18" r="1.5" fill="currentColor" stroke="none"/>
+                        </svg>
+                        <span class="tabular">Test €10 ÷ 3</span>
+                      </button>
+                    </div>
+
+                    <!-- Member Split Allocation Rows -->
+                    <div id="qaSplitRows" class="divide-y divide-[#E2E5E9] border border-[#E2E5E9] rounded-[8px] bg-white overflow-hidden"></div>
+
+                    <!-- Live Reconciliation Footer -->
+                    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[0.75rem]">
+                      <div id="qaSplitReconcile" class="tabular font-medium text-[#52606D]"></div>
+                      <div id="qaRoundingHint" class="text-[#0E6077] hidden"></div>
+                    </div>
+                  </div>
+
+                  <!-- Optional Notes + Footer -->
+                  <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+                    <label for="qaNotes" class="sr-only">Optional notes</label>
+                    <input id="qaNotes" type="text" maxlength="500" placeholder="Optional note (e.g. receipt ref or tip included)" class="field field-sm flex-1 bg-white" />
+                    <button type="button" id="btnCloseSplitOptions" class="btn btn-secondary btn-sm shrink-0">Done</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- Main Ledger Panel (Tabs: Expenses | Balances | Activity | Members) -->
+        <section class="panel" aria-label="Group ledger">
+          <div class="panel-tabs" role="tablist" aria-label="Group sections" id="leftPanelTabs">
+            <button type="button" class="panel-tab" role="tab" data-left-tab="expenses" aria-selected="true">
+              <span>Expenses</span>
+              <span id="countExpenses" class="text-[0.75rem] tabular px-1.5 py-0.5 rounded-full bg-[#F1F5F9] text-[#475569]">5</span>
+            </button>
+            <button type="button" class="panel-tab" role="tab" data-left-tab="balances" aria-selected="false">
+              <span>Balances</span>
+            </button>
+            <button type="button" class="panel-tab" role="tab" data-left-tab="activity" aria-selected="false">
+              <span>Activity</span>
+            </button>
+            <button type="button" class="panel-tab" role="tab" data-left-tab="members" aria-selected="false">
+              <span>Members</span>
+              <span id="countMembers" class="text-[0.75rem] tabular px-1.5 py-0.5 rounded-full bg-[#F1F5F9] text-[#475569]">3</span>
+            </button>
+          </div>
+
+          <!-- Left Tab Content Area -->
+          <div id="leftTabContent"></div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN (42% — Persistent Contextual Workbench) -->
+      <aside class="panel workbench-sticky min-w-0" aria-label="Transaction and settlement workbench">
+        <div class="panel-tabs" role="tablist" aria-label="Workbench views" id="rightPanelTabs">
+          <button type="button" class="panel-tab" role="tab" data-right-tab="transaction" aria-selected="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <path d="M14 2v6h6"/>
+              <path d="M8 13h8M8 17h5"/>
+            </svg>
+            <span>Transaction &amp; History</span>
+          </button>
+          <button type="button" class="panel-tab" role="tab" data-right-tab="settle" aria-selected="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="2"/>
+              <path d="M2 10h20"/>
+            </svg>
+            <span>Settle &amp; Payouts</span>
+          </button>
+        </div>
+
+        <div id="rightTabContent"></div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Native Dialog: My Payouts Profile -->
+  <dialog id="dialogMyPayouts" class="app-dialog" aria-labelledby="dialogMyPayoutsTitle">
+    <div class="px-5 py-4 border-b border-[#E2E5E9] flex items-center justify-between">
+      <h2 id="dialogMyPayoutsTitle" class="text-[1.0625rem] font-semibold text-[#111827] m-0">My Payout Details</h2>
+      <button type="button" class="btn btn-ghost btn-sm px-2" data-close-dialog="dialogMyPayouts" aria-label="Close dialog">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="p-5 space-y-4">
+      <div class="p-3 rounded-[8px] bg-[#FEFCE8] border border-[#FDE047] text-[0.8125rem] text-[#92400E] flex items-start gap-2.5">
+        <svg class="shrink-0 mt-0.5" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        <span>Add receive-only payment details so group members know where to send money. Never enter credit/debit card numbers, CVVs, PINs, or passwords.</span>
+      </div>
+
+      <div id="myPayoutsList" class="divide-y divide-[#E2E5E9] border border-[#E2E5E9] rounded-[10px] overflow-hidden"></div>
+
+      <form id="formAddMyPayout" class="pt-2 space-y-2.5">
+        <div class="text-[0.8125rem] font-semibold text-[#111827]">Add payout method</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select id="myPayoutType" class="field field-sm">
+            <option value="Bank Account / IBAN">Bank Account / IBAN</option>
+            <option value="Revolut">Revolut</option>
+            <option value="Wise">Wise</option>
+            <option value="Easypaisa">Easypaisa</option>
+            <option value="GCash">GCash</option>
+            <option value="Venmo">Venmo</option>
+            <option value="PayPal">PayPal</option>
+          </select>
+          <input id="myPayoutInstitution" type="text" placeholder="Bank or wallet name" class="field field-sm" required />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input id="myPayoutHolder" type="text" value="Bilal Ahmed" placeholder="Account holder name" class="field field-sm" required />
+          <input id="myPayoutIdentifier" type="text" placeholder="IBAN, phone #, or @handle" class="field field-sm mono" required />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="submit" class="btn btn-primary btn-sm">Save payout method</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Native Dialog: Magic Link Sign-In Preview -->
+  <dialog id="dialogMagicLink" class="app-dialog" aria-labelledby="dialogMagicLinkTitle">
+    <div class="px-5 py-4 border-b border-[#E2E5E9] flex items-center justify-between">
+      <h2 id="dialogMagicLinkTitle" class="text-[1.0625rem] font-semibold text-[#111827] m-0">Sign in with Magic Link</h2>
+      <button type="button" class="btn btn-ghost btn-sm px-2" data-close-dialog="dialogMagicLink" aria-label="Close dialog">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="p-5 space-y-4">
+      <p class="text-[0.875rem] text-[#52606D] m-0">
+        No passwords or social logins. Enter your email to receive a single-use 15-minute link. Invited friends automatically inherit every group tied to their canonical email.
+      </p>
+      <form id="formMagicLink" class="space-y-3">
+        <div>
+          <label for="magicEmailInput" class="block text-[0.8125rem] font-medium text-[#111827] mb-1">Email address</label>
+          <input id="magicEmailInput" type="email" value="  Sara@Example.COM " class="field w-full mono" required />
+          <p id="magicCanonicalHint" class="mt-1.5 text-[0.75rem] text-[#52606D]">
+            Canonical match: <span class="mono text-[#0E6077] font-medium">sara@example.com</span> (Invited in Lisbon Trip — will auto-inherit)
+          </p>
+        </div>
+        <div id="magicSentState" class="hidden p-3.5 rounded-[10px] bg-[#F0FDF4] border border-[#BBF7D0] text-[0.8125rem] text-[#15803D] space-y-1.5">
+          <div class="font-semibold flex items-center gap-1.5">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            <span>Check your inbox</span>
+          </div>
+          <p class="m-0 text-[#166534]">Single-use login link dispatched to <span id="magicSentEmail" class="mono font-semibold"></span>. Expires in 15 minutes.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-close-dialog="dialogMagicLink">Close</button>
+          <button type="submit" id="btnSendMagic" class="btn btn-primary btn-sm">Send Magic Link</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Native Dialog: New Group -->
+  <dialog id="dialogNewGroup" class="app-dialog" aria-labelledby="dialogNewGroupTitle">
+    <div class="px-5 py-4 border-b border-[#E2E5E9] flex items-center justify-between">
+      <h2 id="dialogNewGroupTitle" class="text-[1.0625rem] font-semibold text-[#111827] m-0">Create a group</h2>
+      <button type="button" class="btn btn-ghost btn-sm px-2" data-close-dialog="dialogNewGroup" aria-label="Close dialog">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="formNewGroup" class="p-5 space-y-3.5">
+      <div>
+        <label for="newGroupName" class="block text-[0.8125rem] font-medium text-[#111827] mb-1">Group name</label>
+        <input id="newGroupName" type="text" maxlength="80" placeholder="e.g. Kyoto Autumn Trip" class="field w-full" required />
+      </div>
+      <div>
+        <label for="newGroupCurrency" class="block text-[0.8125rem] font-medium text-[#111827] mb-1">Default currency</label>
+        <select id="newGroupCurrency" class="field w-full mono">
+          <option value="EUR">EUR — Euro (€)</option>
+          <option value="USD">USD — US Dollar ($)</option>
+          <option value="GBP">GBP — British Pound (£)</option>
+          <option value="PKR">PKR — Pakistani Rupee (Rs)</option>
+          <option value="JPY">JPY — Japanese Yen (¥)</option>
+        </select>
+      </div>
+      <div>
+        <label for="newGroupInviteEmail" class="block text-[0.8125rem] font-medium text-[#111827] mb-1">Invite a friend by email (optional)</label>
+        <input id="newGroupInviteEmail" type="email" placeholder="alex@example.com" class="field w-full mono" />
+        <p class="mt-1 text-[0.75rem] text-[#52606D] m-0">You can log expenses immediately; they auto-inherit once they verify their Magic Link.</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-close-dialog="dialogNewGroup">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Create group</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast Notifications -->
+  <div id="toastRegion" class="toast-region" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+       * 1. CURRENCY METADATA & INTEGER MINOR-UNIT MATH (FR-EXP-03, FR-EXP-06)
+       * ========================================================================= */
+      const CURRENCIES = {
+        EUR: { code: 'EUR', symbol: '€', decimals: 2 },
+        USD: { code: 'USD', symbol: '$', decimals: 2 },
+        GBP: { code: 'GBP', symbol: '£', decimals: 2 },
+        PKR: { code: 'PKR', symbol: 'Rs ', decimals: 2 },
+        JPY: { code: 'JPY', symbol: '¥', decimals: 0 }
+      };
+
+      function pow10(d) {
+        return d === 0 ? 1 : d === 2 ? 100 : Math.pow(10, d);
+      }
+
+      function parseToMinor(rawStr, currencyCode) {
+        const cur = CURRENCIES[currencyCode] || CURRENCIES.EUR;
+        const cleaned = String(rawStr || '').replace(/[^0-9.]/g, '');
+        if (!cleaned) return 0;
+        const num = Number(cleaned);
+        if (!Number.isFinite(num) || num <= 0) return 0;
+        return Math.round(num * pow10(cur.decimals));
+      }
+
+      function formatMinor(minorInt, currencyCode, options = {}) {
+        const cur = CURRENCIES[currencyCode] || CURRENCIES.EUR;
+        const abs = Math.abs(minorInt);
+        const factor = pow10(cur.decimals);
+        const whole = Math.floor(abs / factor);
+        const frac = cur.decimals > 0 ? '.' + String(abs % factor).padStart(cur.decimals, '0') : '';
+        const formattedNumber = whole.toLocaleString('en-US') + frac;
+        const sign = minorInt < 0 ? '-' : (options.showPlus && minorInt > 0 ? '+' : '');
+        const suffix = options.showCode ? ' ' + cur.code : '';
+        return sign + cur.symbol + formattedNumber + suffix;
+      }
+
+      function formatEditableAmount(minorInt, currencyCode) {
+        const cur = CURRENCIES[currencyCode] || CURRENCIES.EUR;
+        const factor = pow10(cur.decimals);
+        const abs = Math.abs(minorInt);
+        const whole = Math.floor(abs / factor);
+        if (cur.decimals === 0) return String(whole);
+        return whole + '.' + String(abs % factor).padStart(cur.decimals, '0');
+      }
+
+      // Deterministic tie-break hash for Largest Remainder Method: hash(expenseId, memberId)
+      function stableHash(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      // Largest Remainder integer distribution (strictly sums to totalMinor)
+      function distributeMinor(totalMinor, entries, expenseIdForHash) {
+        // entries: [{ userId, weight }] where weight > 0
+        const valid = entries.filter(e => e.weight > 0);
+        if (!valid.length || totalMinor <= 0) {
+          return entries.map(e => ({ userId: e.userId, amount: 0, extraCent: false }));
+        }
+        const totalWeight = valid.reduce((acc, e) => acc + e.weight, 0);
+        const calc = valid.map(e => {
+          const exact = (totalMinor * e.weight) / totalWeight;
+          const floored = Math.floor(exact);
+          const rem = exact - floored;
+          return {
+            userId: e.userId,
+            amount: floored,
+            rem,
+            tie: stableHash(expenseIdForHash + ':' + e.userId),
+            extraCent: false
+          };
+        });
+        let remainder = totalMinor - calc.reduce((s, c) => s + c.amount, 0);
+        const ranked = [...calc].sort((a, b) => {
+          if (Math.abs(b.rem - a.rem) > 1e-9) return b.rem - a.rem;
+          return b.tie - a.tie;
+        });
+        for (let i = 0; i < remainder; i++) {
+          ranked[i].amount += 1;
+          ranked[i].extraCent = true;
+        }
+        const map = new Map(calc.map(c => [c.userId, c]));
+        return entries.map(e => {
+          const found = map.get(e.userId);
+          return found ? { userId: e.userId, amount: found.amount, extraCent: found.extraCent } : { userId: e.userId, amount: 0, extraCent: false };
+        });
+      }
+
+      /* =========================================================================
+       * 2. INITIAL APPLICATION STATE (Real Integer Minor-Unit Ledgers)
+       * ========================================================================= */
+      const CURRENT_USER_ID = 'u_bilal';
+
+      const PAYOUT_DIRECTORY = {
+        u_maya: [
+          { id: 'pm_1', type: 'Revolut · IBAN', holder: 'Maya Lin', identifier: 'LT42 3250 0987 1234 5678', institution: 'Revolut Bank UAB', preferred: true },
+          { id: 'pm_2', type: 'Easypaisa', holder: 'Maya Lin', identifier: '0345-8821904', institution: 'Telenor Microfinance', preferred: false },
+          { id: 'pm_3', type: 'GCash', holder: 'Maya Lin', identifier: '+63 917 554 2810', institution: 'GCash Wallet', preferred: false }
+        ],
+        u_bilal: [
+          { id: 'pm_b1', type: 'Bank Account / IBAN', holder: 'Bilal Ahmed', identifier: 'GB29 NWBK 6016 1331 9268 19', institution: 'Monzo Bank', preferred: true },
+          { id: 'pm_b2', type: 'Wise', holder: 'Bilal Ahmed', identifier: '@bilalahmed', institution: 'Wise Multi-Currency', preferred: false }
+        ],
+        u_sara: [], // Invited user without payout details yet (triggers FR-PAY-05 empty state)
+        u_omar: [
+          { id: 'pm_o1', type: 'Bank Account / IBAN', holder: 'Omar Farooq', identifier: '04-00-04 · 48291033', institution: 'Monzo UK', preferred: true }
+        ],
+        u_priya: [
+          { id: 'pm_p1', type: 'Bank Account / IBAN', holder: 'Priya Nair', identifier: '60-83-71 · 91024811', institution: 'Starling Bank', preferred: true }
+        ],
+        u_nadia: []
+      };
+
+      function createInitialLisbonPending() {
+        return {
+          id: 'set_pending_1',
+          fromUserId: 'u_bilal',
+          toUserId: 'u_maya',
+          amount: 3833,
+          currency: 'EUR',
+          method: 'BANK_TRANSFER',
+          methodLabel: 'Bank Transfer (Revolut)',
+          note: 'Revolut ref #8841',
+          status: 'PENDING_CONFIRMATION',
+          createdAt: '12m ago'
+        };
+      }
+
+      const state = {
+        activeGroupId: 'g_lisbon',
+        leftTab: 'expenses',
+        rightTab: 'transaction',
+        selectedExpenseId: 'exp_dinner',
+        conflictSimulatedOnId: null,
+        editingExpenseId: null,
+        lastRefreshedText: 'Updated 2m ago',
+        settleRecipientId: 'u_maya',
+        settleCurrency: 'EUR',
+        settleMethod: 'BANK_TRANSFER',
+        settleAmountDraft: '38.33',
+        settleNoteDraft: '',
+        showZeroSumMath: false,
+        quickAdd: {
+          expanded: false,
+          currency: 'EUR',
+          amountRaw: '',
+          title: '',
+          notes: '',
+          multiPayer: false,
+          singlePayerId: CURRENT_USER_ID,
+          multiPayers: {},
+          splitMode: 'EQUAL',
+          includedMap: {},
+          exactMap: {},
+          percentMap: {},
+          sharesMap: {},
+          roundingTestActive: false
+        },
+        groups: [
+          {
+            id: 'g_lisbon',
+            name: 'Lisbon Trip',
+            defaultCurrency: 'EUR',
+            simplifyDebts: true,
+            members: [
+              { id: 'u_maya', name: 'Maya', email: 'maya@example.com', status: 'ACTIVE' },
+              { id: 'u_bilal', name: 'Bilal', email: 'bilal@example.com', status: 'ACTIVE', isYou: true },
+              { id: 'u_sara', name: 'Sara', email: 'sara@example.com', status: 'INVITED' }
+            ],
+            // Verified Zero-Sum Math:
+            // EUR: Maya +€63.33 (+6333), Bilal -€38.33 (-3833), Sara -€25.00 (-2500) => 0
+            // USD: Bilal +$18.50 (+1850), Maya -$18.50 (-1850), Sara $0.00 => 0
+            expenses: [
+              {
+                id: 'exp_dinner',
+                title: 'Dinner at Time Out',
+                total: 10500,
+                currency: 'EUR',
+                date: 'Yesterday',
+                notes: 'Shared seafood platters + drinks at Time Out Market',
+                splitMode: 'EXACT',
+                version: 2,
+                deleted: false,
+                payers: [
+                  { userId: 'u_sara', amount: 6000 },
+                  { userId: 'u_bilal', amount: 4500 }
+                ],
+                splits: [
+                  { userId: 'u_maya', amount: 3500 },
+                  { userId: 'u_bilal', amount: 3500 },
+                  { userId: 'u_sara', amount: 3500 }
+                ],
+                history: [
+                  {
+                    rev: 2,
+                    event: 'UPDATED',
+                    actorId: 'u_bilal',
+                    time: 'Yesterday, 9:42 PM',
+                    summary: 'Adjusted total after adding €5 cash tip',
+                    diffs: [
+                      { field: 'Total', before: '€100.00', after: '€105.00' },
+                      { field: 'Bilal paid', before: '€40.00', after: '€45.00' },
+                      { field: 'Maya share', before: '€33.33', after: '€35.00' },
+                      { field: 'Bilal share', before: '€33.34', after: '€35.00' },
+                      { field: 'Sara share', before: '€33.33', after: '€35.00' }
+                    ]
+                  },
+                  {
+                    rev: 1,
+                    event: 'CREATED',
+                    actorId: 'u_sara',
+                    time: 'Yesterday, 8:15 PM',
+                    summary: 'Created €100.00 · Multi-Payer (Sara €60.00, Bilal €40.00) · Split Equally',
+                    diffs: []
+                  }
+                ]
+              },
+              {
+                id: 'exp_taxi',
+                title: 'Airport Taxi',
+                total: 4500,
+                currency: 'EUR',
+                date: '2 days ago',
+                notes: 'LIS Terminal 1 to Alfama flat',
+                splitMode: 'EQUAL',
+                version: 1,
+                deleted: false,
+                payers: [{ userId: 'u_maya', amount: 4500 }],
+                splits: [
+                  { userId: 'u_maya', amount: 1500 },
+                  { userId: 'u_bilal', amount: 1500 },
+                  { userId: 'u_sara', amount: 1500 }
+                ],
+                history: [
+                  {
+                    rev: 1,
+                    event: 'CREATED',
+                    actorId: 'u_maya',
+                    time: '2 days ago, 2:10 PM',
+                    summary: 'Created €45.00 · Paid by Maya · Split Equally (3)',
+                    diffs: []
+                  }
+                ]
+              },
+              {
+                id: 'exp_pasteis',
+                title: 'Pastéis de Belém',
+                total: 1860,
+                currency: 'EUR',
+                date: '2 days ago',
+                notes: 'Custard tarts box + coffees',
+                splitMode: 'EXACT',
+                version: 1,
+                deleted: false,
+                payers: [{ userId: 'u_maya', amount: 1860 }],
+                splits: [
+                  { userId: 'u_maya', amount: 693 },
+                  { userId: 'u_bilal', amount: 500 },
+                  { userId: 'u_sara', amount: 667 }
+                ],
+                history: [
+                  {
+                    rev: 1,
+                    event: 'CREATED',
+                    actorId: 'u_maya',
+                    time: '2 days ago, 4:35 PM',
+                    summary: 'Created €18.60 · Paid by Maya · Exact Amounts',
+                    diffs: []
+                  }
+                ]
+              },
+              {
+                id: 'exp_esim',
+                title: 'US eSIM Shared Data',
+                total: 3700,
+                currency: 'USD',
+                date: '2 days ago',
+                notes: 'Airalo 10GB Europe roaming bundle (Maya & Bilal only)',
+                splitMode: 'EQUAL',
+                version: 1,
+                deleted: false,
+                payers: [{ userId: 'u_bilal', amount: 3700 }],
+                splits: [
+                  { userId: 'u_bilal', amount: 1850 },
+                  { userId: 'u_maya', amount: 1850 }
+                ],
+                history: [
+                  {
+                    rev: 1,
+                    event: 'CREATED',
+                    actorId: 'u_bilal',
+                    time: '2 days ago, 11:20 AM',
+                    summary: 'Created $37.00 USD · Paid by Bilal · Split Equally (Bilal, Maya)',
+                    diffs: []
+                  }
+                ]
+              },
+              {
+                id: 'exp_stay',
+                title: 'Alfama Boutique Stay',
+                total: 8500,
+                currency: 'EUR',
+                date: '3 days ago',
+                notes: 'Local city tax & final night balance',
+                splitMode: 'EQUAL',
+                version: 1,
+                deleted: false,
+                payers: [{ userId: 'u_maya', amount: 8500 }],
+                splits: [
+                  { userId: 'u_maya', amount: 2834 },
+                  { userId: 'u_bilal', amount: 2833 },
+                  { userId: 'u_sara', amount: 2833 }
+                ],
+                history: [
+                  {
+                    rev: 1,
+                    event: 'CREATED',
+                    actorId: 'u_maya',
+                    time: '3 days ago, 6:05 PM',
+                    summary: 'Created €85.00 · Paid by Maya · Split Equally (Largest Remainder: Maya €28.34)',
+                    diffs: []
+                  }
+                ]
+              }
+            ],
+            settlements: [createInitialLisbonPending()],
+            pendingResolutionBanner: null, // { type: 'CONFIRMED' | 'REJECTED', text: string }
+            activity: [
+              { id: 'act_1', time: '12m ago', text: 'Bilal recorded a €38.33 Bank Transfer settlement to Maya (Pending confirmation)', type: 'SETTLEMENT' },
+              { id: 'act_2', time: 'Yesterday, 9:42 PM', text: 'Bilal edited "Dinner at Time Out" (€100.00 → €105.00)', expenseId: 'exp_dinner', type: 'EXPENSE' },
+              { id: 'act_3', time: 'Yesterday, 8:15 PM', text: 'Sara added "Dinner at Time Out" (€100.00)', expenseId: 'exp_dinner', type: 'EXPENSE' },
+              { id: 'act_4', time: '2 days ago', text: 'Maya added "Pastéis de Belém" (€18.60)', expenseId: 'exp_pasteis', type: 'EXPENSE' },
+              { id: 'act_5', time: '2 days ago', text: 'Maya added "Airport Taxi" (€45.00)', expenseId: 'exp_taxi', type: 'EXPENSE' },
+              { id: 'act_6', time: '2 days ago', text: 'Bilal added "US eSIM Shared Data" ($37.00 USD)', expenseId: 'exp_esim', type: 'EXPENSE' },
+              { id: 'act_7', time: '3 days ago', text: 'Maya invited sara@example.com to Lisbon Trip', type: 'MEMBER' }
+            ]
+          },
+          {
+            id: 'g_flat4b',
+            name: 'Flat 4B',
+            defaultCurrency: 'GBP',
+            simplifyDebts: true,
+            members: [
+              { id: 'u_bilal', name: 'Bilal', email: 'bilal@example.com', status: 'ACTIVE', isYou: true },
+              { id: 'u_omar', name: 'Omar', email: 'omar@example.com', status: 'ACTIVE' },
+              { id: 'u_priya', name: 'Priya', email: 'priya@example.com', status: 'ACTIVE' }
+            ],
+            expenses: [
+              {
+                id: 'exp_f_council',
+                title: 'Council Tax & Water',
+                total: 18000,
+                currency: 'GBP',
+                date: '3 days ago',
+                notes: 'Monthly Hackney council + Thames Water direct debit',
+                splitMode: 'EQUAL',
+                version: 2,
+                deleted: false,
+                payers: [{ userId: 'u_omar', amount: 18000 }],
+                splits: [
+                  { userId: 'u_bilal', amount: 6000 },
+                  { userId: 'u_omar', amount: 6000 },
+                  { userId: 'u_priya', amount: 6000 }
+                ],
+                history: [
+                  {
+                    rev: 2,
+                    event: 'UPDATED',
+                    actorId: 'u_omar',
+                    time: '2 days ago, 10:14 AM',
+                    summary: 'Included £15 water bill adjustment',
+                    diffs: [
+                      { field: 'Total', before: '£165.00', after: '£180.00' },
+                      { field: 'Each share', before: '£55.00', after: '£60.00' }
+                    ]
+                  },
+                  {
+                    rev: 1,
+                    event: 'CREATED',
+                    actorId: 'u_omar',
+                    time: '3 days ago, 9:00 AM',
+                    summary: 'Created £165.00 · Paid by Omar · Split Equally (3)',
+                    diffs: []
+                  }
+                ]
+              },
+              {
+                id: 'exp_f_fibre',
+                title: 'October Fibre Broadband',
+                total: 4200,
+                currency: 'GBP',
+                date: '5 days ago',
+                notes: 'Hyperoptic 500Mb',
+                splitMode: 'EQUAL',
+                version: 1,
+                deleted: false,
+                payers: [{ userId: 'u_bilal', amount: 4200 }],
+                splits: [
+                  { userId: 'u_bilal', amount: 1400 },
+                  { userId: 'u_omar', amount: 1400 },
+                  { userId: 'u_priya', amount: 1400 }
+                ],
+                history: [
+                  {
+                    rev: 1,
+                    event: 'CREATED',
+                    actorId: 'u_bilal',
+                    time: '5 days ago',
+                    summary: 'Created £42.00 · Paid by Bilal · Split Equally (3)',
+                    diffs: []
+                  }
+                ]
+              },
+              {
+                id: 'exp_f_supplies',
+                title: 'Household Supplies',
+                total: 3600,
+                currency: 'GBP',
+                date: 'Last week',
+                notes: 'Dishwasher tabs, paper towels, coffee beans',
+                splitMode: 'EQUAL',
+                version: 1,
+                deleted: false,
+                payers: [{ userId: 'u_priya', amount: 3600 }],
+                splits: [
+                  { userId: 'u_bilal', amount: 1200 },
+                  { userId: 'u_omar', amount: 1200 },
+                  { userId: 'u_priya', amount: 1200 }
+                ],
+                history: [
+                  {
+                    rev: 1,
+                    event: 'CREATED',
+                    actorId: 'u_priya',
+                    time: 'Last week',
+                    summary: 'Created £36.00 · Paid by Priya · Split Equally (3)',
+                    diffs: []
+                  }
+                ]
+              }
+            ],
+            settlements: [],
+            pendingResolutionBanner: null,
+            activity: [
+              { id: 'act_f1', time: '2 days ago', text: 'Omar edited "Council Tax & Water" (£165.00 → £180.00)', expenseId: 'exp_f_council', type: 'EXPENSE' },
+              { id: 'act_f2', time: '5 days ago', text: 'Bilal added "October Fibre Broadband" (£42.00)', expenseId: 'exp_f_fibre', type: 'EXPENSE' },
+              { id: 'act_f3', time: 'Last week', text: 'Priya added "Household Supplies" (£36.00)', expenseId: 'exp_f_supplies', type: 'EXPENSE' }
+            ]
+          },
+          {
+            id: 'g_dinners',
+            name: 'Friday Dinners',
+            defaultCurrency: 'USD',
+            simplifyDebts: true,
+            members: [
+              { id: 'u_bilal', name: 'Bilal', email: 'bilal@example.com', status: 'ACTIVE', isYou: true },
+              { id: 'u_maya', name: 'Maya', email: 'maya@example.com', status: 'ACTIVE' },
+              { id: 'u_nadia', name: 'Nadia', email: 'nadia@example.com', status: 'INVITED' }
+            ],
+            expenses: [
+              {
+                id: 'exp_d_ramen',
+                title: 'Ramen Izakaya',
+                total: 9600,
+                currency: 'USD',
+                date: 'Friday',
+                notes: '3 bowls + gyoza + yuzu soda',
+                splitMode: 'SHARES',
+                version: 1,
+                deleted: false,
+                payers: [{ userId: 'u_bilal', amount: 9600 }],
+                splits: [
+                  { userId: 'u_bilal', amount: 3200 },
+                  { userId: 'u_maya', amount: 3200 },
+                  { userId: 'u_nadia', amount: 3200 }
+                ],
+                history: [
+                  {
+                    rev: 1,
+                    event: 'CREATED',
+                    actorId: 'u_bilal',
+                    time: 'Friday, 9:20 PM',
+                    summary: 'Created $96.00 · Paid by Bilal · Split by Shares (1:1:1)',
+                    diffs: []
+                  }
+                ]
+              },
+              {
+                id: 'exp_d_gelato',
+                title: 'Gelato & Espresso',
+                total: 2400,
+                currency: 'USD',
+                date: 'Friday',
+                notes: 'Post-dinner dessert walk',
+                splitMode: 'EQUAL',
+                version: 1,
+                deleted: false,
+                payers: [{ userId: 'u_maya', amount: 2400 }],
+                splits: [
+                  { userId: 'u_bilal', amount: 800 },
+                  { userId: 'u_maya', amount: 800 },
+                  { userId: 'u_nadia', amount: 800 }
+                ],
+                history: [
+                  {
+                    rev: 1,
+                    event: 'CREATED',
+                    actorId: 'u_maya',
+                    time: 'Friday, 10:10 PM',
+                    summary: 'Created $24.00 · Paid by Maya · Split Equally (3)',
+                    diffs: []
+                  }
+                ]
+              }
+            ],
+            settlements: [],
+            pendingResolutionBanner: null,
+            activity: [
+              { id: 'act_d1', time: 'Friday, 10:10 PM', text: 'Maya added "Gelato & Espresso" ($24.00)', expenseId: 'exp_d_gelato', type: 'EXPENSE' },
+              { id: 'act_d2', time: 'Friday, 9:20 PM', text: 'Bilal added "Ramen Izakaya" ($96.00)', expenseId: 'exp_d_ramen', type: 'EXPENSE' }
+            ]
+          }
+        ]
+      };
+
+      /* =========================================================================
+       * 3. PURE ACCOUNTING & SIMPLIFIED DEBT ENGINE (FR-BAL-01..05)
+       * ========================================================================= */
+      function getActiveGroup() {
+        return state.groups.find(g => g.id === state.activeGroupId) || state.groups[0];
+      }
+
+      function getMember(group, userId) {
+        return group.members.find(m => m.id === userId) || { id: userId, name: 'Member', email: '', status: 'ACTIVE' };
+      }
+
+      function memberDisplayName(group, userId, withYou = false) {
+        const m = getMember(group, userId);
+        if (withYou && m.id === CURRENT_USER_ID) return m.name + ' (You)';
+        return m.name;
+      }
+
+      // Compute confirmed net balance per currency across all group members
+      function computeGroupBalances(group) {
+        const currencies = new Set();
+        group.expenses.forEach(e => {
+          if (!e.deleted) currencies.add(e.currency);
+        });
+        group.settlements.forEach(s => {
+          if (s.status === 'CONFIRMED' || s.status === 'PENDING_CONFIRMATION') {
+            currencies.add(s.currency);
+          }
+        });
+
+        const byCurrency = {};
+        currencies.forEach(code => {
+          const nets = {};
+          group.members.forEach(m => { nets[m.id] = 0; });
+
+          // Active expenses
+          group.expenses.forEach(exp => {
+            if (exp.deleted || exp.currency !== code) return;
+            exp.payers.forEach(p => {
+              nets[p.userId] = (nets[p.userId] || 0) + p.amount;
+            });
+            exp.splits.forEach(sp => {
+              nets[sp.userId] = (nets[sp.userId] || 0) - sp.amount;
+            });
+          });
+
+          // Only CONFIRMED settlements alter confirmed net balances (FR-SET-03)
+          group.settlements.forEach(s => {
+            if (s.status !== 'CONFIRMED' || s.currency !== code) return;
+            nets[s.fromUserId] = (nets[s.fromUserId] || 0) + s.amount;
+            nets[s.toUserId] = (nets[s.toUserId] || 0) - s.amount;
+          });
+
+          const hasNonZero = Object.values(nets).some(v => v !== 0);
+          const hasPending = group.settlements.some(s => s.status === 'PENDING_CONFIRMATION' && s.currency === code);
+
+          if (hasNonZero || hasPending) {
+            byCurrency[code] = {
+              currency: code,
+              nets,
+              simplified: computeSimplifiedTransfers(nets),
+              pairwise: computePairwiseTransfers(group, code)
+            };
+          }
+        });
+
+        return byCurrency;
+      }
+
+      // Greedy min-cash-flow transfer list (strictly <= M - 1 transfers, zero cycles)
+      function computeSimplifiedTransfers(nets) {
+        const debtors = [];
+        const creditors = [];
+        Object.entries(nets).forEach(([userId, amount]) => {
+          if (amount < 0) debtors.push({ userId, amount: -amount });
+          else if (amount > 0) creditors.push({ userId, amount });
+        });
+        debtors.sort((a, b) => b.amount - a.amount);
+        creditors.sort((a, b) => b.amount - a.amount);
+
+        const transfers = [];
+        let i = 0, j = 0;
+        while (i < debtors.length && j < creditors.length) {
+          const pay = Math.min(debtors[i].amount, creditors[j].amount);
+          if (pay > 0) {
+            transfers.push({
+              fromUserId: debtors[i].userId,
+              toUserId: creditors[j].userId,
+              amount: pay
+            });
+          }
+          debtors[i].amount -= pay;
+          creditors[j].amount -= pay;
+          if (debtors[i].amount === 0) i++;
+          if (creditors[j].amount === 0) j++;
+        }
+        return transfers;
+      }
+
+      // Direct pairwise obligations when simplifyDebts = OFF (FR-BAL-04)
+      function computePairwiseTransfers(group, currencyCode) {
+        // Matrix: edge[from][to] = amount from owes to
+        const pairNet = {};
+        function addEdge(fromId, toId, amount) {
+          if (fromId === toId || amount === 0) return;
+          const [a, b] = fromId < toId ? [fromId, toId] : [toId, fromId];
+          const key = a + '|' + b;
+          const sign = fromId < toId ? 1 : -1;
+          pairNet[key] = (pairNet[key] || 0) + sign * amount;
+        }
+
+        group.expenses.forEach(exp => {
+          if (exp.deleted || exp.currency !== currencyCode || exp.total <= 0) return;
+          // Attribute payers proportionally to owed shares using integer rounding
+          exp.splits.forEach(sp => {
+            if (sp.amount <= 0) return;
+            const payerShares = distributeMinor(
+              sp.amount,
+              exp.payers.map(p => ({ userId: p.userId, weight: p.amount })),
+              exp.id + ':pw:' + sp.userId
+            );
+            payerShares.forEach(ps => {
+              if (ps.userId !== sp.userId && ps.amount > 0) {
+                addEdge(sp.userId, ps.userId, ps.amount);
+              }
+            });
+          });
+        });
+
+        group.settlements.forEach(s => {
+          if (s.status !== 'CONFIRMED' || s.currency !== currencyCode) return;
+          // Confirmed payment from -> to reduces what from owes to
+          addEdge(s.toUserId, s.fromUserId, s.amount);
+        });
+
+        const transfers = [];
+        Object.entries(pairNet).forEach(([key, val]) => {
+          if (val === 0) return;
+          const [a, b] = key.split('|');
+          if (val > 0) transfers.push({ fromUserId: a, toUserId: b, amount: val });
+          else transfers.push({ fromUserId: b, toUserId: a, amount: -val });
+        });
+        return transfers.sort((x, y) => y.amount - x.amount);
+      }
+
+      /* =========================================================================
+       * 4. QUICK-ADD STATE INITIALIZER & LIVE COMPUTATION
+       * ========================================================================= */
+      function resetQuickAddForGroup(group) {
+        const qa = state.quickAdd;
+        qa.currency = group.defaultCurrency;
+        qa.amountRaw = '';
+        qa.title = '';
+        qa.notes = '';
+        qa.multiPayer = false;
+        qa.singlePayerId = CURRENT_USER_ID;
+        qa.splitMode = 'EQUAL';
+        qa.roundingTestActive = false;
+        qa.multiPayers = {};
+        qa.includedMap = {};
+        qa.exactMap = {};
+        qa.percentMap = {};
+        qa.sharesMap = {};
+
+        const equalPct = (100 / group.members.length).toFixed(2);
+        group.members.forEach((m, idx) => {
+          qa.multiPayers[m.id] = idx === 0 ? '' : '';
+          qa.includedMap[m.id] = true;
+          qa.exactMap[m.id] = '';
+          qa.percentMap[m.id] = idx === 0 ? (100 - Number(equalPct) * (group.members.length - 1)).toFixed(2) : equalPct;
+          qa.sharesMap[m.id] = '1';
+        });
+
+        document.getElementById('qaCurrency').value = qa.currency;
+        document.getElementById('qaAmount').value = '';
+        document.getElementById('qaTitle').value = '';
+        document.getElementById('qaNotes').value = '';
+        document.getElementById('qaMultiPayerToggle').checked = false;
+        hideQuickAddError();
+      }
+
+      function computeQuickAddSplits(group) {
+        const qa = state.quickAdd;
+        const totalMinor = parseToMinor(qa.amountRaw, qa.currency);
+        const mode = qa.splitMode;
+        const members = group.members;
+
+        if (mode === 'EQUAL') {
+          const active = members.filter(m => qa.includedMap[m.id]);
+          const dist = distributeMinor(
+            totalMinor,
+            active.map(m => ({ userId: m.id, weight: 1 })),
+            qa.roundingTestActive ? 'exp_round_demo' : 'exp_preview'
+          );
+          const map = new Map(dist.map(d => [d.userId, d]));
+          const rows = members.map(m => {
+            const found = map.get(m.id);
+            return { userId: m.id, included: !!qa.includedMap[m.id], amount: found ? found.amount : 0, extraCent: found ? found.extraCent : false };
+          });
+          return {
+            rows,
+            valid: active.length > 0 && totalMinor > 0,
+            statusText: active.length === 0
+              ? 'Select at least 1 participant'
+              : totalMinor > 0
+                ? `${formatMinor(totalMinor, qa.currency)} split across ${active.length} ${active.length === 1 ? 'person' : 'people'}`
+                : 'Enter an amount to preview exact penny shares',
+            hasRoundingRemainder: totalMinor > 0 && active.length > 0 && (totalMinor % active.length !== 0)
+          };
+        }
+
+        if (mode === 'EXACT') {
+          let sum = 0;
+          const rows = members.map(m => {
+            const minor = parseToMinor(qa.exactMap[m.id], qa.currency);
+            sum += minor;
+            return { userId: m.id, included: minor > 0, amount: minor, extraCent: false };
+          });
+          const diff = totalMinor - sum;
+          const valid = totalMinor > 0 && diff === 0;
+          let statusText = '';
+          if (totalMinor <= 0) statusText = 'Enter total amount above first';
+          else if (diff === 0) statusText = `Exact total matched (${formatMinor(sum, qa.currency)})`;
+          else if (diff > 0) statusText = `${formatMinor(diff, qa.currency)} remaining to allocate`;
+          else statusText = `Over by ${formatMinor(-diff, qa.currency)}`;
+          return { rows, valid, statusText, hasRoundingRemainder: false };
+        }
+
+        if (mode === 'PERCENTAGE') {
+          let sumHundredths = 0;
+          const entries = members.map(m => {
+            const val = Math.max(0, Number(qa.percentMap[m.id]) || 0);
+            const h = Math.round(val * 100);
+            sumHundredths += h;
+            return { userId: m.id, weight: h };
+          });
+          const dist = sumHundredths > 0
+            ? distributeMinor(totalMinor, entries, 'exp_pct_preview')
+            : members.map(m => ({ userId: m.id, amount: 0, extraCent: false }));
+          const rows = dist.map(d => ({ userId: d.userId, included: d.amount > 0, amount: d.amount, extraCent: d.extraCent }));
+          const valid = totalMinor > 0 && sumHundredths === 10000;
+          const diffPct = ((10000 - sumHundredths) / 100).toFixed(2);
+          let statusText = sumHundredths === 10000
+            ? '100.00% allocated'
+            : sumHundredths < 10000
+              ? `${diffPct}% remaining (currently ${(sumHundredths / 100).toFixed(2)}%)`
+              : `Over by ${Math.abs(Number(diffPct)).toFixed(2)}%`;
+          return { rows, valid, statusText, hasRoundingRemainder: rows.some(r => r.extraCent) };
+        }
+
+        // SHARES
+        const entries = members.map(m => {
+          const w = Math.max(0, Number(qa.sharesMap[m.id]) || 0);
+          return { userId: m.id, weight: Math.round(w * 100) };
+        });
+        const totalWeight = entries.reduce((s, e) => s + e.weight, 0);
+        const dist = totalWeight > 0
+          ? distributeMinor(totalMinor, entries, 'exp_shares_preview')
+          : members.map(m => ({ userId: m.id, amount: 0, extraCent: false }));
+        const rows = dist.map(d => ({ userId: d.userId, included: d.amount > 0, amount: d.amount, extraCent: d.extraCent }));
+        const valid = totalMinor > 0 && totalWeight > 0;
+        const statusText = totalWeight > 0
+          ? `${(totalWeight / 100).toFixed(totalWeight % 100 === 0 ? 0 : 1)} total shares`
+          : 'Enter at least one share > 0';
+        return { rows, valid, statusText, hasRoundingRemainder: rows.some(r => r.extraCent) };
+      }
+
+      /* =========================================================================
+       * 5. RENDER PIPELINE
+       * ========================================================================= */
+      function renderAll() {
+        const group = getActiveGroup();
+        document.title = `SplitWiser — ${group.name}`;
+        renderTopBar(group);
+        renderSubHeader(group);
+        renderPendingStrip(group);
+        renderQuickAddControls(group);
+        renderLeftPanel(group);
+        renderRightPanel(group);
+      }
+
+      function renderTopBar(activeGroup) {
+        const container = document.getElementById('topGroupTabs');
+        container.innerHTML = state.groups.map(g => {
+          const isSelected = g.id === activeGroup.id;
+          const hasPending = g.settlements.some(s => s.status === 'PENDING_CONFIRMATION');
+          return `
+            <button type="button" class="topbar-tab" role="tab" aria-selected="${isSelected}" data-group-id="${g.id}">
+              <span>${escapeHtml(g.name)}</span>
+              ${hasPending ? `<span class="w-2 h-2 rounded-full bg-[#FACC15]" title="Pending settlement confirmation"></span>` : ''}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderSubHeader(group) {
+        document.getElementById('groupTitle').textContent = group.name;
+        document.getElementById('groupMeta').textContent = `${group.defaultCurrency} · ${group.members.length} members`;
+        document.getElementById('refreshLabel').textContent = state.lastRefreshedText;
+
+        const balances = computeGroupBalances(group);
+        const pillWrap = document.getElementById('currencyBalancePills');
+        const entries = Object.values(balances);
+
+        if (entries.length === 0) {
+          pillWrap.innerHTML = `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[0.8125rem] font-medium pill-neutral tabular">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              <span>All settled up</span>
+            </span>
+          `;
+          return;
+        }
+
+        const pills = entries.map(entry => {
+          const myNet = entry.nets[CURRENT_USER_ID] || 0;
+          if (myNet === 0) {
+            return `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[0.8125rem] font-medium pill-neutral tabular">
+                <span class="mono text-[0.75rem] opacity-80">${entry.currency}:</span>
+                <span>Settled ${formatMinor(0, entry.currency)}</span>
+              </span>
+            `;
+          }
+          if (myNet < 0) {
+            return `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[0.8125rem] font-medium pill-owe tabular">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+                <span class="mono text-[0.75rem]">${entry.currency}:</span>
+                <span>You owe ${formatMinor(-myNet, entry.currency)}</span>
+              </span>
+            `;
+          }
+          return `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[0.8125rem] font-medium pill-owed tabular">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 17H7V7"/><path d="M17 7 7 17"/></svg>
+              <span class="mono text-[0.75rem]">${entry.currency}:</span>
+              <span>You are owed ${formatMinor(myNet, entry.currency, { showPlus: true })}</span>
+            </span>
+          `;
+        });
+
+        pillWrap.innerHTML = pills.join('');
+      }
+
+      function renderPendingStrip(group) {
+        const container = document.getElementById('pendingStripContainer');
+        const pending = group.settlements.filter(s => s.status === 'PENDING_CONFIRMATION');
+
+        if (pending.length > 0) {
+          container.innerHTML = pending.map(s => {
+            const fromName = memberDisplayName(group, s.fromUserId);
+            const toName = memberDisplayName(group, s.toUserId);
+            const methodText = s.method === 'BANK_TRANSFER' ? 'Bank Transfer' : 'Cash';
+            return `
+              <div class="rounded-[12px] bg-[#FEFCE8] border border-[#FDE047] px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+                  <span class="w-7 h-7 rounded-full bg-[#FEF08A] text-[#92400E] inline-flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9"/>
+                      <path d="M12 7v5l3 2"/>
+                    </svg>
+                  </span>
+                  <div class="text-[0.875rem] text-[#713F12] min-w-0">
+                    <span class="font-semibold text-[#713F12]">${escapeHtml(fromName)}</span> recorded
+                    <span class="font-semibold tabular text-[#713F12]">${formatMinor(s.amount, s.currency)}</span>
+                    to <span class="font-semibold">${escapeHtml(toName)}</span> via ${methodText}
+                    <span class="text-[0.8125rem] text-[#92400E]">· Awaiting confirmation${s.note ? ` (${escapeHtml(s.note)})` : ''}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" class="btn btn-confirm btn-sm" data-confirm-settlement="${s.id}">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                    <span>Confirm</span>
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-reject-settlement="${s.id}">Reject</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+          return;
+        }
+
+        if (group.pendingResolutionBanner) {
+          const isConfirmed = group.pendingResolutionBanner.type === 'CONFIRMED';
+          const bgClass = isConfirmed
+            ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]'
+            : 'bg-[#FFF7ED] border-[#FED7AA] text-[#C2410C]';
+          container.innerHTML = `
+            <div class="rounded-[12px] border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 ${bgClass}">
+              <div class="flex items-center gap-2 text-[0.875rem] font-medium">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  ${isConfirmed ? '<path d="M20 6 9 17l-5-5"/>' : '<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>'}
+                </svg>
+                <span>${escapeHtml(group.pendingResolutionBanner.text)}</span>
+              </div>
+              <button type="button" id="btnResetPendingDemo" class="btn btn-secondary btn-sm">Reset</button>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = '';
+      }
+
+      function renderQuickAddControls(group) {
+        const qa = state.quickAdd;
+        const drawer = document.getElementById('splitOptionsDrawer');
+        const toggleBtn = document.getElementById('btnToggleSplitOptions');
+        const chevron = document.getElementById('splitOptionsChevron');
+
+        drawer.classList.toggle('is-open', qa.expanded);
+        toggleBtn.setAttribute('aria-expanded', String(qa.expanded));
+        toggleBtn.classList.toggle('is-active', qa.expanded);
+        chevron.style.transform = qa.expanded ? 'rotate(180deg)' : 'rotate(0deg)';
+
+        // Update summary pills
+        const paidLabel = qa.multiPayer
+          ? 'Multiple payers'
+          : `Paid by ${qa.singlePayerId === CURRENT_USER_ID ? 'You' : memberDisplayName(group, qa.singlePayerId)}`;
+        document.getElementById('qaPaidSummaryText').textContent = paidLabel;
+
+        const includedCount = group.members.filter(m => qa.includedMap[m.id]).length;
+        const modeLabels = {
+          EQUAL: `Split Equally (${includedCount})`,
+          EXACT: 'Split by Exact',
+          PERCENTAGE: 'Split by %',
+          SHARES: 'Split by Shares'
+        };
+        document.getElementById('qaSplitSummaryText').textContent = modeLabels[qa.splitMode];
+
+        // Segmented split mode buttons
+        document.querySelectorAll('[data-split-mode]').forEach(btn => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.splitMode === qa.splitMode));
+        });
+
+        // Payer UI
+        const singleRow = document.getElementById('qaSinglePayerRow');
+        const multiRows = document.getElementById('qaMultiPayerRows');
+        const multiStatus = document.getElementById('qaMultiPayerStatus');
+
+        if (!qa.multiPayer) {
+          singleRow.classList.remove('hidden');
+          multiRows.classList.add('hidden');
+          multiStatus.classList.add('hidden');
+          singleRow.innerHTML = group.members.map(m => {
+            const active = qa.singlePayerId === m.id;
+            return `
+              <button type="button" class="inline-pill ${active ? 'is-active' : ''}" data-single-payer="${m.id}">
+                <span>${escapeHtml(m.id === CURRENT_USER_ID ? m.name + ' (You)' : m.name)}</span>
+              </button>
+            `;
+          }).join('');
+        } else {
+          singleRow.classList.add('hidden');
+          multiRows.classList.remove('hidden');
+          multiStatus.classList.remove('hidden');
+
+          multiRows.innerHTML = group.members.map(m => `
+            <div class="flex items-center justify-between gap-2 bg-white border border-[#E2E5E9] rounded-[8px] px-3 py-1.5">
+              <span class="text-[0.8125rem] font-medium text-[#111827]">${escapeHtml(memberDisplayName(group, m.id, true))}</span>
+              <div class="flex items-center gap-1.5">
+                <span class="mono text-[0.75rem] text-[#52606D]">${CURRENCIES[qa.currency].symbol}</span>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  class="field field-sm tabular w-24 text-right"
+                  placeholder="0.00"
+                  value="${escapeHtml(qa.multiPayers[m.id] || '')}"
+                  data-multipayer-input="${m.id}"
+                />
+              </div>
+            </div>
+          `).join('');
+
+          const totalMinor = parseToMinor(qa.amountRaw, qa.currency);
+          const paidSum = group.members.reduce((s, m) => s + parseToMinor(qa.multiPayers[m.id], qa.currency), 0);
+          const diff = totalMinor - paidSum;
+          if (totalMinor <= 0) {
+            multiStatus.className = 'mt-2 text-[0.75rem] tabular font-medium text-[#52606D]';
+            multiStatus.textContent = 'Enter total expense amount above to reconcile payers.';
+          } else if (diff === 0) {
+            multiStatus.className = 'mt-2 text-[0.75rem] tabular font-medium text-[#15803D]';
+            multiStatus.textContent = `Payers match total (${formatMinor(paidSum, qa.currency)})`;
+          } else {
+            multiStatus.className = 'mt-2 text-[0.75rem] tabular font-medium text-[#C2410C]';
+            multiStatus.textContent = diff > 0
+              ? `Payers short by ${formatMinor(diff, qa.currency)} (${formatMinor(paidSum, qa.currency)} / ${formatMinor(totalMinor, qa.currency)})`
+              : `Payers over by ${formatMinor(-diff, qa.currency)}`;
+          }
+        }
+
+        // Split rows
+        const splitCalc = computeQuickAddSplits(group);
+        const splitRowsEl = document.getElementById('qaSplitRows');
+
+        splitRowsEl.innerHTML = group.members.map((m, idx) => {
+          const row = splitCalc.rows[idx];
+          const extraBadge = row.extraCent
+            ? `<span class="text-[0.75rem] px-1.5 py-0.5 rounded bg-[#ECFEFF] text-[#0E6077] border border-[#A5F3FC] font-medium">+1¢</span>`
+            : '';
+
+          if (qa.splitMode === 'EQUAL') {
+            return `
+              <label class="flex items-center justify-between gap-3 px-3 py-2.5 cursor-pointer hover:bg-[#F8F9FA]">
+                <span class="flex items-center gap-2.5">
+                  <input type="checkbox" class="accent-[#0E7490] w-4 h-4" data-equal-check="${m.id}" ${qa.includedMap[m.id] ? 'checked' : ''} />
+                  <span class="text-[0.8125rem] font-medium text-[#111827]">${escapeHtml(memberDisplayName(group, m.id, true))}</span>
+                </span>
+                <span class="flex items-center gap-2 tabular text-[0.8125rem] font-semibold ${row.included ? 'text-[#111827]' : 'text-[#94A3B8]'}">
+                  ${extraBadge}
+                  <span>${formatMinor(row.amount, qa.currency)}</span>
+                </span>
+              </label>
+            `;
+          }
+
+          if (qa.splitMode === 'EXACT') {
+            return `
+              <div class="flex items-center justify-between gap-3 px-3 py-2">
+                <span class="text-[0.8125rem] font-medium text-[#111827]">${escapeHtml(memberDisplayName(group, m.id, true))}</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="mono text-[0.75rem] text-[#52606D]">${CURRENCIES[qa.currency].symbol}</span>
+                  <input type="text" inputmode="decimal" class="field field-sm tabular w-24 text-right" placeholder="0.00" value="${escapeHtml(qa.exactMap[m.id] || '')}" data-exact-input="${m.id}" />
+                </div>
+              </div>
+            `;
+          }
+
+          if (qa.splitMode === 'PERCENTAGE') {
+            return `
+              <div class="flex items-center justify-between gap-3 px-3 py-2">
+                <span class="text-[0.8125rem] font-medium text-[#111827]">${escapeHtml(memberDisplayName(group, m.id, true))}</span>
+                <div class="flex items-center gap-2">
+                  <span class="tabular text-[0.75rem] text-[#52606D]" data-split-preview-amount="${m.id}">${formatMinor(row.amount, qa.currency)}</span>
+                  <div class="flex items-center gap-1">
+                    <input type="text" inputmode="decimal" class="field field-sm tabular w-20 text-right" value="${escapeHtml(qa.percentMap[m.id] || '')}" data-pct-input="${m.id}" />
+                    <span class="text-[0.75rem] text-[#52606D]">%</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          // SHARES
+          return `
+            <div class="flex items-center justify-between gap-3 px-3 py-2">
+              <span class="text-[0.8125rem] font-medium text-[#111827]">${escapeHtml(memberDisplayName(group, m.id, true))}</span>
+              <div class="flex items-center gap-2">
+                ${extraBadge}
+                <span class="tabular text-[0.75rem] text-[#52606D]" data-split-preview-amount="${m.id}">${formatMinor(row.amount, qa.currency)}</span>
+                <div class="flex items-center gap-1">
+                  <input type="text" inputmode="decimal" class="field field-sm tabular w-16 text-right" value="${escapeHtml(qa.sharesMap[m.id] || '1')}" data-shares-input="${m.id}" />
+                  <span class="text-[0.75rem] text-[#52606D]">×</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const reconcileEl = document.getElementById('qaSplitReconcile');
+        reconcileEl.textContent = splitCalc.statusText;
+        reconcileEl.className = 'tabular font-medium ' + (splitCalc.valid ? 'text-[#15803D]' : 'text-[#52606D]');
+
+        const hintEl = document.getElementById('qaRoundingHint');
+        if (splitCalc.hasRoundingRemainder) {
+          hintEl.classList.remove('hidden');
+          hintEl.textContent = 'Largest Remainder: +1¢ assigned deterministically so sum matches exact total.';
+        } else {
+          hintEl.classList.add('hidden');
+        }
+      }
+
+      /* =========================================================================
+       * 6. LEFT PANEL RENDERING (Expenses | Balances | Activity | Members)
+       * ========================================================================= */
+      function renderLeftPanel(group) {
+        document.getElementById('countExpenses').textContent = String(group.expenses.filter(e => !e.deleted).length);
+        document.getElementById('countMembers').textContent = String(group.members.length);
+
+        document.querySelectorAll('[data-left-tab]').forEach(btn => {
+          btn.setAttribute('aria-selected', String(btn.dataset.leftTab === state.leftTab));
+        });
+
+        const container = document.getElementById('leftTabContent');
+        if (state.leftTab === 'expenses') renderExpensesTab(group, container);
+        else if (state.leftTab === 'balances') renderBalancesTab(group, container);
+        else if (state.leftTab === 'activity') renderActivityTab(group, container);
+        else renderMembersTab(group, container);
+      }
+
+      function renderExpensesTab(group, container) {
+        if (group.expenses.length === 0) {
+          container.innerHTML = `
+            <div class="px-6 py-10 text-center space-y-2">
+              <div class="text-[0.9375rem] font-semibold text-[#111827]">No expenses in ${escapeHtml(group.name)} yet</div>
+              <p class="text-[0.875rem] text-[#52606D] max-w-[42ch] mx-auto m-0">
+                Type an amount and description in the Quick-Add bar above to log your first shared cost in 3 seconds.
+              </p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = `
+          <div role="list" aria-label="Group expenses">
+            ${group.expenses.map(exp => {
+              const isSelected = exp.id === state.selectedExpenseId && state.rightTab === 'transaction';
+              const multiPayer = exp.payers.length > 1;
+              const payerText = multiPayer
+                ? `Multi-Payer (${exp.payers.map(p => memberDisplayName(group, p.userId)).join(', ')})`
+                : `Paid by ${exp.payers[0].userId === CURRENT_USER_ID ? 'You' : memberDisplayName(group, exp.payers[0].userId)}`;
+
+              // Compute my personal net impact on this expense
+              const myPaid = exp.payers.filter(p => p.userId === CURRENT_USER_ID).reduce((s, p) => s + p.amount, 0);
+              const myOwed = exp.splits.filter(sp => sp.userId === CURRENT_USER_ID).reduce((s, sp) => s + sp.amount, 0);
+              const myDelta = myPaid - myOwed;
+
+              let impactHtml = `<span class="text-[0.75rem] text-[#52606D] tabular">Not involved</span>`;
+              if (exp.deleted) {
+                impactHtml = `<span class="text-[0.75rem] text-[#52606D] font-medium">Deleted</span>`;
+              } else if (myDelta > 0) {
+                impactHtml = `<span class="text-[0.75rem] font-medium text-[#15803D] tabular">You lent ${formatMinor(myDelta, exp.currency)}</span>`;
+              } else if (myDelta < 0) {
+                impactHtml = `<span class="text-[0.75rem] font-medium text-[#C2410C] tabular">You borrowed ${formatMinor(-myDelta, exp.currency)}</span>`;
+              } else if (myPaid > 0 || myOwed > 0) {
+                impactHtml = `<span class="text-[0.75rem] text-[#52606D] tabular">Even</span>`;
+              }
+
+              return `
+                <button type="button" class="ledger-row ${isSelected ? 'is-selected' : ''} ${exp.deleted ? 'is-deleted' : ''}" data-select-expense="${exp.id}" role="listitem">
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[0.9375rem] font-semibold text-[#111827] truncate ${exp.deleted ? 'line-through text-[#52606D]' : ''}">${escapeHtml(exp.title)}</span>
+                      ${multiPayer ? `<span class="text-[0.75rem] px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[#475569] border border-[#E2E5E9] font-medium">Multi-Payer</span>` : ''}
+                      ${exp.version > 1 ? `<span class="text-[0.75rem] px-1.5 py-0.5 rounded bg-[#ECFEFF] text-[#0E6077] border border-[#A5F3FC] font-medium mono">Edited v${exp.version}</span>` : ''}
+                      ${exp.deleted ? `<span class="text-[0.75rem] px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1] font-medium">Soft-deleted</span>` : ''}
+                    </div>
+                    <div class="text-[0.8125rem] text-[#52606D] truncate">
+                      <span>${escapeHtml(payerText)}</span>
+                      <span class="mx-1.5 text-[#CBD2D9]">·</span>
+                      <span>${escapeHtml(exp.date)}</span>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0 space-y-0.5">
+                    <div class="text-[0.9375rem] font-semibold text-[#111827] tabular">
+                      ${formatMinor(exp.total, exp.currency)}
+                      ${exp.currency !== group.defaultCurrency ? `<span class="mono text-[0.75rem] text-[#52606D] font-normal ml-0.5">${exp.currency}</span>` : ''}
+                    </div>
+                    <div>${impactHtml}</div>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      function renderBalancesTab(group, container) {
+        const balances = computeGroupBalances(group);
+        const entries = Object.values(balances);
+
+        const headerHtml = `
+          <div class="px-4 py-3.5 border-b border-[#E2E5E9] bg-[#F8F9FA] flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-[0.875rem] font-semibold text-[#111827]">Simplify Debts</div>
+              <div class="text-[0.8125rem] text-[#52606D]">
+                ${group.simplifyDebts
+                  ? 'Computed minimal transfers per currency without altering historical expenses.'
+                  : 'Showing direct pairwise obligations between members per currency.'}
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="text-[0.75rem] font-semibold mono ${group.simplifyDebts ? 'text-[#0E6077]' : 'text-[#52606D]'}">${group.simplifyDebts ? 'ON' : 'OFF'}</span>
+              <button type="button" id="btnToggleSimplify" class="switch" role="switch" aria-checked="${group.simplifyDebts}" aria-label="Toggle Simplify Debts">
+                <span class="switch-thumb"></span>
+              </button>
+            </div>
+          </div>
+        `;
+
+        if (entries.length === 0) {
+          container.innerHTML = headerHtml + `
+            <div class="px-6 py-10 text-center space-y-1.5">
+              <div class="text-[0.9375rem] font-semibold text-[#111827]">All balances are zero</div>
+              <p class="text-[0.875rem] text-[#52606D] m-0">Every member in ${escapeHtml(group.name)} is settled across all currencies.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const sectionsHtml = entries.map(entry => {
+          const transfers = group.simplifyDebts ? entry.simplified : entry.pairwise;
+          const netRows = group.members.map(m => {
+            const val = entry.nets[m.id] || 0;
+            const cls = val > 0 ? 'text-[#15803D]' : val < 0 ? 'text-[#C2410C]' : 'text-[#52606D]';
+            return `
+              <div class="flex items-center justify-between py-1.5 text-[0.8125rem]">
+                <span class="text-[#374151]">${escapeHtml(memberDisplayName(group, m.id, true))}</span>
+                <span class="tabular font-semibold ${cls}">${formatMinor(val, entry.currency, { showPlus: true })}</span>
+              </div>
+            `;
+          }).join('');
+
+          const netSum = Object.values(entry.nets).reduce((a, b) => a + b, 0);
+
+          return `
+            <div class="border-b border-[#E2E5E9] last:border-b-0">
+              <div class="px-4 py-2.5 bg-white flex items-center justify-between border-b border-[#EDF0F3]">
+                <span class="mono text-[0.8125rem] font-semibold text-[#111827]">${entry.currency} ledger</span>
+                <button type="button" class="text-[0.8125rem] font-medium text-[#0E6077] hover:underline bg-transparent border-0 cursor-pointer p-0" data-toggle-zerosum>
+                  ${state.showZeroSumMath ? 'Hide zero-sum math' : 'Inspect zero-sum math'}
+                </button>
+              </div>
+
+              ${state.showZeroSumMath ? `
+                <div class="px-4 py-3 bg-[#F8F9FA] border-b border-[#EDF0F3]">
+                  <div class="text-[0.75rem] font-medium text-[#52606D] mb-1.5">Net member positions (paid − owed + confirmed settlements)</div>
+                  <div class="divide-y divide-[#EDF0F3]">${netRows}</div>
+                  <div class="mt-2 pt-2 border-t border-[#CBD5E1] flex items-center justify-between text-[0.8125rem] font-semibold">
+                    <span class="text-[#111827]">Zero-sum invariant check</span>
+                    <span class="tabular text-[#15803D]">${formatMinor(netSum, entry.currency)}</span>
+                  </div>
+                </div>
+              ` : ''}
+
+              ${transfers.length === 0 ? `
+                <div class="px-4 py-4 text-[0.875rem] text-[#52606D]">
+                  All ${entry.currency} confirmed balances are settled (${formatMinor(0, entry.currency)}).
+                </div>
+              ` : `
+                <div class="divide-y divide-[#EDF0F3]">
+                  ${transfers.map(t => {
+                    const fromName = memberDisplayName(group, t.fromUserId);
+                    const toName = memberDisplayName(group, t.toUserId);
+                    const isYouPaying = t.fromUserId === CURRENT_USER_ID;
+                    const isYouReceiving = t.toUserId === CURRENT_USER_ID;
+                    return `
+                      <div class="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 bg-white">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <span class="font-semibold text-[0.9375rem] text-[#111827]">${escapeHtml(fromName)}</span>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#52606D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                          <span class="font-semibold text-[0.9375rem] text-[#111827]">${escapeHtml(toName)}</span>
+                          ${isYouPaying ? `<span class="text-[0.75rem] px-2 py-0.5 rounded-full pill-owe font-medium">You pay</span>` : ''}
+                          ${isYouReceiving ? `<span class="text-[0.75rem] px-2 py-0.5 rounded-full pill-owed font-medium">Owes you</span>` : ''}
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                          <span class="tabular font-semibold text-[0.9375rem] ${isYouPaying ? 'text-[#C2410C]' : isYouReceiving ? 'text-[#15803D]' : 'text-[#111827]'}">${formatMinor(t.amount, entry.currency)}</span>
+                          <button type="button" class="btn btn-secondary btn-sm" data-settle-pair="${t.toUserId}" data-settle-currency="${entry.currency}" data-settle-amount="${t.amount}">
+                            Settle
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = headerHtml + sectionsHtml;
+      }
+
+      function renderActivityTab(group, container) {
+        container.innerHTML = `
+          <div class="divide-y divide-[#EDF0F3]">
+            ${group.activity.map(item => `
+              <div class="px-4 py-3 flex items-start justify-between gap-3 ${item.expenseId ? 'hover:bg-[#F8F9FA] cursor-pointer' : ''}" ${item.expenseId ? `data-activity-expense="${item.expenseId}"` : ''}>
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <span class="mt-1 w-2 h-2 rounded-full shrink-0 ${item.type === 'SETTLEMENT' ? 'bg-[#CA8A04]' : item.type === 'MEMBER' ? 'bg-[#64748B]' : 'bg-[#0E7490]'}"></span>
+                  <div class="text-[0.875rem] text-[#111827]">
+                    ${escapeHtml(item.text)}
+                    ${item.expenseId ? `<span class="ml-1.5 text-[0.75rem] text-[#0E6077] font-medium">Inspect diff</span>` : ''}
+                  </div>
+                </div>
+                <span class="text-[0.75rem] text-[#52606D] tabular shrink-0">${escapeHtml(item.time)}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      function renderMembersTab(group, container) {
+        const balances = computeGroupBalances(group);
+
+        container.innerHTML = `
+          <div class="divide-y divide-[#EDF0F3]">
+            ${group.members.map(m => {
+              const hasMethods = (PAYOUT_DIRECTORY[m.id] || []).length > 0;
+              // Check if member has any non-zero balance
+              const unsettledCurrencies = Object.values(balances)
+                .filter(b => (b.nets[m.id] || 0) !== 0)
+                .map(b => `${b.currency} ${formatMinor(b.nets[m.id], b.currency, { showPlus: true })}`);
+
+              return `
+                <div class="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-full bg-[#F1F5F9] border border-[#E2E5E9] text-[#111827] text-[0.8125rem] font-semibold inline-flex items-center justify-center shrink-0">
+                      ${escapeHtml(m.name.slice(0, 1).toUpperCase())}
+                    </span>
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[0.9375rem] font-semibold text-[#111827]">${escapeHtml(memberDisplayName(group, m.id, true))}</span>
+                        ${m.status === 'ACTIVE'
+                          ? `<span class="text-[0.75rem] px-2 py-0.5 rounded-full pill-owed font-medium">Active</span>`
+                          : `<span class="text-[0.75rem] px-2 py-0.5 rounded-full pill-pending font-medium">Invited</span>`}
+                      </div>
+                      <div class="text-[0.8125rem] text-[#52606D] mono truncate">${escapeHtml(m.email)}</div>
+                      ${unsettledCurrencies.length > 0
+                        ? `<div class="text-[0.75rem] text-[#52606D] tabular mt-0.5">${escapeHtml(unsettledCurrencies.join(' · '))}</div>`
+                        : ''}
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${m.status === 'INVITED' ? `
+                      <button type="button" class="btn btn-secondary btn-sm" data-resend-invite="${m.id}">Resend invite</button>
+                    ` : ''}
+                    ${m.id !== CURRENT_USER_ID ? `
+                      <button type="button" class="btn btn-ghost btn-sm text-[#0E6077]" data-view-payout="${m.id}">
+                        ${hasMethods ? 'Payout details' : 'Settle'}
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <form id="formAddMember" class="p-4 bg-[#F8F9FA] border-t border-[#E2E5E9] space-y-2.5">
+            <div class="text-[0.8125rem] font-semibold text-[#111827]">Add member by email</div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <label for="addMemberName" class="sr-only">Optional display name</label>
+              <input id="addMemberName" type="text" placeholder="Display name (optional)" class="field field-sm sm:w-44 bg-white" />
+              <label for="addMemberEmail" class="sr-only">Email address</label>
+              <input id="addMemberEmail" type="email" placeholder="friend@example.com" class="field field-sm flex-1 mono bg-white" required />
+              <button type="submit" class="btn btn-primary btn-sm shrink-0">Invite</button>
+            </div>
+            <p class="text-[0.75rem] text-[#52606D] m-0">
+              Emails are normalized to lowercase. Unregistered friends become Invited immediately and auto-inherit upon Magic Link verification.
+            </p>
+          </form>
+        `;
+      }
+
+      /* =========================================================================
+       * 7. RIGHT WORKBENCH RENDERING (Transaction & History | Settle & Payouts)
+       * ========================================================================= */
+      function renderRightPanel(group) {
+        document.querySelectorAll('[data-right-tab]').forEach(btn => {
+          btn.setAttribute('aria-selected', String(btn.dataset.rightTab === state.rightTab));
+        });
+
+        const container = document.getElementById('rightTabContent');
+        if (state.rightTab === 'transaction') {
+          renderTransactionWorkbench(group, container);
+        } else {
+          renderSettleWorkbench(group, container);
+        }
+      }
+
+      function renderTransactionWorkbench(group, container) {
+        let exp = group.expenses.find(e => e.id === state.selectedExpenseId);
+        if (!exp && group.expenses.length > 0) {
+          exp = group.expenses[0];
+          state.selectedExpenseId = exp.id;
+        }
+
+        if (!exp) {
+          container.innerHTML = `
+            <div class="p-6 text-center space-y-2">
+              <div class="text-[0.9375rem] font-semibold text-[#111827]">Select an expense to inspect</div>
+              <p class="text-[0.875rem] text-[#52606D] m-0">Payers, exact shares, and immutable field-level Edit History appear here.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const hasConflict = state.conflictSimulatedOnId === exp.id;
+        const isEditing = state.editingExpenseId === exp.id;
+        const splitModeName = {
+          EQUAL: 'Split Equally',
+          EXACT: 'Exact Amounts',
+          PERCENTAGE: 'Percentage Split',
+          SHARES: 'Weighted Shares'
+        }[exp.splitMode] || exp.splitMode;
+
+        container.innerHTML = `
+          <!-- Optimistic Concurrency 409 Conflict Banner (Full 1px Border, NO Left Stripe) -->
+          ${hasConflict ? `
+            <div class="m-4 mb-0 p-3.5 rounded-[10px] bg-[#FFF7ED] border border-[#FDBA74] space-y-2.5" role="alert">
+              <div class="flex items-start gap-2.5 text-[0.8125rem] text-[#9A3412]">
+                <svg class="shrink-0 mt-0.5 text-[#C2410C]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                  <path d="M12 9v4M12 17h.01"/>
+                </svg>
+                <div>
+                  <div class="font-semibold text-[#9A3412]">409 Conflict — Stale revision blocked</div>
+                  <div class="mt-0.5">Updated by Maya just now (<span class="mono font-semibold">v${exp.version + 1}</span>). Your view was based on <span class="mono">v${exp.version}</span>. Reload latest changes before editing.</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btnReloadConflict" class="btn btn-primary btn-sm">Reload latest (v${exp.version + 1})</button>
+                <button type="button" id="btnDismissConflict" class="btn btn-secondary btn-sm">Dismiss</button>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Transaction Header -->
+          <div class="p-4 border-b border-[#E2E5E9] space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-[1.0625rem] font-semibold text-[#111827] m-0 ${exp.deleted ? 'line-through text-[#52606D]' : ''}">${escapeHtml(exp.title)}</h2>
+                  <span class="mono text-[0.75rem] px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[#475569] border border-[#E2E5E9]">v${exp.version}</span>
+                </div>
+                <div class="text-[0.8125rem] text-[#52606D] mt-0.5">
+                  ${escapeHtml(exp.date)} · ${splitModeName}
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[1.25rem] font-semibold text-[#111827] tabular leading-tight">${formatMinor(exp.total, exp.currency)}</div>
+                <div class="mono text-[0.75rem] text-[#52606D]">${exp.currency}</div>
+              </div>
+            </div>
+
+            ${exp.notes ? `<p class="text-[0.8125rem] text-[#374151] bg-[#F8F9FA] border border-[#EDF0F3] rounded-[8px] px-3 py-2 m-0">${escapeHtml(exp.notes)}</p>` : ''}
+
+            <!-- Action Toolbar -->
+            <div class="flex flex-wrap items-center gap-2">
+              ${!exp.deleted ? `
+                <button type="button" id="btnToggleEditExp" class="btn btn-secondary btn-sm">${isEditing ? 'Cancel edit' : 'Edit'}</button>
+                <button type="button" id="btnSimulate409" class="btn btn-secondary btn-sm">Simulate 409 Conflict</button>
+                <button type="button" id="btnSoftDeleteExp" class="btn btn-danger-outline btn-sm ml-auto">Soft-delete</button>
+              ` : `
+                <button type="button" id="btnRestoreExp" class="btn btn-primary btn-sm">Restore expense</button>
+                <span class="text-[0.8125rem] text-[#52606D]">Excluded from balances while deleted.</span>
+              `}
+            </div>
+
+            <!-- Inline Quick Edit Form -->
+            ${isEditing ? `
+              <form id="formEditExpense" class="pt-3 mt-1 border-t border-[#E2E5E9] space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label for="editExpTitle" class="block text-[0.75rem] font-medium text-[#374151] mb-1">Description</label>
+                    <input id="editExpTitle" type="text" class="field field-sm w-full" value="${escapeHtml(exp.title)}" required />
+                  </div>
+                  <div>
+                    <label for="editExpAmount" class="block text-[0.75rem] font-medium text-[#374151] mb-1">Total (${exp.currency})</label>
+                    <input id="editExpAmount" type="text" inputmode="decimal" class="field field-sm w-full tabular" value="${formatEditableAmount(exp.total, exp.currency)}" required />
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[0.75rem] text-[#52606D] mono">expected_version: ${exp.version}</span>
+                  <button type="submit" class="btn btn-primary btn-sm">Save Revision v${exp.version + 1}</button>
+                </div>
+              </form>
+            ` : ''}
+          </div>
+
+          <!-- Payers & Split Breakdown (Flat Hairline Sections, Zero Nested Cards) -->
+          <div class="p-4 border-b border-[#E2E5E9] space-y-4">
+            <div>
+              <div class="text-[0.8125rem] font-semibold text-[#111827] mb-2">Paid by</div>
+              <div class="space-y-1.5">
+                ${exp.payers.map(p => `
+                  <div class="flex items-center justify-between text-[0.875rem]">
+                    <span class="text-[#374151]">${escapeHtml(memberDisplayName(group, p.userId, true))}</span>
+                    <span class="tabular font-semibold text-[#111827]">${formatMinor(p.amount, exp.currency)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="h-px bg-[#EDF0F3]"></div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[0.8125rem] font-semibold text-[#111827]">Split breakdown</span>
+                <span class="text-[0.75rem] text-[#52606D]">${splitModeName}</span>
+              </div>
+              <div class="space-y-1.5">
+                ${exp.splits.map(sp => {
+                  const paidByThis = exp.payers.filter(p => p.userId === sp.userId).reduce((s, p) => s + p.amount, 0);
+                  const net = paidByThis - sp.amount;
+                  return `
+                    <div class="flex items-center justify-between text-[0.875rem]">
+                      <span class="text-[#374151]">${escapeHtml(memberDisplayName(group, sp.userId, true))}</span>
+                      <div class="flex items-center gap-2.5 tabular">
+                        <span class="text-[#111827] font-medium">${formatMinor(sp.amount, exp.currency)}</span>
+                        <span class="text-[0.75rem] w-20 text-right ${net > 0 ? 'text-[#15803D]' : net < 0 ? 'text-[#C2410C]' : 'text-[#52606D]'}">
+                          ${net === 0 ? 'even' : formatMinor(net, exp.currency, { showPlus: true })}
+                        </span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Immutable Edit History Timeline -->
+          <div class="p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[0.875rem] font-semibold text-[#111827] m-0">Edit History</h3>
+              <span class="text-[0.75rem] text-[#52606D] tabular">${exp.history.length} ${exp.history.length === 1 ? 'revision' : 'revisions'}</span>
+            </div>
+
+            <ol class="m-0 p-0 list-none divide-y divide-[#EDF0F3]">
+              ${exp.history.map(h => {
+                const actor = memberDisplayName(group, h.actorId);
+                const verb = h.event === 'CREATED' ? 'Created by' : h.event === 'DELETED' ? 'Soft-deleted by' : h.event === 'RESTORED' ? 'Restored by' : 'Edited by';
+                return `
+                  <li class="py-3 first:pt-1 last:pb-0 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="mono text-[0.75rem] font-semibold px-1.5 py-0.5 rounded ${h.event === 'UPDATED' ? 'bg-[#ECFEFF] text-[#0E6077] border border-[#A5F3FC]' : 'bg-[#F1F5F9] text-[#475569] border border-[#E2E5E9]'}">Rev ${h.rev}</span>
+                        <span class="text-[0.8125rem] font-medium text-[#111827] truncate">${verb} ${escapeHtml(actor)}</span>
+                      </div>
+                      <span class="text-[0.75rem] text-[#52606D] tabular shrink-0">${escapeHtml(h.time)}</span>
+                    </div>
+
+                    ${h.summary ? `<div class="text-[0.8125rem] text-[#52606D]">${escapeHtml(h.summary)}</div>` : ''}
+
+                    ${h.diffs && h.diffs.length > 0 ? `
+                      <div class="rounded-[8px] bg-[#F8F9FA] border border-[#EDF0F3] px-3 py-2 space-y-1">
+                        ${h.diffs.map(d => `
+                          <div class="flex items-center justify-between gap-2 text-[0.8125rem] tabular">
+                            <span class="text-[#52606D]">${escapeHtml(d.field)}</span>
+                            <span class="font-medium">
+                              <span class="line-through text-[#94A3B8] mr-1.5">${escapeHtml(d.before)}</span>
+                              <span class="text-[#111827]">→ ${escapeHtml(d.after)}</span>
+                            </span>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </li>
+                `;
+              }).join('')}
+            </ol>
+          </div>
+        `;
+      }
+
+      function renderSettleWorkbench(group, container) {
+        const others = group.members.filter(m => m.id !== CURRENT_USER_ID);
+        if (!others.some(m => m.id === state.settleRecipientId) && others.length > 0) {
+          state.settleRecipientId = others[0].id;
+        }
+        const recipient = getMember(group, state.settleRecipientId);
+        const methods = PAYOUT_DIRECTORY[recipient.id] || [];
+        const balances = computeGroupBalances(group);
+
+        // Suggested balance for current recipient & currency
+        const curBal = balances[state.settleCurrency];
+        let suggestedMinor = 0;
+        if (curBal) {
+          const match = (group.simplifyDebts ? curBal.simplified : curBal.pairwise)
+            .find(t => t.fromUserId === CURRENT_USER_ID && t.toUserId === recipient.id);
+          if (match) suggestedMinor = match.amount;
+        }
+
+        // Duplicate pending warning (FR-SET-03)
+        const existingPending = group.settlements.find(s =>
+          s.status === 'PENDING_CONFIRMATION' &&
+          s.fromUserId === CURRENT_USER_ID &&
+          s.toUserId === recipient.id &&
+          s.currency === state.settleCurrency
+        );
+
+        const enteredMinor = parseToMinor(state.settleAmountDraft, state.settleCurrency);
+        const isOverSettling = suggestedMinor > 0 && enteredMinor > suggestedMinor;
+
+        container.innerHTML = `
+          <!-- Pre-Settle Freshness Bar -->
+          <div class="px-4 py-2.5 bg-[#F8F9FA] border-b border-[#E2E5E9] flex items-center justify-between text-[0.75rem] text-[#52606D]">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#15803D]"></span>
+              <span>Balances refreshed before settle</span>
+            </span>
+            <span class="tabular">${escapeHtml(state.lastRefreshedText)}</span>
+          </div>
+
+          <!-- Recipient Selector + Payout Details Directory -->
+          <div class="p-4 border-b border-[#E2E5E9] space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="settleRecipientSelect" class="text-[0.8125rem] font-semibold text-[#111827]">Pay recipient</label>
+              <select id="settleRecipientSelect" class="field field-sm w-44">
+                ${others.map(m => `
+                  <option value="${m.id}" ${m.id === recipient.id ? 'selected' : ''}>
+                    ${escapeHtml(m.name)}${m.status === 'INVITED' ? ' (Invited)' : ''}
+                  </option>
+                `).join('')}
+              </select>
+            </div>
+
+            <div>
+              <div class="text-[0.8125rem] font-semibold text-[#111827] mb-2">${escapeHtml(recipient.name)}'s Payout Details</div>
+
+              ${methods.length === 0 ? `
+                <div class="py-3 px-3 rounded-[8px] bg-[#F8F9FA] text-[0.8125rem] text-[#52606D]">
+                  ${escapeHtml(recipient.name)} hasn't added payout details yet — you can still settle in Cash or ask them directly.
+                </div>
+              ` : `
+                <div class="-mx-4 divide-y divide-[#EDF0F3] border-t border-b border-[#EDF0F3]">
+                  ${methods.map(pm => `
+                    <div class="px-4 py-3 bg-white flex items-center justify-between gap-2.5">
+                      <div class="min-w-0 space-y-0.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="text-[0.8125rem] font-semibold text-[#111827]">${escapeHtml(pm.type)}</span>
+                          ${pm.preferred ? `<span class="text-[0.75rem] px-1.5 py-0.5 rounded bg-[#ECFEFF] text-[#0E6077] border border-[#A5F3FC] font-medium">Preferred</span>` : ''}
+                        </div>
+                        <div class="mono text-[0.8125rem] text-[#111827] break-all">${escapeHtml(pm.identifier)}</div>
+                        <div class="text-[0.75rem] text-[#52606D]">${escapeHtml(pm.holder)} · ${escapeHtml(pm.institution)}</div>
+                      </div>
+                      <button type="button" class="btn btn-secondary btn-sm shrink-0" data-copy-text="${escapeHtml(pm.identifier)}">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="9" y="9" width="13" height="13" rx="2"/>
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                        </svg>
+                        <span>Copy</span>
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- Receive-Only Safety Guardrail (FR-PAY-03) -->
+            <div class="text-[0.75rem] text-[#52606D] flex items-start gap-2">
+              <svg class="shrink-0 mt-0.5 text-[#52606D]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+              <span>Receive-only details visible strictly to shared group members. Never share card numbers, CVVs, or PINs.</span>
+            </div>
+          </div>
+
+          <!-- Record Settlement Form -->
+          <form id="formRecordSettlement" class="p-4 space-y-3.5" novalidate>
+            ${existingPending ? `
+              <div class="p-3 rounded-[8px] bg-[#FEFCE8] border border-[#FDE047] text-[0.8125rem] text-[#92400E]">
+                You already have a pending <span class="font-semibold tabular">${formatMinor(existingPending.amount, existingPending.currency)}</span> settlement with ${escapeHtml(recipient.name)}. Confirm or reject it above before recording another.
+              </div>
+            ` : ''}
+
+            <!-- Payment Method Toggle -->
+            <div>
+              <div class="text-[0.8125rem] font-semibold text-[#111827] mb-1.5">Payment method</div>
+              <div class="segmented w-full grid grid-cols-2" role="group" aria-label="Payment method">
+                <button type="button" class="segmented-btn w-full" data-settle-method="BANK_TRANSFER" aria-pressed="${state.settleMethod === 'BANK_TRANSFER'}">Bank Transfer</button>
+                <button type="button" class="segmented-btn w-full" data-settle-method="CASH" aria-pressed="${state.settleMethod === 'CASH'}">Cash</button>
+              </div>
+            </div>
+
+            <!-- Currency + Editable Amount + 1-Tap Copy Amount -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="settleAmountInput" class="text-[0.8125rem] font-semibold text-[#111827]">Amount sent</label>
+                ${suggestedMinor > 0 ? `
+                  <button type="button" id="btnUseSuggested" class="text-[0.75rem] font-medium text-[#0E6077] hover:underline bg-transparent border-0 cursor-pointer p-0 tabular">
+                    Suggested: ${formatMinor(suggestedMinor, state.settleCurrency)}
+                  </button>
+                ` : ''}
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="flex items-center flex-1">
+                  <select id="settleCurrencySelect" class="field mono rounded-r-none border-r-0 w-[78px] px-2 text-[0.8125rem] bg-[#F8F9FA]">
+                    ${Object.keys(CURRENCIES).map(code => `<option value="${code}" ${code === state.settleCurrency ? 'selected' : ''}>${code}</option>`).join('')}
+                  </select>
+                  <input
+                    id="settleAmountInput"
+                    type="text"
+                    inputmode="decimal"
+                    class="field tabular font-semibold rounded-l-none flex-1 min-w-0"
+                    value="${escapeHtml(state.settleAmountDraft)}"
+                    placeholder="0.00"
+                  />
+                </div>
+                <button type="button" id="btnCopySettleAmount" class="btn btn-secondary btn-sm shrink-0" data-copy-text="${escapeHtml(state.settleAmountDraft || '0.00')}">Copy amount</button>
+              </div>
+              ${isOverSettling ? `
+                <p class="mt-1.5 text-[0.75rem] text-[#C2410C] m-0">
+                  Exceeds current suggested balance (${formatMinor(suggestedMinor, state.settleCurrency)}). Confirming will flip the remaining difference in your favor.
+                </p>
+              ` : ''}
+            </div>
+
+            <!-- Optional Note -->
+            <div>
+              <label for="settleNoteInput" class="block text-[0.8125rem] font-semibold text-[#111827] mb-1.5">Reference note (optional)</label>
+              <input id="settleNoteInput" type="text" class="field field-sm w-full" placeholder="e.g. Revolut transfer ref #9204" value="${escapeHtml(state.settleNoteDraft)}" />
+            </div>
+
+            <button type="submit" class="btn btn-primary w-full">
+              <span>Record settlement</span>
+            </button>
+            <p class="text-[0.75rem] text-[#52606D] text-center m-0">
+              Enters Pending Confirmation until ${escapeHtml(recipient.name)} taps Confirm.
+            </p>
+          </form>
+        `;
+      }
+
+      /* =========================================================================
+       * 8. MY PAYOUTS DIALOG RENDER
+       * ========================================================================= */
+      function renderMyPayoutsDialog() {
+        const list = PAYOUT_DIRECTORY[CURRENT_USER_ID] || [];
+        const el = document.getElementById('myPayoutsList');
+        if (list.length === 0) {
+          el.innerHTML = `<div class="p-4 text-[0.8125rem] text-[#52606D]">No payout methods saved yet.</div>`;
+          return;
+        }
+        el.innerHTML = list.map(pm => `
+          <div class="p-3 bg-white flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[0.8125rem] font-semibold text-[#111827]">${escapeHtml(pm.type)}</span>
+                ${pm.preferred ? `<span class="text-[0.75rem] px-1.5 py-0.5 rounded bg-[#ECFEFF] text-[#0E6077] border border-[#A5F3FC] font-medium">Preferred</span>` : ''}
+              </div>
+              <div class="mono text-[0.8125rem] text-[#111827]">${escapeHtml(pm.identifier)}</div>
+              <div class="text-[0.75rem] text-[#52606D]">${escapeHtml(pm.holder)} · ${escapeHtml(pm.institution)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${!pm.preferred ? `<button type="button" class="btn btn-secondary btn-sm" data-star-mypayout="${pm.id}">Set preferred</button>` : ''}
+              <button type="button" class="btn btn-ghost btn-sm text-[#C2410C]" data-del-mypayout="${pm.id}">Remove</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      /* =========================================================================
+       * 9. HELPERS (Toast, Clipboard, Error, HTML Escape)
+       * ========================================================================= */
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        const region = document.getElementById('toastRegion');
+        const el = document.createElement('div');
+        el.className = 'toast-item';
+        el.textContent = msg;
+        region.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 180ms ease';
+          setTimeout(() => el.remove(), 200);
+        }, 2600);
+      }
+
+      function showQuickAddError(msg) {
+        const el = document.getElementById('qaError');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      function hideQuickAddError() {
+        const el = document.getElementById('qaError');
+        el.textContent = '';
+        el.classList.add('hidden');
+      }
+
+      async function copyTextWithFeedback(text, btnEl) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+        } catch (_) {
+          // Fallback already silent in sandboxed frames
+        }
+        const originalHtml = btnEl.innerHTML;
+        btnEl.innerHTML = `
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <span class="text-[#15803D] font-semibold">Copied</span>
+        `;
+        showToast('Copied to clipboard');
+        setTimeout(() => {
+          if (document.body.contains(btnEl)) {
+            btnEl.innerHTML = originalHtml;
+          }
+        }, 1800);
+      }
+
+      /* =========================================================================
+       * 10. EVENT WIRING
+       * ========================================================================= */
+      // Top Bar: Switch Group
+      document.getElementById('topGroupTabs').addEventListener('click', e => {
+        const btn = e.target.closest('[data-group-id]');
+        if (!btn) return;
+        const nextId = btn.dataset.groupId;
+        if (nextId === state.activeGroupId) return;
+        state.activeGroupId = nextId;
+        state.conflictSimulatedOnId = null;
+        state.editingExpenseId = null;
+        const g = getActiveGroup();
+        state.selectedExpenseId = g.expenses[0] ? g.expenses[0].id : null;
+        state.settleCurrency = g.defaultCurrency;
+        const others = g.members.filter(m => m.id !== CURRENT_USER_ID);
+        state.settleRecipientId = others[0] ? others[0].id : CURRENT_USER_ID;
+
+        // Pre-fill suggested settle amount if any
+        const bals = computeGroupBalances(g);
+        const curEntry = bals[g.defaultCurrency];
+        const suggested = curEntry ? curEntry.simplified.find(t => t.fromUserId === CURRENT_USER_ID) : null;
+        if (suggested) {
+          state.settleRecipientId = suggested.toUserId;
+          state.settleAmountDraft = formatEditableAmount(suggested.amount, g.defaultCurrency);
+        } else {
+          state.settleAmountDraft = '';
+        }
+
+        resetQuickAddForGroup(g);
+        renderAll();
+      });
+
+      // Top Bar: Dialogs
+      document.getElementById('btnMyPayouts').addEventListener('click', () => {
+        renderMyPayoutsDialog();
+        document.getElementById('dialogMyPayouts').showModal();
+      });
+
+      document.getElementById('btnMagicLink').addEventListener('click', () => {
+        document.getElementById('magicSentState').classList.add('hidden');
+        document.getElementById('dialogMagicLink').showModal();
+      });
+
+      document.getElementById('btnNewGroup').addEventListener('click', () => {
+        document.getElementById('formNewGroup').reset();
+        document.getElementById('dialogNewGroup').showModal();
+      });
+
+      document.addEventListener('click', e => {
+        const closeBtn = e.target.closest('[data-close-dialog]');
+        if (closeBtn) {
+          document.getElementById(closeBtn.dataset.closeDialog).close();
+        }
+      });
+
+      // Manual Refresh (FR-SYNC-03)
+      document.getElementById('btnRefresh').addEventListener('click', () => {
+        const icon = document.getElementById('refreshIcon');
+        icon.classList.remove('spinning');
+        void icon.offsetWidth;
+        icon.classList.add('spinning');
+        state.lastRefreshedText = 'Just now';
+        renderSubHeader(getActiveGroup());
+        if (state.rightTab === 'settle') renderRightPanel(getActiveGroup());
+        showToast('Balances refreshed — up to date');
+      });
+
+      // Header Settle Up CTA (FR-SYNC-04 pre-settle refresh + open Settle tab)
+      document.getElementById('btnHeaderSettle').addEventListener('click', () => {
+        const g = getActiveGroup();
+        state.lastRefreshedText = 'Just now';
+        state.rightTab = 'settle';
+        const bals = computeGroupBalances(g);
+        const cur = bals[g.defaultCurrency] || Object.values(bals)[0];
+        if (cur) {
+          state.settleCurrency = cur.currency;
+          const myDebt = cur.simplified.find(t => t.fromUserId === CURRENT_USER_ID);
+          if (myDebt) {
+            state.settleRecipientId = myDebt.toUserId;
+            state.settleAmountDraft = formatEditableAmount(myDebt.amount, cur.currency);
+          }
+        }
+        renderAll();
+        showToast('Balances refreshed for settlement');
+      });
+
+      // Pending Confirmation Strip Actions (Confirm / Reject / Reset)
+      document.getElementById('pendingStripContainer').addEventListener('click', e => {
+        const group = getActiveGroup();
+        const confirmBtn = e.target.closest('[data-confirm-settlement]');
+        if (confirmBtn) {
+          const s = group.settlements.find(x => x.id === confirmBtn.dataset.confirmSettlement);
+          if (!s) return;
+          s.status = 'CONFIRMED';
+          group.pendingResolutionBanner = {
+            type: 'CONFIRMED',
+            text: `Confirmed ${formatMinor(s.amount, s.currency)} settlement — ${s.currency} balances updated live.`
+          };
+          group.activity.unshift({
+            id: 'act_' + Date.now(),
+            time: 'Just now',
+            text: `Maya confirmed ${formatMinor(s.amount, s.currency)} Bank Transfer settlement from Bilal`,
+            type: 'SETTLEMENT'
+          });
+          renderAll();
+          showToast('Settlement confirmed — EUR balance updated');
+          return;
+        }
+
+        const rejectBtn = e.target.closest('[data-reject-settlement]');
+        if (rejectBtn) {
+          const s = group.settlements.find(x => x.id === rejectBtn.dataset.rejectSettlement);
+          if (!s) return;
+          s.status = 'REJECTED';
+          group.pendingResolutionBanner = {
+            type: 'REJECTED',
+            text: `Rejected ${formatMinor(s.amount, s.currency)} settlement — confirmed balances remain unchanged.`
+          };
+          group.activity.unshift({
+            id: 'act_' + Date.now(),
+            time: 'Just now',
+            text: `Maya rejected ${formatMinor(s.amount, s.currency)} settlement from Bilal`,
+            type: 'SETTLEMENT'
+          });
+          renderAll();
+          showToast('Settlement rejected — balances unchanged');
+          return;
+        }
+
+        if (e.target.closest('#btnResetPendingDemo')) {
+          group.settlements = group.id === 'g_lisbon' ? [createInitialLisbonPending()] : [];
+          group.pendingResolutionBanner = null;
+          renderAll();
+          showToast('Pending confirmation restored');
+        }
+      });
+
+      // Quick-Add Bar Inputs & Inline Split Options
+      document.getElementById('qaCurrency').addEventListener('change', e => {
+        state.quickAdd.currency = e.target.value;
+        state.quickAdd.roundingTestActive = false;
+        renderQuickAddControls(getActiveGroup());
+      });
+
+      document.getElementById('qaAmount').addEventListener('input', e => {
+        state.quickAdd.amountRaw = e.target.value;
+        state.quickAdd.roundingTestActive = false;
+        hideQuickAddError();
+        if (state.quickAdd.expanded) renderQuickAddControls(getActiveGroup());
+      });
+
+      document.getElementById('qaTitle').addEventListener('input', e => {
+        state.quickAdd.title = e.target.value;
+        hideQuickAddError();
+      });
+
+      document.getElementById('qaNotes').addEventListener('input', e => {
+        state.quickAdd.notes = e.target.value;
+      });
+
+      function toggleQuickAddDrawer(forceState) {
+        state.quickAdd.expanded = typeof forceState === 'boolean' ? forceState : !state.quickAdd.expanded;
+        renderQuickAddControls(getActiveGroup());
+      }
+
+      document.getElementById('btnToggleSplitOptions').addEventListener('click', () => toggleQuickAddDrawer());
+      document.getElementById('qaPaidSummaryPill').addEventListener('click', () => toggleQuickAddDrawer(true));
+      document.getElementById('qaSplitSummaryPill').addEventListener('click', () => toggleQuickAddDrawer(true));
+      document.getElementById('btnCloseSplitOptions').addEventListener('click', () => toggleQuickAddDrawer(false));
+
+      document.getElementById('qaMultiPayerToggle').addEventListener('change', e => {
+        const group = getActiveGroup();
+        state.quickAdd.multiPayer = e.target.checked;
+        if (e.target.checked) {
+          const total = parseToMinor(state.quickAdd.amountRaw, state.quickAdd.currency);
+          group.members.forEach(m => {
+            state.quickAdd.multiPayers[m.id] = m.id === state.quickAdd.singlePayerId && total > 0
+              ? formatEditableAmount(total, state.quickAdd.currency)
+              : '';
+          });
+        }
+        renderQuickAddControls(group);
+      });
+
+      // Test €10 ÷ 3 Largest Remainder Penny Rounding Demo
+      document.getElementById('btnTestRounding').addEventListener('click', () => {
+        const group = getActiveGroup();
+        state.quickAdd.currency = 'EUR';
+        state.quickAdd.amountRaw = '10.00';
+        state.quickAdd.title = 'Espresso & Pastries';
+        state.quickAdd.splitMode = 'EQUAL';
+        state.quickAdd.multiPayer = false;
+        state.quickAdd.singlePayerId = CURRENT_USER_ID;
+        state.quickAdd.roundingTestActive = true;
+        group.members.forEach(m => { state.quickAdd.includedMap[m.id] = true; });
+
+        document.getElementById('qaCurrency').value = 'EUR';
+        document.getElementById('qaAmount').value = '10.00';
+        document.getElementById('qaTitle').value = 'Espresso & Pastries';
+        document.getElementById('qaMultiPayerToggle').checked = false;
+        hideQuickAddError();
+        renderQuickAddControls(group);
+        showToast('Loaded €10.00 ÷ 3 with Largest Remainder penny rounding');
+      });
+
+      // Delegated events inside Split Options Drawer
+      document.getElementById('splitOptionsDrawer').addEventListener('click', e => {
+        const group = getActiveGroup();
+        const modeBtn = e.target.closest('[data-split-mode]');
+        if (modeBtn) {
+          state.quickAdd.splitMode = modeBtn.dataset.splitMode;
+          renderQuickAddControls(group);
+          return;
+        }
+        const payerBtn = e.target.closest('[data-single-payer]');
+        if (payerBtn) {
+          state.quickAdd.singlePayerId = payerBtn.dataset.singlePayer;
+          renderQuickAddControls(group);
+        }
+      });
+
+      document.getElementById('splitOptionsDrawer').addEventListener('input', e => {
+        const group = getActiveGroup();
+        if (e.target.matches('[data-multipayer-input]')) {
+          state.quickAdd.multiPayers[e.target.dataset.multipayerInput] = e.target.value;
+          updateQuickAddInlineStatus(group);
+        } else if (e.target.matches('[data-exact-input]')) {
+          state.quickAdd.exactMap[e.target.dataset.exactInput] = e.target.value;
+          updateQuickAddInlineStatus(group);
+        } else if (e.target.matches('[data-pct-input]')) {
+          state.quickAdd.percentMap[e.target.dataset.pctInput] = e.target.value;
+          updateQuickAddInlineStatus(group);
+        } else if (e.target.matches('[data-shares-input]')) {
+          state.quickAdd.sharesMap[e.target.dataset.sharesInput] = e.target.value;
+          updateQuickAddInlineStatus(group);
+        }
+      });
+
+      document.getElementById('splitOptionsDrawer').addEventListener('change', e => {
+        if (e.target.matches('[data-equal-check]')) {
+          state.quickAdd.includedMap[e.target.dataset.equalCheck] = e.target.checked;
+          renderQuickAddControls(getActiveGroup());
+        }
+      });
+
+      // Lightweight status update without clobbering focused numeric input cursor
+      function updateQuickAddInlineStatus(group) {
+        const qa = state.quickAdd;
+        const totalMinor = parseToMinor(qa.amountRaw, qa.currency);
+        if (qa.multiPayer) {
+          const multiStatus = document.getElementById('qaMultiPayerStatus');
+          const paidSum = group.members.reduce((s, m) => s + parseToMinor(qa.multiPayers[m.id], qa.currency), 0);
+          const diff = totalMinor - paidSum;
+          if (totalMinor <= 0) {
+            multiStatus.className = 'mt-2 text-[0.75rem] tabular font-medium text-[#52606D]';
+            multiStatus.textContent = 'Enter total expense amount above to reconcile payers.';
+          } else if (diff === 0) {
+            multiStatus.className = 'mt-2 text-[0.75rem] tabular font-medium text-[#15803D]';
+            multiStatus.textContent = `Payers match total (${formatMinor(paidSum, qa.currency)})`;
+          } else {
+            multiStatus.className = 'mt-2 text-[0.75rem] tabular font-medium text-[#C2410C]';
+            multiStatus.textContent = diff > 0
+              ? `Payers short by ${formatMinor(diff, qa.currency)}`
+              : `Payers over by ${formatMinor(-diff, qa.currency)}`;
+          }
+        }
+        const splitCalc = computeQuickAddSplits(group);
+        splitCalc.rows.forEach(r => {
+          const previewEl = document.querySelector(`[data-split-preview-amount="${r.userId}"]`);
+          if (previewEl) previewEl.textContent = formatMinor(r.amount, qa.currency);
+        });
+        const reconcileEl = document.getElementById('qaSplitReconcile');
+        reconcileEl.textContent = splitCalc.statusText;
+        reconcileEl.className = 'tabular font-medium ' + (splitCalc.valid ? 'text-[#15803D]' : 'text-[#52606D]');
+      }
+
+      // Submit Quick-Add Expense
+      document.getElementById('quickAddForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const group = getActiveGroup();
+        const qa = state.quickAdd;
+        const totalMinor = parseToMinor(qa.amountRaw, qa.currency);
+        const title = (qa.title || '').trim();
+
+        if (totalMinor <= 0) {
+          showQuickAddError('Enter an amount greater than 0.');
+          document.getElementById('qaAmount').focus();
+          return;
+        }
+        if (!title) {
+          showQuickAddError('Enter a short description (e.g. Airport Taxi).');
+          document.getElementById('qaTitle').focus();
+          return;
+        }
+
+        // Validate payers
+        let payers = [];
+        if (qa.multiPayer) {
+          payers = group.members
+            .map(m => ({ userId: m.id, amount: parseToMinor(qa.multiPayers[m.id], qa.currency) }))
+            .filter(p => p.amount > 0);
+          const paidSum = payers.reduce((s, p) => s + p.amount, 0);
+          if (paidSum !== totalMinor) {
+            showQuickAddError(`Multi-payer amounts must equal ${formatMinor(totalMinor, qa.currency)}.`);
+            toggleQuickAddDrawer(true);
+            return;
+          }
+        } else {
+          payers = [{ userId: qa.singlePayerId, amount: totalMinor }];
+        }
+
+        // Validate splits
+        const splitCalc = computeQuickAddSplits(group);
+        if (!splitCalc.valid) {
+          showQuickAddError(splitCalc.statusText || 'Check split allocation before saving.');
+          toggleQuickAddDrawer(true);
+          return;
+        }
+
+        const splits = splitCalc.rows
+          .filter(r => r.amount > 0)
+          .map(r => ({ userId: r.userId, amount: r.amount }));
+
+        const newExpId = 'exp_' + Date.now();
+        const newExp = {
+          id: newExpId,
+          title,
+          total: totalMinor,
+          currency: qa.currency,
+          date: 'Today',
+          notes: (qa.notes || '').trim(),
+          splitMode: qa.splitMode,
+          version: 1,
+          deleted: false,
+          payers,
+          splits,
+          history: [
+            {
+              rev: 1,
+              event: 'CREATED',
+              actorId: CURRENT_USER_ID,
+              time: 'Just now',
+              summary: `Created ${formatMinor(totalMinor, qa.currency)} · ${payers.length > 1 ? 'Multi-Payer' : 'Paid by ' + memberDisplayName(group, payers[0].userId)} · ${qa.splitMode.toLowerCase()} split`,
+              diffs: []
+            }
+          ]
+        };
+
+        group.expenses.unshift(newExp);
+        group.activity.unshift({
+          id: 'act_' + Date.now(),
+          time: 'Just now',
+          text: `Bilal added "${title}" (${formatMinor(totalMinor, qa.currency, { showCode: qa.currency !== group.defaultCurrency })})`,
+          expenseId: newExpId,
+          type: 'EXPENSE'
+        });
+
+        state.selectedExpenseId = newExpId;
+        state.leftTab = 'expenses';
+        state.rightTab = 'transaction';
+        state.quickAdd.expanded = false;
+        resetQuickAddForGroup(group);
+        renderAll();
+        showToast(`Added "${title}" (${formatMinor(totalMinor, newExp.currency)})`);
+      });
+
+      // Left Panel Tabs
+      document.getElementById('leftPanelTabs').addEventListener('click', e => {
+        const btn = e.target.closest('[data-left-tab]');
+        if (!btn) return;
+        state.leftTab = btn.dataset.leftTab;
+        renderLeftPanel(getActiveGroup());
+      });
+
+      // Left Panel Content Interactions
+      document.getElementById('leftTabContent').addEventListener('click', e => {
+        const group = getActiveGroup();
+
+        const expBtn = e.target.closest('[data-select-expense]');
+        if (expBtn) {
+          state.selectedExpenseId = expBtn.dataset.selectExpense;
+          state.rightTab = 'transaction';
+          state.editingExpenseId = null;
+          renderAll();
+          return;
+        }
+
+        if (e.target.closest('#btnToggleSimplify')) {
+          group.simplifyDebts = !group.simplifyDebts;
+          group.activity.unshift({
+            id: 'act_' + Date.now(),
+            time: 'Just now',
+            text: `Bilal turned Simplify Debts ${group.simplifyDebts ? 'ON' : 'OFF'}`,
+            type: 'MEMBER'
+          });
+          renderLeftPanel(group);
+          showToast(`Simplify Debts turned ${group.simplifyDebts ? 'ON' : 'OFF'}`);
+          return;
+        }
+
+        if (e.target.closest('[data-toggle-zerosum]')) {
+          state.showZeroSumMath = !state.showZeroSumMath;
+          renderLeftPanel(group);
+          return;
+        }
+
+        const settlePairBtn = e.target.closest('[data-settle-pair]');
+        if (settlePairBtn) {
+          state.settleRecipientId = settlePairBtn.dataset.settlePair;
+          state.settleCurrency = settlePairBtn.dataset.settleCurrency;
+          state.settleAmountDraft = formatEditableAmount(Number(settlePairBtn.dataset.settleAmount), state.settleCurrency);
+          state.rightTab = 'settle';
+          state.lastRefreshedText = 'Just now';
+          renderAll();
+          return;
+        }
+
+        const actRow = e.target.closest('[data-activity-expense]');
+        if (actRow) {
+          state.selectedExpenseId = actRow.dataset.activityExpense;
+          state.rightTab = 'transaction';
+          renderAll();
+          return;
+        }
+
+        const resendBtn = e.target.closest('[data-resend-invite]');
+        if (resendBtn) {
+          const m = getMember(group, resendBtn.dataset.resendInvite);
+          resendBtn.textContent = 'Invite sent';
+          resendBtn.disabled = true;
+          showToast(`Fresh Magic Link invite sent to ${m.email}`);
+          setTimeout(() => {
+            if (document.body.contains(resendBtn)) {
+              resendBtn.textContent = 'Resend invite';
+              resendBtn.disabled = false;
+            }
+          }, 2500);
+          return;
+        }
+
+        const viewPayoutBtn = e.target.closest('[data-view-payout]');
+        if (viewPayoutBtn) {
+          state.settleRecipientId = viewPayoutBtn.dataset.viewPayout;
+          state.rightTab = 'settle';
+          renderAll();
+        }
+      });
+
+      // Add Member by Email form
+      document.getElementById('leftTabContent').addEventListener('submit', e => {
+        if (e.target.id !== 'formAddMember') return;
+        e.preventDefault();
+        const group = getActiveGroup();
+        const emailRaw = document.getElementById('addMemberEmail').value.trim().toLowerCase();
+        const nameRaw = document.getElementById('addMemberName').value.trim();
+        if (!emailRaw || !emailRaw.includes('@')) return;
+
+        if (group.members.some(m => m.email === emailRaw)) {
+          showToast(`${emailRaw} is already in ${group.name}`);
+          return;
+        }
+
+        const displayName = nameRaw || emailRaw.split('@')[0].replace(/^[a-z]/, c => c.toUpperCase());
+        const newId = 'u_' + Date.now();
+        group.members.push({ id: newId, name: displayName, email: emailRaw, status: 'INVITED' });
+        PAYOUT_DIRECTORY[newId] = [];
+        state.quickAdd.includedMap[newId] = true;
+        state.quickAdd.sharesMap[newId] = '1';
+        group.activity.unshift({
+          id: 'act_' + Date.now(),
+          time: 'Just now',
+          text: `Bilal invited ${emailRaw} to ${group.name}`,
+          type: 'MEMBER'
+        });
+        renderAll();
+        showToast(`Invited ${emailRaw} (Magic Link dispatched)`);
+      });
+
+      // Right Panel Tabs
+      document.getElementById('rightPanelTabs').addEventListener('click', e => {
+        const btn = e.target.closest('[data-right-tab]');
+        if (!btn) return;
+        state.rightTab = btn.dataset.rightTab;
+        renderRightPanel(getActiveGroup());
+      });
+
+      // Right Panel Content Interactions
+      document.getElementById('rightTabContent').addEventListener('click', e => {
+        const group = getActiveGroup();
+        const exp = group.expenses.find(x => x.id === state.selectedExpenseId);
+
+        const copyBtn = e.target.closest('[data-copy-text]');
+        if (copyBtn) {
+          copyTextWithFeedback(copyBtn.dataset.copyText, copyBtn);
+          return;
+        }
+
+        if (e.target.closest('#btnSimulate409') && exp) {
+          state.conflictSimulatedOnId = exp.id;
+          renderRightPanel(group);
+          return;
+        }
+
+        if (e.target.closest('#btnDismissConflict')) {
+          state.conflictSimulatedOnId = null;
+          renderRightPanel(group);
+          return;
+        }
+
+        if (e.target.closest('#btnReloadConflict') && exp) {
+          const prevTitle = exp.title;
+          exp.version += 1;
+          exp.notes = (exp.notes ? exp.notes + ' · ' : '') + 'Receipt verified by Maya';
+          exp.history.unshift({
+            rev: exp.version,
+            event: 'UPDATED',
+            actorId: 'u_maya',
+            time: 'Just now',
+            summary: 'Reloaded concurrent edit from Maya (409 Conflict resolved)',
+            diffs: [{ field: 'Notes', before: 'Previous note', after: 'Added receipt verification' }]
+          });
+          state.conflictSimulatedOnId = null;
+          state.editingExpenseId = null;
+          group.activity.unshift({
+            id: 'act_' + Date.now(),
+            time: 'Just now',
+            text: `Maya updated "${prevTitle}" to v${exp.version} (reloaded)`,
+            expenseId: exp.id,
+            type: 'EXPENSE'
+          });
+          renderAll();
+          showToast(`Reloaded latest revision (v${exp.version})`);
+          return;
+        }
+
+        if (e.target.closest('#btnToggleEditExp') && exp) {
+          state.editingExpenseId = state.editingExpenseId === exp.id ? null : exp.id;
+          renderRightPanel(group);
+          return;
+        }
+
+        if (e.target.closest('#btnSoftDeleteExp') && exp) {
+          exp.deleted = true;
+          exp.version += 1;
+          exp.history.unshift({
+            rev: exp.version,
+            event: 'DELETED',
+            actorId: CURRENT_USER_ID,
+            time: 'Just now',
+            summary: 'Soft-deleted expense (excluded from balances)',
+            diffs: []
+          });
+          group.activity.unshift({
+            id: 'act_' + Date.now(),
+            time: 'Just now',
+            text: `Bilal soft-deleted "${exp.title}"`,
+            expenseId: exp.id,
+            type: 'EXPENSE'
+          });
+          state.editingExpenseId = null;
+          renderAll();
+          showToast(`Soft-deleted "${exp.title}" — balances updated`);
+          return;
+        }
+
+        if (e.target.closest('#btnRestoreExp') && exp) {
+          exp.deleted = false;
+          exp.version += 1;
+          exp.history.unshift({
+            rev: exp.version,
+            event: 'RESTORED',
+            actorId: CURRENT_USER_ID,
+            time: 'Just now',
+            summary: 'Restored expense back into active group balances',
+            diffs: []
+          });
+          group.activity.unshift({
+            id: 'act_' + Date.now(),
+            time: 'Just now',
+            text: `Bilal restored "${exp.title}"`,
+            expenseId: exp.id,
+            type: 'EXPENSE'
+          });
+          renderAll();
+          showToast(`Restored "${exp.title}" — balances recalculated`);
+          return;
+        }
+
+        const methodBtn = e.target.closest('[data-settle-method]');
+        if (methodBtn) {
+          state.settleMethod = methodBtn.dataset.settleMethod;
+          renderRightPanel(group);
+          return;
+        }
+
+        if (e.target.closest('#btnUseSuggested')) {
+          const bals = computeGroupBalances(group);
+          const curBal = bals[state.settleCurrency];
+          const match = curBal ? (group.simplifyDebts ? curBal.simplified : curBal.pairwise)
+            .find(t => t.fromUserId === CURRENT_USER_ID && t.toUserId === state.settleRecipientId) : null;
+          if (match) {
+            state.settleAmountDraft = formatEditableAmount(match.amount, state.settleCurrency);
+            renderRightPanel(group);
+          }
+        }
+      });
+
+      document.getElementById('rightTabContent').addEventListener('change', e => {
+        const group = getActiveGroup();
+        if (e.target.id === 'settleRecipientSelect') {
+          state.settleRecipientId = e.target.value;
+          renderRightPanel(group);
+        } else if (e.target.id === 'settleCurrencySelect') {
+          state.settleCurrency = e.target.value;
+          renderRightPanel(group);
+        }
+      });
+
+      document.getElementById('rightTabContent').addEventListener('input', e => {
+        if (e.target.id === 'settleAmountInput') {
+          state.settleAmountDraft = e.target.value;
+          const copyAmtBtn = document.getElementById('btnCopySettleAmount');
+          if (copyAmtBtn) copyAmtBtn.dataset.copyText = e.target.value || '0.00';
+        } else if (e.target.id === 'settleNoteInput') {
+          state.settleNoteDraft = e.target.value;
+        }
+      });
+
+      document.getElementById('rightTabContent').addEventListener('submit', e => {
+        const group = getActiveGroup();
+
+        // Save inline expense edit (creates new revision + diff)
+        if (e.target.id === 'formEditExpense') {
+          e.preventDefault();
+          const exp = group.expenses.find(x => x.id === state.selectedExpenseId);
+          if (!exp) return;
+          const newTitle = document.getElementById('editExpTitle').value.trim();
+          const newTotal = parseToMinor(document.getElementById('editExpAmount').value, exp.currency);
+          if (!newTitle || newTotal <= 0) return;
+
+          const diffs = [];
+          if (newTitle !== exp.title) diffs.push({ field: 'Title', before: exp.title, after: newTitle });
+          if (newTotal !== exp.total) diffs.push({ field: 'Total', before: formatMinor(exp.total, exp.currency), after: formatMinor(newTotal, exp.currency) });
+
+          if (diffs.length === 0) {
+            state.editingExpenseId = null;
+            renderRightPanel(group);
+            return;
+          }
+
+          // Proportionally scale payers & splits in integer minor units
+          const scaledPayers = distributeMinor(
+            newTotal,
+            exp.payers.map(p => ({ userId: p.userId, weight: p.amount })),
+            exp.id + ':p:v' + (exp.version + 1)
+          ).map(p => ({ userId: p.userId, amount: p.amount }));
+
+          const scaledSplits = distributeMinor(
+            newTotal,
+            exp.splits.map(s => ({ userId: s.userId, weight: s.amount })),
+            exp.id + ':s:v' + (exp.version + 1)
+          ).map(s => ({ userId: s.userId, amount: s.amount }));
+
+          exp.title = newTitle;
+          exp.total = newTotal;
+          exp.payers = scaledPayers;
+          exp.splits = scaledSplits;
+          exp.version += 1;
+          exp.history.unshift({
+            rev: exp.version,
+            event: 'UPDATED',
+            actorId: CURRENT_USER_ID,
+            time: 'Just now',
+            summary: 'Updated transaction details',
+            diffs
+          });
+          group.activity.unshift({
+            id: 'act_' + Date.now(),
+            time: 'Just now',
+            text: `Bilal edited "${newTitle}" (v${exp.version})`,
+            expenseId: exp.id,
+            type: 'EXPENSE'
+          });
+          state.editingExpenseId = null;
+          renderAll();
+          showToast(`Saved revision v${exp.version}`);
+          return;
+        }
+
+        // Record new settlement
+        if (e.target.id === 'formRecordSettlement') {
+          e.preventDefault();
+          const amountMinor = parseToMinor(state.settleAmountDraft, state.settleCurrency);
+          if (amountMinor <= 0) {
+            showToast('Enter a settlement amount greater than 0');
+            return;
+          }
+          const recipient = getMember(group, state.settleRecipientId);
+          const newSet = {
+            id: 'set_' + Date.now(),
+            fromUserId: CURRENT_USER_ID,
+            toUserId: recipient.id,
+            amount: amountMinor,
+            currency: state.settleCurrency,
+            method: state.settleMethod,
+            note: state.settleNoteDraft.trim(),
+            status: 'PENDING_CONFIRMATION',
+            createdAt: 'Just now'
+          };
+          group.settlements.unshift(newSet);
+          group.pendingResolutionBanner = null;
+          group.activity.unshift({
+            id: 'act_' + Date.now(),
+            time: 'Just now',
+            text: `Bilal recorded ${formatMinor(amountMinor, state.settleCurrency)} (${state.settleMethod === 'CASH' ? 'Cash' : 'Bank Transfer'}) to ${recipient.name} (Pending)`,
+            type: 'SETTLEMENT'
+          });
+          state.settleNoteDraft = '';
+          renderAll();
+          showToast(`Settlement recorded — awaiting ${recipient.name}'s confirmation`);
+        }
+      });
+
+      // My Payouts Dialog Actions
+      document.getElementById('myPayoutsList').addEventListener('click', e => {
+        const list = PAYOUT_DIRECTORY[CURRENT_USER_ID];
+        const starBtn = e.target.closest('[data-star-mypayout]');
+        if (starBtn) {
+          list.forEach(p => { p.preferred = p.id === starBtn.dataset.starMypayout; });
+          renderMyPayoutsDialog();
+          showToast('Updated preferred payout method');
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-mypayout]');
+        if (delBtn) {
+          const idx = list.findIndex(p => p.id === delBtn.dataset.delMypayout);
+          if (idx >= 0) list.splice(idx, 1);
+          renderMyPayoutsDialog();
+          showToast('Removed payout method');
+        }
+      });
+
+      document.getElementById('formAddMyPayout').addEventListener('submit', e => {
+        e.preventDefault();
+        const list = PAYOUT_DIRECTORY[CURRENT_USER_ID];
+        const type = document.getElementById('myPayoutType').value;
+        const institution = document.getElementById('myPayoutInstitution').value.trim();
+        const holder = document.getElementById('myPayoutHolder').value.trim();
+        const identifier = document.getElementById('myPayoutIdentifier').value.trim();
+        if (!institution || !holder || !identifier) return;
+        list.push({
+          id: 'pm_' + Date.now(),
+          type,
+          institution,
+          holder,
+          identifier,
+          preferred: list.length === 0
+        });
+        document.getElementById('myPayoutInstitution').value = '';
+        document.getElementById('myPayoutIdentifier').value = '';
+        renderMyPayoutsDialog();
+        showToast('Saved receive-only payout method');
+      });
+
+      // Magic Link Dialog
+      document.getElementById('magicEmailInput').addEventListener('input', e => {
+        const canonical = e.target.value.trim().toLowerCase();
+        const hint = document.getElementById('magicCanonicalHint');
+        if (!canonical) {
+          hint.textContent = 'Enter your email to see canonical match.';
+        } else {
+          hint.innerHTML = `Canonical match: <span class="mono text-[#0E6077] font-medium">${escapeHtml(canonical)}</span>`;
+        }
+      });
+
+      document.getElementById('formMagicLink').addEventListener('submit', e => {
+        e.preventDefault();
+        const canonical = document.getElementById('magicEmailInput').value.trim().toLowerCase();
+        if (!canonical || !canonical.includes('@')) return;
+        document.getElementById('magicSentEmail').textContent = canonical;
+        document.getElementById('magicSentState').classList.remove('hidden');
+        showToast(`Magic Link sent to ${canonical}`);
+      });
+
+      // New Group Dialog
+      document.getElementById('formNewGroup').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('newGroupName').value.trim();
+        const currency = document.getElementById('newGroupCurrency').value;
+        const inviteEmail = document.getElementById('newGroupInviteEmail').value.trim().toLowerCase();
+        if (!name) return;
+
+        const members = [
+          { id: CURRENT_USER_ID, name: 'Bilal', email: 'bilal@example.com', status: 'ACTIVE', isYou: true }
+        ];
+        if (inviteEmail && inviteEmail.includes('@')) {
+          const id = 'u_' + Date.now();
+          const friendly = inviteEmail.split('@')[0].replace(/^[a-z]/, c => c.toUpperCase());
+          members.push({ id, name: friendly, email: inviteEmail, status: 'INVITED' });
+          PAYOUT_DIRECTORY[id] = [];
+        }
+
+        const newGroup = {
+          id: 'g_' + Date.now(),
+          name,
+          defaultCurrency: currency,
+          simplifyDebts: true,
+          members,
+          expenses: [],
+          settlements: [],
+          pendingResolutionBanner: null,
+          activity: [
+            { id: 'act_' + Date.now(), time: 'Just now', text: `Bilal created "${name}" (${currency})`, type: 'MEMBER' }
+          ]
+        };
+        state.groups.push(newGroup);
+        state.activeGroupId = newGroup.id;
+        state.selectedExpenseId = null;
+        state.leftTab = 'expenses';
+        state.rightTab = 'transaction';
+        resetQuickAddForGroup(newGroup);
+        document.getElementById('dialogNewGroup').close();
+        renderAll();
+        showToast(`Created group "${name}"`);
+      });
+
+      // Initial Boot
+      resetQuickAddForGroup(getActiveGroup());
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
