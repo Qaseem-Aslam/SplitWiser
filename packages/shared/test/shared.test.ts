@@ -97,6 +97,41 @@ test('Exact, Percentage, and Shares split modes preserve exact integer sum', () 
     shares.map((s) => s.amountOwed),
     [500, 250, 250],
   );
+
+  // Negative boundary guards (killed M03 + exact/shares invariants)
+  assert.throws(() =>
+    computeExpenseSplits({
+      expenseId: 'exp-pct-bad',
+      totalAmount: 10000,
+      splitMode: 'PERCENTAGE',
+      participants: [
+        { userId: 'u1', inputValue: 5000 },
+        { userId: 'u2', inputValue: 4000 },
+      ],
+    }),
+  );
+  assert.throws(() =>
+    computeExpenseSplits({
+      expenseId: 'exp-exact-bad',
+      totalAmount: 10000,
+      splitMode: 'EXACT',
+      participants: [
+        { userId: 'u1', inputValue: 6000 },
+        { userId: 'u2', inputValue: 3000 },
+      ],
+    }),
+  );
+  assert.throws(() =>
+    computeExpenseSplits({
+      expenseId: 'exp-shares-zero',
+      totalAmount: 1000,
+      splitMode: 'SHARES',
+      participants: [
+        { userId: 'u1', inputValue: 0 },
+        { userId: 'u2', inputValue: 0 },
+      ],
+    }),
+  );
 });
 
 test('validatePayers enforces sum(paid) === totalAmount and allows multi-payer', () => {
@@ -132,17 +167,20 @@ test('Debt simplification minimizes transfers and maintains strict balance invar
     currencyCode: 'EUR',
   });
 
-  // Two disjoint zero-sum pairs in a 4-person group: optimal is 2 transfers (not 3)
-  const disjoint = simplifyDebtsForCurrency(
+  // Case where greedy largest-debtor-to-largest-creditor produces 4 transfers,
+  // while exact subset-partition DP finds the true minimum of 3 transfers:
+  // {-700, +700} (1 transfer) + {-500, -300, +800} (2 transfers) = 3 transfers.
+  const optimalVsGreedy = simplifyDebtsForCurrency(
     [
-      { userId: 'A', netMinor: -3000 },
-      { userId: 'B', netMinor: 3000 },
-      { userId: 'C', netMinor: -7000 },
-      { userId: 'D', netMinor: 7000 },
+      { userId: 'A', netMinor: -700 },
+      { userId: 'B', netMinor: -500 },
+      { userId: 'C', netMinor: -300 },
+      { userId: 'D', netMinor: 800 },
+      { userId: 'E', netMinor: 700 },
     ],
     'USD',
   );
-  assert.equal(disjoint.length, 2);
+  assert.equal(optimalVsGreedy.length, 3);
 });
 
 test('computeGroupBalances isolates currencies and ignores pending settlements & deleted expenses', () => {

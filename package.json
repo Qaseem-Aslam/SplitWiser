@@ -12,6 +12,7 @@
     "build": "npm run build --workspace=@splitwiser/shared && npm run build --workspace=@splitwiser/api && npm run build --workspace=@splitwiser/web",
     "typecheck": "npm run typecheck --workspace=@splitwiser/shared && npm run typecheck --workspace=@splitwiser/api && npm run typecheck --workspace=@splitwiser/web",
     "test": "npm run test --workspace=@splitwiser/shared && npm run test --workspace=@splitwiser/api",
+    "test:mutate": "node scripts/mutation-test.mjs",
     "db:migrate": "npm run db:migrate --workspace=@splitwiser/api",
     "db:seed": "npm run db:seed --workspace=@splitwiser/api"
   },
