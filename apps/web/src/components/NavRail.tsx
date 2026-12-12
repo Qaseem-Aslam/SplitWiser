@@ -83,9 +83,14 @@ export function NavRail({
               />
             )}
           </div>
-          <div className="flex items-center gap-1.5 mt-0.5 text-[12px] tabular">
+          <div className="flex items-center gap-1.5 mt-0.5 text-[12px] tabular flex-wrap">
             {group.isArchived ? (
-              <span className="text-[#8B98B1]">Archived</span>
+              <>
+                <span className="text-[#8B98B1]">Archived</span>
+                {group.hasUnsettledBalances && (
+                  <span className="text-amber-300 font-medium">· Has unsettled balances</span>
+                )}
+              </>
             ) : primaryBalance ? (
               <span
                 className={

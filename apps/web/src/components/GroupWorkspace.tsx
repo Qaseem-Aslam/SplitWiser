@@ -384,6 +384,9 @@ export function GroupWorkspace({
               </h1>
               <span className="pill pill-neutral tabular">{group.defaultCurrency}</span>
               {group.isArchived && <span className="pill pill-pending">Archived · Read-only</span>}
+              {group.isArchived && hasUnsettled && (
+                <span className="pill pill-owe">Has unsettled balances</span>
+              )}
             </div>
 
             <div className="mt-1.5 flex items-center gap-3 text-[12px] text-[#526277] flex-wrap">

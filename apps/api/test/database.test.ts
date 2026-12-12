@@ -687,14 +687,11 @@ describe('SplitWiser Persistence Layer Contract Tests', () => {
     // Verify multi-currency isolated zero-sum balances in Lisbon Trip
     const lisbonExpenses = await db.repos.expenses.listByGroup(SEED_IDS.groups.lisbon);
     const lisbonSettlements = await db.repos.settlements.listByGroup(SEED_IDS.groups.lisbon);
-    const lisbonMembers = await db.repos.groups.getMembers(SEED_IDS.groups.lisbon);
-
     assert.equal(lisbonExpenses.length, 4);
     assert.equal(lisbonSettlements.length, 1);
     assert.equal(lisbonSettlements[0]?.status, 'PENDING_CONFIRMATION');
 
     const balances = computeGroupBalances({
-      memberIds: lisbonMembers.map((m) => m.userId),
       expenses: lisbonExpenses,
       settlements: lisbonSettlements,
       simplifyDebts: true,

@@ -283,3 +283,69 @@ test('computeGroupBalances isolates currencies and ignores pending settlements &
   assert.equal(usd.memberBalances.find((m) => m.userId === 'bilal')?.netMinor, 3000);
   assert.equal(usd.memberBalances.find((m) => m.userId === 'maya')?.netMinor, -3000);
 });
+
+test('Pairwise mode preserves exact minor-unit net parity on uneven multi-payer splits (FR-BAL-04)', () => {
+  // Regression test for PM Audit Defect #1: P1=50, P2=50; A=33, B=33, C=34
+  const multiPayerExpense: Expense = {
+    id: 'e-mp-parity',
+    groupId: 'g1',
+    title: 'Shared Dinner',
+    totalAmount: 100,
+    currencyCode: 'USD',
+    expenseDate: '2026-12-12',
+    notes: '',
+    splitMode: 'EXACT',
+    version: 1,
+    isDeleted: false,
+    createdBy: 'P1',
+    createdAt: '2026-12-12T10:00:00Z',
+    updatedAt: '2026-12-12T10:00:00Z',
+    payers: [
+      { userId: 'P1', amountPaid: 50 },
+      { userId: 'P2', amountPaid: 50 },
+    ],
+    splits: [
+      { userId: 'A', amountOwed: 33, inputValue: 33 },
+      { userId: 'B', amountOwed: 33, inputValue: 33 },
+      { userId: 'C', amountOwed: 34, inputValue: 34 },
+    ],
+  };
+
+  const [usd] = computeGroupBalances({
+    expenses: [multiPayerExpense],
+    settlements: [],
+    simplifyDebts: false,
+  });
+  assert.ok(usd);
+
+  // Verify pairwise transfers reconstruct EVERY member's exact netMinor
+  const reconstructedNet = new Map<string, number>();
+  for (const t of usd.pairwiseTransfers) {
+    reconstructedNet.set(t.fromUserId, (reconstructedNet.get(t.fromUserId) ?? 0) - t.amount);
+    reconstructedNet.set(t.toUserId, (reconstructedNet.get(t.toUserId) ?? 0) + t.amount);
+  }
+  for (const member of usd.memberBalances) {
+    assert.equal(
+      reconstructedNet.get(member.userId) ?? 0,
+      member.netMinor,
+      `Pairwise net mismatch for ${member.userId}`,
+    );
+  }
+});
+
+test('Debt simplification handles 64-bit minor units above Int32 max without overflow (PRD Sec 7)', () => {
+  // Regression test for PM Audit Defect #2: values > 2^31 - 1 (2,147,483,647)
+  // Note: 2^31 + 2^31 = 2^32 wraps to 0 in Int32Array!
+  const twoPow31 = 2_147_483_648;
+  const transfers = simplifyDebtsForCurrency(
+    [
+      { userId: 'A', netMinor: twoPow31 },
+      { userId: 'B', netMinor: twoPow31 },
+      { userId: 'C', netMinor: -twoPow31 * 2 },
+    ],
+    'IDR',
+  );
+  assert.equal(transfers.length, 2);
+  const totalOut = transfers.reduce((s, t) => s + t.amount, 0);
+  assert.equal(totalOut, twoPow31 * 2);
+});

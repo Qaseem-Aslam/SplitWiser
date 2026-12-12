@@ -39,6 +39,9 @@ export interface IssuedInviteLink {
 
 @Injectable()
 export class AuthService {
+  // Sliding-window per-IP rate limit tracker (PRD Section 7: rate-limited per email and IP)
+  private readonly ipRequestTimestamps = new Map<string, number[]>();
+
   constructor(
     @Inject(DATABASE_PROVIDER)
     private readonly db: IDatabaseProvider,
@@ -46,7 +49,26 @@ export class AuthService {
     private readonly emailProvider: IEmailProvider,
   ) {}
 
-  async requestMagicLink(rawEmail: unknown): Promise<{ sent: true; email: string }> {
+  private enforceIpRateLimit(clientIp?: string): void {
+    if (!clientIp) return;
+    const maxPerIp = Number(process.env.MAGIC_LINK_IP_MAX_PER_WINDOW ?? 25);
+    const now = Date.now();
+    const cutoff = now - MAGIC_LINK_RATE_LIMIT_WINDOW_MS;
+    const recent = (this.ipRequestTimestamps.get(clientIp) ?? []).filter((ts) => ts >= cutoff);
+    if (recent.length >= maxPerIp) {
+      this.ipRequestTimestamps.set(clientIp, recent);
+      throw new RateLimitException(
+        'Too many login requests from this network. Please wait 15 minutes and try again.',
+      );
+    }
+    recent.push(now);
+    this.ipRequestTimestamps.set(clientIp, recent);
+  }
+
+  async requestMagicLink(
+    rawEmail: unknown,
+    clientIp?: string,
+  ): Promise<{ sent: true; email: string }> {
     if (typeof rawEmail !== 'string' || !isValidEmail(rawEmail)) {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
@@ -54,6 +76,8 @@ export class AuthService {
         'Please enter a valid email address.',
       );
     }
+
+    this.enforceIpRateLimit(clientIp);
 
     const email = canonicalizeEmail(rawEmail);
     const sinceIso = new Date(Date.now() - MAGIC_LINK_RATE_LIMIT_WINDOW_MS).toISOString();

@@ -122,12 +122,12 @@ export function simplifyDebtsForCurrency(
   const n = nonZero.length;
   const fullMask = (1 << n) - 1;
 
-  // Precompute subset sums
-  const subsetSum = new Int32Array(1 << n);
+  // Precompute subset sums using 64-bit signed integers (prevents 32-bit overflow on large PKR/IDR/VND ledgers)
+  const subsetSum = new BigInt64Array(1 << n);
   for (let mask = 1; mask <= fullMask; mask++) {
     const lsb = mask & -mask;
     const bitIndex = Math.clz32(lsb) ^ 31;
-    subsetSum[mask] = subsetSum[mask ^ lsb]! + nonZero[bitIndex]!.netMinor;
+    subsetSum[mask] = subsetSum[mask ^ lsb]! + BigInt(nonZero[bitIndex]!.netMinor);
   }
 
   // dp[mask] = max number of disjoint non-empty zero-sum subsets partitioning mask
@@ -135,13 +135,13 @@ export function simplifyDebtsForCurrency(
   const splitMask = new Int32Array(1 << n);
 
   for (let mask = 1; mask <= fullMask; mask++) {
-    if (subsetSum[mask] !== 0) continue;
+    if (subsetSum[mask] !== 0n) continue;
     dp[mask] = 1;
     splitMask[mask] = mask;
 
     // Iterate proper non-empty submasks
     for (let sub = (mask - 1) & mask; sub > 0; sub = (sub - 1) & mask) {
-      if (subsetSum[sub] === 0 && dp[sub]! > 0 && dp[mask ^ sub]! > 0) {
+      if (subsetSum[sub] === 0n && dp[sub]! > 0 && dp[mask ^ sub]! > 0) {
         const candidate = dp[sub]! + dp[mask ^ sub]!;
         if (candidate > dp[mask]!) {
           dp[mask] = candidate;
@@ -219,34 +219,40 @@ export function computePairwiseTransfersForCurrency(
         }
       }
     } else {
-      // Multi-payer: attribute each participant's owed share proportionally to payers
-      // using exact integer largest-remainder so sum of attributed debts === totalAmount
-      const totalBig = BigInt(exp.totalAmount);
+      // Multi-payer: compute exact single-expense net delta (paid - owed) per participant
+      // and match single-expense debtors to creditors deterministically so pairwise net
+      // strictly equals true member net balance to the single minor unit (FR-BAL-01 / FR-BAL-04).
+      const expDelta = new Map<string, number>();
+      for (const payer of exp.payers) {
+        expDelta.set(payer.userId, (expDelta.get(payer.userId) ?? 0) + payer.amountPaid);
+      }
       for (const split of exp.splits) {
-        if (split.amountOwed <= 0) continue;
-        const owedBig = BigInt(split.amountOwed);
-        const allocs = exp.payers.map((payer) => {
-          const num = owedBig * BigInt(payer.amountPaid);
-          return {
-            payerId: payer.userId,
-            floorVal: Number(num / totalBig),
-            rem: num % totalBig,
-          };
-        });
-        let remUnits = split.amountOwed - allocs.reduce((s, a) => s + a.floorVal, 0);
-        if (remUnits > 0) {
-          const sorted = [...allocs].sort((a, b) =>
-            b.rem !== a.rem ? (b.rem > a.rem ? 1 : -1) : a.payerId.localeCompare(b.payerId),
-          );
-          for (let i = 0; i < remUnits; i++) {
-            sorted[i]!.floorVal += 1;
-          }
+        expDelta.set(split.userId, (expDelta.get(split.userId) ?? 0) - split.amountOwed);
+      }
+
+      const expDebtors = Array.from(expDelta.entries())
+        .filter(([, net]) => net < 0)
+        .map(([userId, net]) => ({ userId, remaining: -net }))
+        .sort((a, b) => b.remaining - a.remaining || a.userId.localeCompare(b.userId));
+
+      const expCreditors = Array.from(expDelta.entries())
+        .filter(([, net]) => net > 0)
+        .map(([userId, net]) => ({ userId, remaining: net }))
+        .sort((a, b) => b.remaining - a.remaining || a.userId.localeCompare(b.userId));
+
+      let di = 0;
+      let ci = 0;
+      while (di < expDebtors.length && ci < expCreditors.length) {
+        const debtor = expDebtors[di]!;
+        const creditor = expCreditors[ci]!;
+        const transfer = Math.min(debtor.remaining, creditor.remaining);
+        if (transfer > 0) {
+          addPairDebt(debtor.userId, creditor.userId, transfer);
+          debtor.remaining -= transfer;
+          creditor.remaining -= transfer;
         }
-        for (const a of allocs) {
-          if (a.payerId !== split.userId && a.floorVal > 0) {
-            addPairDebt(split.userId, a.payerId, a.floorVal);
-          }
-        }
+        if (debtor.remaining === 0) di++;
+        if (creditor.remaining === 0) ci++;
       }
     }
   }

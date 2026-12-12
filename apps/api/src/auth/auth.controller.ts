@@ -24,8 +24,15 @@ export class AuthController {
 
   @Post('magic-link')
   @HttpCode(HttpStatus.OK)
-  async requestMagicLink(@Body() body: { email?: unknown }) {
-    return this.authService.requestMagicLink(body?.email);
+  async requestMagicLink(@Body() body: { email?: unknown }, @Req() req: Request) {
+    const clientIp =
+      (typeof req.headers['x-forwarded-for'] === 'string'
+        ? req.headers['x-forwarded-for'].split(',')[0]?.trim()
+        : undefined) ||
+      req.ip ||
+      req.socket?.remoteAddress ||
+      'unknown';
+    return this.authService.requestMagicLink(body?.email, clientIp);
   }
 
   @Post('verify')

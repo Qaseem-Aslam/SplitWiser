@@ -189,6 +189,62 @@ const MUTANTS = [
     replace: 'if (false && group.isArchived) {',
     testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
   },
+  {
+    id: 'M17',
+    prd: 'FR-BAL-04',
+    layer: 'shared',
+    description: 'Corrupt multi-payer pairwise transfer matching in computePairwiseTransfersForCurrency',
+    file: 'packages/shared/src/balances.ts',
+    find: 'addPairDebt(debtor.userId, creditor.userId, transfer);',
+    replace: 'addPairDebt(debtor.userId, creditor.userId, transfer - 1);',
+    testCmd: ['npm', 'run', 'test', '--workspace=@splitwiser/shared'],
+  },
+  {
+    id: 'M18',
+    prd: 'PRD Sec 7',
+    layer: 'shared',
+    description: 'Regress 64-bit subset sums back to 32-bit Int32Array (causes silent wraparound overflow)',
+    file: 'packages/shared/src/balances.ts',
+    find: `  const subsetSum = new BigInt64Array(1 << n);
+  for (let mask = 1; mask <= fullMask; mask++) {
+    const lsb = mask & -mask;
+    const bitIndex = Math.clz32(lsb) ^ 31;
+    subsetSum[mask] = subsetSum[mask ^ lsb]! + BigInt(nonZero[bitIndex]!.netMinor);
+  }
+
+  // dp[mask] = max number of disjoint non-empty zero-sum subsets partitioning mask
+  const dp = new Int8Array(1 << n);
+  const splitMask = new Int32Array(1 << n);
+
+  for (let mask = 1; mask <= fullMask; mask++) {
+    if (subsetSum[mask] !== 0n) continue;
+    dp[mask] = 1;
+    splitMask[mask] = mask;
+
+    // Iterate proper non-empty submasks
+    for (let sub = (mask - 1) & mask; sub > 0; sub = (sub - 1) & mask) {
+      if (subsetSum[sub] === 0n && dp[sub]! > 0 && dp[mask ^ sub]! > 0) {`,
+    replace: `  const subsetSum = new Int32Array(1 << n);
+  for (let mask = 1; mask <= fullMask; mask++) {
+    const lsb = mask & -mask;
+    const bitIndex = Math.clz32(lsb) ^ 31;
+    subsetSum[mask] = subsetSum[mask ^ lsb]! + nonZero[bitIndex]!.netMinor;
+  }
+
+  // dp[mask] = max number of disjoint non-empty zero-sum subsets partitioning mask
+  const dp = new Int8Array(1 << n);
+  const splitMask = new Int32Array(1 << n);
+
+  for (let mask = 1; mask <= fullMask; mask++) {
+    if (subsetSum[mask] !== 0) continue;
+    dp[mask] = 1;
+    splitMask[mask] = mask;
+
+    // Iterate proper non-empty submasks
+    for (let sub = (mask - 1) & mask; sub > 0; sub = (sub - 1) & mask) {
+      if (subsetSum[sub] === 0 && dp[sub]! > 0 && dp[mask ^ sub]! > 0) {`,
+    testCmd: ['npm', 'run', 'test', '--workspace=@splitwiser/shared'],
+  },
 ];
 
 function runCommand(args) {
