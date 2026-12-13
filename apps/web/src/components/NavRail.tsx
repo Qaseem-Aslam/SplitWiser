@@ -27,6 +27,7 @@ interface NavRailProps {
   onSelectProfile: () => void;
   onOpenCreateGroup: () => void;
   onOpenDevInbox: () => void;
+  devInboxAvailable?: boolean;
   devInboxCount: number;
   onSignOut: () => void;
   mobileDrawerOpen: boolean;
@@ -48,6 +49,7 @@ export function NavRail({
   onSelectProfile,
   onOpenCreateGroup,
   onOpenDevInbox,
+  devInboxAvailable = false,
   devInboxCount,
   onSignOut,
   mobileDrawerOpen,
@@ -287,24 +289,26 @@ export function NavRail({
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                onOpenDevInbox();
-                onSetMobileDrawerOpen(false);
-              }}
-              className="rail-item"
-            >
-              <span className="inline-flex items-center gap-2 text-[13px] font-medium">
-                <Inbox className="w-4 h-4 text-[var(--rail-muted)]" />
-                <span>Dev Mail Inbox</span>
-              </span>
-              {devInboxCount > 0 && (
-                <span className="px-1.5 py-0.5 text-[12px] rounded-full bg-[var(--accent)] text-[var(--text-inverse)] tabular leading-none">
-                  {devInboxCount}
+            {devInboxAvailable && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenDevInbox();
+                  onSetMobileDrawerOpen(false);
+                }}
+                className="rail-item"
+              >
+                <span className="inline-flex items-center gap-2 text-[13px] font-medium">
+                  <Inbox className="w-4 h-4 text-[var(--rail-muted)]" />
+                  <span>Dev Mail Inbox</span>
                 </span>
-              )}
-            </button>
+                {devInboxCount > 0 && (
+                  <span className="px-1.5 py-0.5 text-[12px] rounded-full bg-[var(--accent)] text-[var(--text-inverse)] tabular leading-none">
+                    {devInboxCount}
+                  </span>
+                )}
+              </button>
+            )}
           </div>
         </div>
 
@@ -377,14 +381,16 @@ export function NavRail({
           <span>Payouts</span>
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenDevInbox}
-          className="relative flex flex-col items-center justify-center gap-0.5 text-[12px] font-medium text-[var(--text-muted)] cursor-pointer"
-        >
-          <Inbox className="w-4 h-4" />
-          <span>Inbox{devInboxCount > 0 ? ` (${devInboxCount})` : ''}</span>
-        </button>
+        {devInboxAvailable && (
+          <button
+            type="button"
+            onClick={onOpenDevInbox}
+            className="relative flex flex-col items-center justify-center gap-0.5 text-[12px] font-medium text-[var(--text-muted)] cursor-pointer"
+          >
+            <Inbox className="w-4 h-4" />
+            <span>Inbox{devInboxCount > 0 ? ` (${devInboxCount})` : ''}</span>
+          </button>
+        )}
       </nav>
     </>
   );

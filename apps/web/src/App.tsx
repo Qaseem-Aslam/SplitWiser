@@ -67,7 +67,8 @@ export function App() {
     displayName: string;
   } | null>(null);
 
-  // Dev Mail Inbox drawer
+  // Dev Mail Inbox drawer (enabled only when /api/dev/inbox is available in non-production)
+  const [devInboxAvailable, setDevInboxAvailable] = useState(false);
   const [devInboxOpen, setDevInboxOpen] = useState(false);
   const [devInboxCount, setDevInboxCount] = useState(0);
 
@@ -100,13 +101,18 @@ export function App() {
     };
   }, []);
 
-  // Poll dev inbox count lightly so evaluators see badge immediately
+  // Poll dev inbox count lightly so evaluators see badge immediately in local dev
   const refreshDevInboxCount = useCallback(async () => {
     try {
       const res = await api.getDevInbox();
+      setDevInboxAvailable(true);
       setDevInboxCount(res.messages.length);
-    } catch {
-      // Production mode hides /api/dev/inbox (404) — ignore cleanly
+    } catch (err) {
+      // Production mode disables /api/dev/inbox (404) — hide dev inbox UI cleanly
+      if (err instanceof ApiClientError && err.status === 404) {
+        setDevInboxAvailable(false);
+        setDevInboxCount(0);
+      }
     }
   }, []);
 
@@ -365,7 +371,7 @@ export function App() {
   ]);
 
   const handleDemoLogin = async (email: string) => {
-    const res = await api.demoLogin(email);
+    const res = await api.login({ email, password: 'demo1234' });
     await handleAuthenticated(res.user, { isNewUser: false });
   };
 
@@ -550,16 +556,19 @@ export function App() {
           onDemoLogin={handleDemoLogin}
           onOpenDevInbox={() => setDevInboxOpen(true)}
           onRefreshDevInboxCount={() => void refreshDevInboxCount()}
+          devInboxAvailable={devInboxAvailable}
           devInboxCount={devInboxCount}
           onNotify={notify}
         />
-        <DevInboxDrawer
-          open={devInboxOpen}
-          onClose={() => setDevInboxOpen(false)}
-          onOpenAuthLink={handleOpenDevAuthLink}
-          onNotify={notify}
-          onCountChange={setDevInboxCount}
-        />
+        {devInboxAvailable && (
+          <DevInboxDrawer
+            open={devInboxOpen}
+            onClose={() => setDevInboxOpen(false)}
+            onOpenAuthLink={handleOpenDevAuthLink}
+            onNotify={notify}
+            onCountChange={setDevInboxCount}
+          />
+        )}
         <ToastHost toast={toast} />
       </>
     );
@@ -593,6 +602,7 @@ export function App() {
           }}
           onOpenCreateGroup={() => setCreateGroupOpen(true)}
           onOpenDevInbox={() => setDevInboxOpen(true)}
+          devInboxAvailable={devInboxAvailable}
           devInboxCount={devInboxCount}
           onSignOut={() => void handleSignOut()}
           mobileDrawerOpen={mobileDrawerOpen}
@@ -868,17 +878,19 @@ export function App() {
       />
 
       {/* Dev Mail Inbox Drawer */}
-      <DevInboxDrawer
-        open={devInboxOpen}
-        onClose={() => setDevInboxOpen(false)}
-        onOpenAuthLink={handleOpenDevAuthLink}
-        onNavigateGroup={(gId) => {
-          handleSelectGroup(gId);
-          void loadGroups(showArchived, gId);
-        }}
-        onNotify={notify}
-        onCountChange={setDevInboxCount}
-      />
+      {devInboxAvailable && (
+        <DevInboxDrawer
+          open={devInboxOpen}
+          onClose={() => setDevInboxOpen(false)}
+          onOpenAuthLink={handleOpenDevAuthLink}
+          onNavigateGroup={(gId) => {
+            handleSelectGroup(gId);
+            void loadGroups(showArchived, gId);
+          }}
+          onNotify={notify}
+          onCountChange={setDevInboxCount}
+        />
+      )}
 
       <ToastHost toast={toast} />
     </>

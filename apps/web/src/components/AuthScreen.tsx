@@ -99,6 +99,7 @@ export interface AuthScreenProps {
   onDemoLogin: (email: string) => Promise<void>;
   onOpenDevInbox: () => void;
   onRefreshDevInboxCount?: () => void;
+  devInboxAvailable?: boolean;
   devInboxCount: number;
   onNotify: (message: string, tone?: 'default' | 'success' | 'error') => void;
 }
@@ -115,6 +116,7 @@ export function AuthScreen({
   onDemoLogin,
   onOpenDevInbox,
   onRefreshDevInboxCount,
+  devInboxAvailable = false,
   devInboxCount,
   onNotify,
 }: AuthScreenProps) {
@@ -551,19 +553,21 @@ export function AuthScreen({
         </div>
 
         <div className="mt-8 pt-5 border-t border-[var(--rail-border)] flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onOpenDevInbox}
-            className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--rail-text)] bg-[var(--rail-surface)] hover:bg-[var(--rail-active)] border border-[var(--rail-border)] rounded-[8px] px-3 py-2 cursor-pointer transition-colors"
-          >
-            <Inbox className="w-4 h-4 text-[var(--rail-info)]" />
-            <span>Dev Mail Inbox</span>
-            {devInboxCount > 0 && (
-              <span className="px-1.5 py-0.5 text-[12px] rounded-full bg-[var(--accent)] text-[var(--text-inverse)] tabular leading-none">
-                {devInboxCount}
-              </span>
-            )}
-          </button>
+          {devInboxAvailable && (
+            <button
+              type="button"
+              onClick={onOpenDevInbox}
+              className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--rail-text)] bg-[var(--rail-surface)] hover:bg-[var(--rail-active)] border border-[var(--rail-border)] rounded-[8px] px-3 py-2 cursor-pointer transition-colors"
+            >
+              <Inbox className="w-4 h-4 text-[var(--rail-info)]" />
+              <span>Dev Mail Inbox</span>
+              {devInboxCount > 0 && (
+                <span className="px-1.5 py-0.5 text-[12px] rounded-full bg-[var(--accent)] text-[var(--text-inverse)] tabular leading-none">
+                  {devInboxCount}
+                </span>
+              )}
+            </button>
+          )}
           <span className="text-[12px] text-[var(--rail-muted)]">Verified email &amp; password</span>
         </div>
       </aside>
@@ -947,9 +951,11 @@ export function AuthScreen({
                   Once verified — even on another browser or device — return here and sign in with your email and password.
                 </p>
 
-                <div className="mt-4 notice-info p-3 text-[12px] leading-relaxed">
-                  Testing locally without SMTP? Open the <strong>Dev Mail Inbox</strong> to verify your email in one tap.
-                </div>
+                {devInboxAvailable && (
+                  <div className="mt-4 notice-info p-3 text-[12px] leading-relaxed">
+                    Testing locally without SMTP? Open the <strong>Dev Mail Inbox</strong> to verify your email in one tap.
+                  </div>
+                )}
 
                 {formError && (
                   <div className="notice-danger px-3 py-2.5 text-[13px] mt-4" role="alert">
@@ -958,19 +964,21 @@ export function AuthScreen({
                 )}
 
                 <div className="mt-5 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={onOpenDevInbox}
-                    className="btn btn-primary flex-1"
-                  >
-                    <Inbox className="w-4 h-4" />
-                    <span>Open Dev Mail Inbox</span>
-                  </button>
+                  {devInboxAvailable && (
+                    <button
+                      type="button"
+                      onClick={onOpenDevInbox}
+                      className="btn btn-primary flex-1"
+                    >
+                      <Inbox className="w-4 h-4" />
+                      <span>Open Dev Mail Inbox</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={resendCooldown > 0 || resending}
                     onClick={() => void handleResendVerification(verifySentEmail)}
-                    className="btn btn-secondary"
+                    className={`btn btn-secondary ${devInboxAvailable ? '' : 'w-full'}`}
                   >
                     <span className="tabular">
                       {resendCooldown > 0
@@ -1070,19 +1078,23 @@ export function AuthScreen({
                   The link is single-use and expires in 15 minutes.
                 </p>
 
-                <div className="mt-4 notice-info p-3 text-[12px] leading-relaxed">
-                  Testing locally? Open the <strong>Dev Mail Inbox</strong> to open your reset link in one tap.
-                </div>
+                {devInboxAvailable && (
+                  <div className="mt-4 notice-info p-3 text-[12px] leading-relaxed">
+                    Testing locally? Open the <strong>Dev Mail Inbox</strong> to open your reset link in one tap.
+                  </div>
+                )}
 
                 <div className="mt-5 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={onOpenDevInbox}
-                    className="btn btn-primary flex-1"
-                  >
-                    <Inbox className="w-4 h-4" />
-                    <span>Open Dev Mail Inbox</span>
-                  </button>
+                  {devInboxAvailable && (
+                    <button
+                      type="button"
+                      onClick={onOpenDevInbox}
+                      className="btn btn-primary flex-1"
+                    >
+                      <Inbox className="w-4 h-4" />
+                      <span>Open Dev Mail Inbox</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -1090,7 +1102,7 @@ export function AuthScreen({
                       setFormError(null);
                       setMode('signin');
                     }}
-                    className="btn btn-secondary"
+                    className={`btn btn-secondary ${devInboxAvailable ? '' : 'w-full'}`}
                   >
                     Back to Sign in
                   </button>
@@ -1185,14 +1197,16 @@ export function AuthScreen({
                                       : 'Resend verification email'}
                                 </span>
                               </button>
-                              <button
-                                type="button"
-                                onClick={onOpenDevInbox}
-                                className="btn btn-secondary btn-sm"
-                              >
-                                <Inbox className="w-3.5 h-3.5" />
-                                <span>Open Dev Mail Inbox</span>
-                              </button>
+                              {devInboxAvailable && (
+                                <button
+                                  type="button"
+                                  onClick={onOpenDevInbox}
+                                  className="btn btn-secondary btn-sm"
+                                >
+                                  <Inbox className="w-3.5 h-3.5" />
+                                  <span>Open Dev Mail Inbox</span>
+                                </button>
+                              )}
                             </div>
                           </div>
                         </div>
