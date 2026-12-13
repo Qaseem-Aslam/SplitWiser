@@ -97,7 +97,10 @@ export function parseToMinorUnits(input: string, currencyCode: string): number {
   if (!currency) {
     throw new Error(`Unsupported currency: ${currencyCode}`);
   }
-  const trimmed = input.trim().replace(/,/g, '');
+  const trimmed = input.trim();
+  if (trimmed.includes(',')) {
+    throw new Error('Commas are not supported. Use a dot (.) for decimals, e.g., 4.05.');
+  }
   if (!/^\d+(\.\d+)?$/.test(trimmed)) {
     throw new Error(`Invalid monetary amount: "${input}"`);
   }

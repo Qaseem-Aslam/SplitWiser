@@ -506,6 +506,9 @@ export function SettleUpModal({
                     inputMode="decimal"
                     required
                     value={amountInput}
+                    onKeyDown={(e) => {
+                      if (e.key === ',') e.preventDefault();
+                    }}
                     onChange={(e) => setAmountInput(e.target.value)}
                     placeholder="0.00"
                     className="field-input tabular text-[16px] font-semibold flex-1"

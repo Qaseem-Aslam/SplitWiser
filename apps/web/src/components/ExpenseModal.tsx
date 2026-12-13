@@ -35,8 +35,9 @@ const SPLIT_MODES: Array<{ value: SplitMode; label: string }> = [
 ];
 
 function parseDecimalToScaledInt(raw: string, scale: number): number | null {
-  const trimmed = raw.trim().replace(/,/g, '');
+  const trimmed = raw.trim();
   if (!trimmed) return 0;
+  if (trimmed.includes(',')) return null;
   if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
   const [majorStr = '0', fracStr = ''] = trimmed.split('.');
   const digits = Math.round(Math.log10(scale));
@@ -301,11 +302,16 @@ export function ExpenseModal({
           const minor = parseToMinorUnits(raw, currencyCode);
           sum += minor;
           participants.push({ userId, inputValue: minor });
-        } catch {
+        } catch (err) {
+          const memberLabel =
+            eligibleMembers.find((m) => m.userId === userId)?.displayName ?? 'member';
           return {
             participants: [],
             preview: [],
-            statusText: `Invalid exact amount for ${eligibleMembers.find((m) => m.userId === userId)?.displayName ?? 'member'}`,
+            statusText:
+              err instanceof Error && raw.includes(',')
+                ? `${memberLabel}: ${err.message}`
+                : `Invalid exact amount for ${memberLabel}`,
             valid: false,
           };
         }
@@ -322,6 +328,14 @@ export function ExpenseModal({
       let bpsSum = 0;
       for (const userId of activeIds) {
         const raw = (percentInputs[userId] ?? '').trim();
+        if (raw.includes(',')) {
+          return {
+            participants: [],
+            preview: [],
+            statusText: 'Commas are not supported — use a dot (.) for decimals',
+            valid: false,
+          };
+        }
         const bps = parseDecimalToScaledInt(raw, 100);
         if (bps === null) {
           return {
@@ -346,6 +360,14 @@ export function ExpenseModal({
       let totalShares = 0;
       for (const userId of activeIds) {
         const raw = (shareInputs[userId] ?? '').trim();
+        if (raw.includes(',')) {
+          return {
+            participants: [],
+            preview: [],
+            statusText: 'Commas are not supported — use a dot (.) for decimals',
+            valid: false,
+          };
+        }
         const weight = parseDecimalToScaledInt(raw, 100);
         if (weight === null) {
           return {
@@ -592,6 +614,9 @@ export function ExpenseModal({
                 inputMode="decimal"
                 required
                 value={amountInput}
+                onKeyDown={(e) => {
+                  if (e.key === ',') e.preventDefault();
+                }}
                 onChange={(e) => setAmountInput(e.target.value)}
                 placeholder={
                   currencyInfo?.exponent === 0
@@ -692,6 +717,9 @@ export function ExpenseModal({
                       type="text"
                       inputMode="decimal"
                       value={multiPayerInputs[m.userId] ?? ''}
+                      onKeyDown={(e) => {
+                        if (e.key === ',') e.preventDefault();
+                      }}
                       onChange={(e) =>
                         setMultiPayerInputs((prev) => ({
                           ...prev,
@@ -792,6 +820,9 @@ export function ExpenseModal({
                         inputMode="decimal"
                         disabled={!checked}
                         value={exactInputs[m.userId] ?? ''}
+                        onKeyDown={(e) => {
+                          if (e.key === ',') e.preventDefault();
+                        }}
                         onChange={(e) =>
                           setExactInputs((prev) => ({ ...prev, [m.userId]: e.target.value }))
                         }
@@ -808,6 +839,9 @@ export function ExpenseModal({
                           inputMode="decimal"
                           disabled={!checked}
                           value={percentInputs[m.userId] ?? ''}
+                          onKeyDown={(e) => {
+                            if (e.key === ',') e.preventDefault();
+                          }}
                           onChange={(e) =>
                             setPercentInputs((prev) => ({ ...prev, [m.userId]: e.target.value }))
                           }
@@ -831,6 +865,9 @@ export function ExpenseModal({
                           inputMode="decimal"
                           disabled={!checked}
                           value={shareInputs[m.userId] ?? ''}
+                          onKeyDown={(e) => {
+                            if (e.key === ',') e.preventDefault();
+                          }}
                           onChange={(e) =>
                             setShareInputs((prev) => ({ ...prev, [m.userId]: e.target.value }))
                           }

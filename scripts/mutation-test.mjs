@@ -255,6 +255,19 @@ const MUTANTS = [
     replace: "expenseId = generateEntityId('exp');",
     testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
   },
+  {
+    id: 'M20',
+    prd: 'FR-EXP-06',
+    layer: 'shared',
+    description: 'Silently strip commas in parseToMinorUnits() (corrupts $4,05 into $405.00)',
+    file: 'packages/shared/src/currencies.ts',
+    find: `  const trimmed = input.trim();
+  if (trimmed.includes(',')) {
+    throw new Error('Commas are not supported. Use a dot (.) for decimals, e.g., 4.05.');
+  }`,
+    replace: "  const trimmed = input.trim().replace(/,/g, '');",
+    testCmd: ['npm', 'run', 'test', '--workspace=@splitwiser/shared'],
+  },
 ];
 
 function runCommand(args) {

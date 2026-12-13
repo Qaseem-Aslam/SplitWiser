@@ -29,6 +29,12 @@ test('currency formatting and parsing obey ISO minor-unit exponents without floa
   assert.equal(parseToMinorUnits('1500', 'JPY'), 1500);
   assert.equal(parseToMinorUnits('12.345', 'KWD'), 12345);
   assert.throws(() => parseToMinorUnits('12.345', 'USD'));
+
+  // Reject commas explicitly instead of silently stripping them (prevents $4,05 -> $405.00 corruption)
+  assert.throws(() => parseToMinorUnits('4,05', 'USD'), /comma/i);
+  assert.throws(() => parseToMinorUnits('1,000', 'USD'), /comma/i);
+  assert.throws(() => parseToMinorUnits('1,000.50', 'USD'), /comma/i);
+  assert.throws(() => parseToMinorUnits(',50', 'USD'), /comma/i);
 });
 
 test('Equal split of $10.00 / 3 distributes extra penny deterministically (FR-EXP-06)', () => {
