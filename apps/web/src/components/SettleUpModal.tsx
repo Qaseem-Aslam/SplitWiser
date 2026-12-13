@@ -336,9 +336,27 @@ export function SettleUpModal({
       });
       await onRecorded(res.settlement, res.duplicatePendingWarning);
     } catch (err) {
-      setError(
-        err instanceof ApiClientError ? err.message : 'Unable to record settlement.',
-      );
+      if (err instanceof ApiClientError && err.code === 'IDEMPOTENCY_KEY_MISMATCH') {
+        setIdempotencyKey(generateIdempotencyKey());
+        setError(
+          'An earlier settlement attempt already went through with different details. We refreshed your balances and pending settlements — please review them above before submitting again.',
+        );
+        setRefreshingBalances(true);
+        try {
+          const fresh = await api.getGroupBalances(groupId);
+          setBalances(fresh.balances);
+          setPendingSettlements(fresh.pendingSettlements);
+          setBalancesChangedNotice(true);
+        } catch {
+          // Keep the inline mismatch error visible even if the refresh fails
+        } finally {
+          setRefreshingBalances(false);
+        }
+      } else {
+        setError(
+          err instanceof ApiClientError ? err.message : 'Unable to record settlement.',
+        );
+      }
     } finally {
       setSubmitting(false);
     }

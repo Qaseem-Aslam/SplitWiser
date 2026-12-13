@@ -938,20 +938,23 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     assert.equal(s1.data.settlement.status, 'PENDING_CONFIRMATION');
     assert.equal(s1.data.duplicatePendingWarning, false);
 
-    // Idempotent replay with same key returns 200 and same settlement ID
-    const s1Replay = await bilalClient.post<{ settlement: Settlement }>(
-      `/api/groups/${groupId}/settlements`,
-      {
-        fromUserId: bilal.id,
-        toUserId: maya.id,
-        amount: 3000,
-        currencyCode: 'EUR',
-        paymentMethod: 'BANK_TRANSFER',
-        idempotencyKey: 'idem-bilal-001',
-      },
-    );
+    // Idempotent replay with same key AND identical payload returns 200 and same settlement ID
+    const s1Replay = await bilalClient.post<{
+      settlement: Settlement;
+      idempotentReplay: boolean;
+    }>(`/api/groups/${groupId}/settlements`, {
+      fromUserId: bilal.id,
+      toUserId: maya.id,
+      amount: 3000,
+      currencyCode: 'EUR',
+      paymentMethod: 'BANK_TRANSFER',
+      payoutMethodLabel: 'Wise EUR IBAN',
+      note: 'Ref #SEPA-991',
+      idempotencyKey: 'idem-bilal-001',
+    });
     assert.equal(s1Replay.status, 200);
     assert.equal(s1Replay.data.settlement.id, s1.data.settlement.id);
+    assert.equal(s1Replay.data.idempotentReplay, true);
 
     // Second pending settlement for same pair/currency triggers duplicatePendingWarning = true
     const s2 = await bilalClient.post<{
@@ -1062,6 +1065,150 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     );
     assert.equal(cancelRes.status, 200);
     assert.equal(cancelRes.data.settlement.status, 'CANCELLED');
+  });
+
+  it('enforces settlement idempotency payload parity, initiator ownership, and concurrent retry safety (409 IDEMPOTENCY_KEY_MISMATCH)', async () => {
+    const mayaClient = new HttpClient(baseUrl);
+    const bilalClient = new HttpClient(baseUrl);
+    const saraClient = new HttpClient(baseUrl);
+
+    const maya = (await registerAndVerify(mayaClient, 'idem.maya@example.com', 'Maya Idem')).user;
+    const bilal = (await registerAndVerify(bilalClient, 'idem.bilal@example.com', 'Bilal Idem')).user;
+    const sara = (await registerAndVerify(saraClient, 'idem.sara@example.com', 'Sara Idem')).user;
+
+    const grp = await mayaClient.post<{ group: Group }>('/api/groups', {
+      name: 'Idempotency Lab',
+      defaultCurrency: 'EUR',
+      initialMembers: [{ email: bilal.email }, { email: sara.email }],
+    });
+    assert.equal(grp.status, 201);
+    const groupId = grp.data.group.id;
+
+    const basePayload = {
+      fromUserId: bilal.id,
+      toUserId: maya.id,
+      amount: 2500,
+      currencyCode: 'EUR',
+      paymentMethod: 'BANK_TRANSFER' as const,
+      payoutMethodLabel: 'Wise EUR',
+      note: 'Transfer #101',
+      idempotencyKey: 'idem-parity-001',
+    };
+
+    // a. First create succeeds (201, idempotentReplay: false) and sends 1 email;
+    //    identical replay returns 200, idempotentReplay: true, same ID, and NO duplicate email.
+    await mayaClient.delete('/api/dev/inbox');
+    const created = await bilalClient.post<{
+      settlement: Settlement;
+      duplicatePendingWarning: boolean;
+      idempotentReplay: boolean;
+    }>(`/api/groups/${groupId}/settlements`, basePayload);
+    assert.equal(created.status, 201);
+    assert.equal(created.data.idempotentReplay, false);
+
+    const inboxAfterFirst = await mayaClient.get<{ messages: DevEmailMessage[] }>(
+      `/api/dev/inbox?email=${encodeURIComponent(maya.email)}`,
+    );
+    assert.equal(inboxAfterFirst.data.messages.length, 1);
+
+    const replay = await bilalClient.post<{
+      settlement: Settlement;
+      duplicatePendingWarning: boolean;
+      idempotentReplay: boolean;
+    }>(`/api/groups/${groupId}/settlements`, basePayload);
+    assert.equal(replay.status, 200);
+    assert.equal(replay.data.idempotentReplay, true);
+    assert.equal(replay.data.settlement.id, created.data.settlement.id);
+
+    const inboxAfterReplay = await mayaClient.get<{ messages: DevEmailMessage[] }>(
+      `/api/dev/inbox?email=${encodeURIComponent(maya.email)}`,
+    );
+    assert.equal(inboxAfterReplay.data.messages.length, 1, 'Idempotent replay must not send duplicate email');
+
+    // b. Reusing same idempotencyKey with different amount -> 409 IDEMPOTENCY_KEY_MISMATCH
+    const diffAmount = await bilalClient.post<ApiErrorPayload>(
+      `/api/groups/${groupId}/settlements`,
+      { ...basePayload, amount: 4000 },
+    );
+    assert.equal(diffAmount.status, 409);
+    assert.equal(diffAmount.data.error.code, 'IDEMPOTENCY_KEY_MISMATCH');
+
+    // Verify original stored settlement was left untouched
+    const storedAfterMismatch = await db.repos.settlements.findById(created.data.settlement.id);
+    assert.equal(storedAfterMismatch?.amount, 2500);
+
+    // c. Reusing same idempotencyKey with different note / paymentMethod / currencyCode / payoutMethodLabel / toUserId -> 409
+    const mismatchedVariants = [
+      { ...basePayload, note: 'Different note' },
+      { ...basePayload, paymentMethod: 'CASH' as const },
+      { ...basePayload, currencyCode: 'USD' },
+      { ...basePayload, payoutMethodLabel: 'Different Bank' },
+      { ...basePayload, toUserId: sara.id },
+    ];
+    for (const variant of mismatchedVariants) {
+      const res = await bilalClient.post<ApiErrorPayload>(
+        `/api/groups/${groupId}/settlements`,
+        variant,
+      );
+      assert.equal(res.status, 409);
+      assert.equal(res.data.error.code, 'IDEMPOTENCY_KEY_MISMATCH');
+    }
+
+    // d. Different group member (Maya) reusing the same idempotencyKey with identical fields -> 409 (initiatedBy differs)
+    const diffInitiator = await mayaClient.post<ApiErrorPayload>(
+      `/api/groups/${groupId}/settlements`,
+      basePayload,
+    );
+    assert.equal(diffInitiator.status, 409);
+    assert.equal(diffInitiator.data.error.code, 'IDEMPOTENCY_KEY_MISMATCH');
+
+    // e. Concurrent identical requests -> both succeed (one 201/false, one 200/true), same ID, only 1 row stored
+    const concurrentSamePayload = {
+      ...basePayload,
+      amount: 1500,
+      idempotencyKey: 'idem-concurrent-same',
+    };
+    const [r1, r2] = await Promise.all([
+      bilalClient.post<{ settlement: Settlement; idempotentReplay: boolean }>(
+        `/api/groups/${groupId}/settlements`,
+        concurrentSamePayload,
+      ),
+      bilalClient.post<{ settlement: Settlement; idempotentReplay: boolean }>(
+        `/api/groups/${groupId}/settlements`,
+        concurrentSamePayload,
+      ),
+    ]);
+    assert.deepEqual([r1.status, r2.status].sort(), [200, 201]);
+    assert.equal(r1.data.settlement.id, r2.data.settlement.id);
+    assert.deepEqual(
+      [r1.data.idempotentReplay, r2.data.idempotentReplay].sort(),
+      [false, true],
+    );
+    const storedForSameKey = (await db.repos.settlements.listByGroup(groupId)).filter(
+      (s) => s.idempotencyKey === 'idem-concurrent-same',
+    );
+    assert.equal(storedForSameKey.length, 1);
+
+    // f. Concurrent mismatched requests -> one 201 and one 409 IDEMPOTENCY_KEY_MISMATCH (no 500s)
+    const [m1, m2] = await Promise.all([
+      bilalClient.post<
+        { settlement: Settlement; idempotentReplay: boolean } | ApiErrorPayload
+      >(`/api/groups/${groupId}/settlements`, {
+        ...basePayload,
+        amount: 1100,
+        idempotencyKey: 'idem-concurrent-mismatch',
+      }),
+      bilalClient.post<
+        { settlement: Settlement; idempotentReplay: boolean } | ApiErrorPayload
+      >(`/api/groups/${groupId}/settlements`, {
+        ...basePayload,
+        amount: 2200,
+        idempotencyKey: 'idem-concurrent-mismatch',
+      }),
+    ]);
+    assert.deepEqual([m1.status, m2.status].sort(), [201, 409]);
+    const conflictRes = m1.status === 409 ? m1 : m2;
+    assert.equal((conflictRes.data as ApiErrorPayload).error.code, 'IDEMPOTENCY_KEY_MISMATCH');
   });
 
   it('toggles Simplify Debts ON/OFF without mutating expenses or balances, and enforces archived read-only mode', async () => {

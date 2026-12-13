@@ -324,6 +324,16 @@ const MUTANTS = [
     replace: '      // mutated: skipped session revocation',
     testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
   },
+  {
+    id: 'M26',
+    prd: 'FR-SET-01',
+    layer: 'api',
+    description: 'Bypass settlement payload verification on idempotencyKey replay in SettlementsService',
+    file: 'apps/api/src/settlements/settlements.service.ts',
+    find: '  if (!settlementMatchesPayload(existing, expected)) {',
+    replace: '  if (false && !settlementMatchesPayload(existing, expected)) {',
+    testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
+  },
 ];
 
 function runCommand(args) {

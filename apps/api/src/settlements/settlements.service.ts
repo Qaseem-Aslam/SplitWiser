@@ -9,7 +9,11 @@ import {
 import { AuthService } from '../auth/auth.service.js';
 import { getWebOrigin } from '../common/constants.js';
 import { AppHttpException } from '../common/exceptions.js';
-import { DATABASE_PROVIDER, type IDatabaseProvider } from '../database/index.js';
+import {
+  DATABASE_PROVIDER,
+  UniqueConstraintError,
+  type IDatabaseProvider,
+} from '../database/index.js';
 import { EMAIL_PROVIDER, type IEmailProvider } from '../email/email.interface.js';
 import { GroupsService } from '../groups/groups.service.js';
 
@@ -30,6 +34,51 @@ export interface CreateSettlementResponse {
   settlement: Settlement;
   duplicatePendingWarning: boolean;
   idempotentReplay: boolean;
+}
+
+export interface ExpectedSettlementPayload {
+  initiatedBy: string;
+  fromUserId: string;
+  toUserId: string;
+  amount: number;
+  currencyCode: string;
+  paymentMethod: SettlementPaymentMethod;
+  payoutMethodLabel: string | null;
+  note: string;
+}
+
+function settlementMatchesPayload(
+  existing: Settlement,
+  expected: ExpectedSettlementPayload,
+): boolean {
+  return (
+    existing.initiatedBy === expected.initiatedBy &&
+    existing.fromUserId === expected.fromUserId &&
+    existing.toUserId === expected.toUserId &&
+    existing.amount === expected.amount &&
+    existing.currencyCode === expected.currencyCode &&
+    existing.paymentMethod === expected.paymentMethod &&
+    (existing.payoutMethodLabel ?? null) === expected.payoutMethodLabel &&
+    existing.note === expected.note
+  );
+}
+
+function resolveIdempotentReplay(
+  existing: Settlement,
+  expected: ExpectedSettlementPayload,
+): CreateSettlementResponse {
+  if (!settlementMatchesPayload(existing, expected)) {
+    throw new AppHttpException(
+      HttpStatus.CONFLICT,
+      'IDEMPOTENCY_KEY_MISMATCH',
+      'This idempotency key was already used with different settlement details. Please refresh the group balances and try again.',
+    );
+  }
+  return {
+    settlement: existing,
+    duplicatePendingWarning: false,
+    idempotentReplay: true,
+  };
 }
 
 function formatMethodLabel(method: SettlementPaymentMethod): string {
@@ -178,21 +227,6 @@ export class SettlementsService {
       idempotencyKey = trimmed.length > 0 ? trimmed : null;
     }
 
-    // Check idempotency replay before creating
-    if (idempotencyKey) {
-      const existing = await this.db.repos.settlements.findByIdempotencyKey(
-        groupId,
-        idempotencyKey,
-      );
-      if (existing) {
-        return {
-          settlement: existing,
-          duplicatePendingWarning: false,
-          idempotentReplay: true,
-        };
-      }
-    }
-
     const [fromMember, toMember] = await Promise.all([
       this.db.repos.groups.getActiveMembership(groupId, fromUserId),
       this.db.repos.groups.getActiveMembership(groupId, toUserId),
@@ -206,13 +240,16 @@ export class SettlementsService {
       );
     }
 
-    const existingPending = await this.db.repos.settlements.listPendingForPair(
-      groupId,
+    const expectedPayload: ExpectedSettlementPayload = {
+      initiatedBy: actor.id,
       fromUserId,
       toUserId,
+      amount: payload.amount as number,
       currencyCode,
-    );
-    const duplicatePendingWarning = existingPending.length > 0;
+      paymentMethod,
+      payoutMethodLabel,
+      note,
+    };
 
     const counterparty = actor.id === fromUserId ? toMember : fromMember;
     const formattedAmount = formatMinorUnits(payload.amount, currencyCode);
@@ -221,48 +258,92 @@ export class SettlementsService {
     let inviteActionUrl: string | undefined;
     let inviteRawToken: string | undefined;
 
-    const settlement = await this.db.transaction(async (repos) => {
-      const created = await repos.settlements.create({
-        groupId,
-        fromUserId,
-        toUserId,
-        initiatedBy: actor.id,
-        amount: payload.amount as number,
-        currencyCode,
-        paymentMethod,
-        payoutMethodLabel,
-        note,
-        idempotencyKey,
-      });
+    let txResult: CreateSettlementResponse;
+    try {
+      txResult = await this.db.transaction(async (repos) => {
+        // Atomic idempotency check inside transaction (prevents TOCTOU races & enforces payload parity)
+        if (idempotencyKey) {
+          const existing = await repos.settlements.findByIdempotencyKey(
+            groupId,
+            idempotencyKey,
+          );
+          if (existing) {
+            return resolveIdempotentReplay(existing, expectedPayload);
+          }
+        }
 
-      await repos.activities.append({
-        groupId,
-        eventType: 'SETTLEMENT_REQUESTED',
-        actorUserId: actor.id,
-        subjectSettlementId: created.id,
-        summary: `${fromMember.displayName} recorded ${formattedAmount} (${methodLabel}) to ${toMember.displayName} — awaiting confirmation`,
-        metadata: {
-          amount: created.amount,
-          currencyCode: created.currencyCode,
-          paymentMethod: created.paymentMethod,
+        const existingPending = await repos.settlements.listPendingForPair(
+          groupId,
           fromUserId,
           toUserId,
-        },
-      });
-
-      // FR-SET-05: Settling with an INVITED user issues a Magic Link so they can sign in & confirm
-      if (counterparty.status === 'INVITED') {
-        const invite = await this.authService.issueInviteMagicLink(
-          repos,
-          counterparty.email,
-          groupId,
+          currencyCode,
         );
-        inviteActionUrl = invite.actionUrl;
-        inviteRawToken = invite.rawToken;
-      }
+        const duplicatePendingWarning = existingPending.length > 0;
 
-      return created;
-    });
+        const created = await repos.settlements.create({
+          groupId,
+          fromUserId,
+          toUserId,
+          initiatedBy: actor.id,
+          amount: payload.amount as number,
+          currencyCode,
+          paymentMethod,
+          payoutMethodLabel,
+          note,
+          idempotencyKey,
+        });
+
+        await repos.activities.append({
+          groupId,
+          eventType: 'SETTLEMENT_REQUESTED',
+          actorUserId: actor.id,
+          subjectSettlementId: created.id,
+          summary: `${fromMember.displayName} recorded ${formattedAmount} (${methodLabel}) to ${toMember.displayName} — awaiting confirmation`,
+          metadata: {
+            amount: created.amount,
+            currencyCode: created.currencyCode,
+            paymentMethod: created.paymentMethod,
+            fromUserId,
+            toUserId,
+          },
+        });
+
+        // FR-SET-05: Settling with an INVITED user issues an invite link so they can sign in & confirm
+        if (counterparty.status === 'INVITED') {
+          const invite = await this.authService.issueInviteMagicLink(
+            repos,
+            counterparty.email,
+            groupId,
+          );
+          inviteActionUrl = invite.actionUrl;
+          inviteRawToken = invite.rawToken;
+        }
+
+        return {
+          settlement: created,
+          duplicatePendingWarning,
+          idempotentReplay: false,
+        };
+      });
+    } catch (err) {
+      // Fallback for non-serialized concurrent DB adapters (e.g., PostgreSQL):
+      // map a concurrent unique-constraint collision on (group_id, idempotency_key)
+      // to either a clean idempotent replay or 409 IDEMPOTENCY_KEY_MISMATCH.
+      if (err instanceof UniqueConstraintError && idempotencyKey) {
+        const existing = await this.db.repos.settlements.findByIdempotencyKey(
+          groupId,
+          idempotencyKey,
+        );
+        if (existing) {
+          return resolveIdempotentReplay(existing, expectedPayload);
+        }
+      }
+      throw err;
+    }
+
+    if (txResult.idempotentReplay) {
+      return txResult;
+    }
 
     // FR-SET-04 & FR-SET-05: Email counterparty
     if (counterparty.status === 'INVITED' && inviteActionUrl && inviteRawToken) {
@@ -283,11 +364,7 @@ export class SettlementsService {
       });
     }
 
-    return {
-      settlement,
-      duplicatePendingWarning,
-      idempotentReplay: false,
-    };
+    return txResult;
   }
 
   async confirmSettlement(

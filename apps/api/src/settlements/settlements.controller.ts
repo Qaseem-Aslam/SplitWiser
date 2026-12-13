@@ -38,6 +38,7 @@ export class SettlementsController {
     return {
       settlement: result.settlement,
       duplicatePendingWarning: result.duplicatePendingWarning,
+      idempotentReplay: result.idempotentReplay,
     };
   }
 
