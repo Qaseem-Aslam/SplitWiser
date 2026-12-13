@@ -10,6 +10,7 @@
     "apps/*"
   ],
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "dev:api": "npm run dev --workspace=@splitwiser/api",
     "dev:web": "npm run dev --workspace=@splitwiser/web",
     "build": "npm run build --workspace=@splitwiser/shared && npm run build --workspace=@splitwiser/api && npm run build --workspace=@splitwiser/web",
