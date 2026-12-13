@@ -23,7 +23,7 @@ Friends, travelers, diners, and housemates rely on neutral expense-splitting led
 2. **Modern 3-Tap Mobile UX:** Progressive disclosure replaces cluttered multi-field forms; the 80% case (equal split paid by you) completes in seconds.
 3. **Built-In Payout Details Directory:** Friends store receive-only payout details once (Bank/IBAN, Venmo, GCash, Easypaisa, local wallets); anyone owing them copies the account details right inside the Settle Up flow.
 4. **Radical Trust & Transparency:** Full field-level **Transaction Edit History** directly on every expense screen, paired with **Two-Sided Settlement Confirmation** so nobody can unilaterally wipe a debt.
-5. **Email-Bound Security Without Friction:** Add unregistered friends by email immediately; they auto-inherit their ledgers upon Email Magic Link verification—zero open/manual placeholder claiming.
+5. **Email-Bound Security Without Friction:** Add unregistered friends by email immediately; they sign in anywhere (any browser, mobile PWA, or incognito window) with **Email + Password** after mandatory email verification and auto-inherit their ledgers—zero open/manual placeholder claiming and zero cross-browser Magic Link friction.
 
 ---
 
@@ -40,7 +40,7 @@ Friends, travelers, diners, and housemates rely on neutral expense-splitting led
 | In Scope (MVP — V1) | Explicitly Out of Scope (Non-Goals for MVP) |
 | :--- | :--- |
 | Mobile-first Web App / installable PWA | Native iOS / Android apps |
-| Email Magic Link authentication only | Google / Apple / Social OAuth, passwords, SMS OTP |
+| Email + Password authentication (bcrypt-hashed) with mandatory Email Verification & Forgot/Reset Password | Google / Apple / Social OAuth, Magic Link-only login, SMS OTP |
 | Persistent Groups (Groups-only model) | Standalone non-group 1-on-1 "Friends" tabs |
 | Curated multi-currency support (isolated per-currency balances) | Automatic FX conversion or cross-currency debt netting |
 | Unlimited expenses: Equal, Exact, Percentage, Shares + Multi-Payer | Receipt OCR scanning, line-item tax/tip splitting, recurring expenses |
@@ -61,14 +61,14 @@ Friends, travelers, diners, and housemates rely on neutral expense-splitting led
 ### 3.2 End-to-End User Journeys
 
 #### Journey 1: Creating a Group & Adding Unregistered Friends
-1. Maya signs in via **Email Magic Link** (`maya@example.com`).
+1. Maya signs in with her verified **Email + Password** (`maya@example.com`) from any browser, mobile PWA, or incognito window.
 2. She taps **+ New Group**, enters `"Lisbon Trip"`, picks a default currency (`EUR`), and adds Bilal (`bilal@example.com`, optional display name `"Bilal"`) and Sara (`sara@example.com`).
-3. SplitWiser creates `INVITED` email-bound user records for any unregistered emails and emails each an invite containing a one-time Magic Link.
+3. SplitWiser creates `INVITED` email-bound user records (`password_hash = null`, `email_verified_at = null`) for any unregistered emails and emails each a 7-day invite link (**Accept Invite & Set Password**).
 4. Maya immediately logs `"Airport Taxi — €45.00"` split equally among Maya, Bilal, and Sara—zero waiting for them to join.
 
 #### Journey 2: Invited Friend Auto-Inherits Ledgers
-1. Bilal opens the invite email on his phone and taps the **Magic Link** (or independently opens SplitWiser and enters `bilal@example.com`).
-2. Upon verifying the token, Bilal's account transitions `INVITED → ACTIVE`. He sets/confirms his display name.
+1. Bilal opens the invite email on his phone, taps **Accept Invite & Set Password**, and creates a password (or independently registers on SplitWiser with `bilal@example.com` + password and clicks the mandatory verification link sent to his inbox—even if that link opens in a different browser or device).
+2. Upon completing email verification, Bilal's account transitions `INVITED → ACTIVE`. He can now sign in with Email + Password in any browser, phone, or incognito window, and confirms/sets his display name.
 3. Bilal lands directly in **Lisbon Trip**, automatically seeing all groups, expenses, and balances tied strictly to `bilal@example.com`. He adds his **Payout Details** (e.g., Revolut / local bank) in his profile.
 
 #### Journey 3: Multiplayer Logging, Editing & Auditing an Expense
@@ -89,16 +89,18 @@ Friends, travelers, diners, and housemates rely on neutral expense-splitting led
 
 ## 4. Functional Requirements
 
-### 4.1 Authentication, Magic Links & Email-Bound Auto-Inheritance (`FR-AUTH`)
+### 4.1 Authentication, Email Verification & Email-Bound Auto-Inheritance (`FR-AUTH`)
+
+> **Product Rationale:** SplitWiser uses **Email + Password authentication (bcrypt-hashed)** with **mandatory email verification** instead of passwordless Magic Link-only login. This eliminates cross-browser, mobile PWA, and incognito login friction caused by email links opening in a different browser context, while strictly preserving SplitWiser's email-bound `INVITED → ACTIVE` auto-inheritance model. No Google/Apple/social OAuth and no SMS OTP are included in MVP.
 
 | ID | Requirement | Acceptance Criteria |
 | :--- | :--- | :--- |
-| **FR-AUTH-01** | **Email Magic Link Only** | Users authenticate solely by entering their email address and clicking a time-limited, single-use Magic Link sent to their inbox. No passwords and no Google/social OAuth exist in MVP. |
+| **FR-AUTH-01** | **Email + Password Registration & Mandatory Email Verification Gate** | Users sign up with email + password (minimum 8 characters, stored exclusively using **bcrypt** password hashing—never plaintext) and an optional display name. Newly registered accounts remain unverified (`email_verified_at = null`, `status = INVITED`) and **CANNOT sign in or view any groups** until they click a single-use, time-limited verification link sent to their email (**24-hour expiry**). Once verified (even if the link is opened in a different browser or device), the account transitions to `ACTIVE` and can sign in with email + password in any browser, phone, or incognito window. No Google/Apple/social OAuth and no SMS OTP exist in MVP. |
 | **FR-AUTH-02** | **Canonical Email Normalization** | All email addresses MUST be trimmed of leading/trailing whitespace and lowercased prior to storage, uniqueness checks, invite creation, and authentication matching (`Alex@Site.COM` ≡ `alex@site.com`). |
-| **FR-AUTH-03** | **Email-Bound Pending (`INVITED`) Users** | Any group member may add a participant to a group by entering an email address (plus an optional display name). If no account exists for that canonical email, the system creates an `INVITED` user record bound strictly to that email and dispatches an invite email. If an `INVITED` or `ACTIVE` record already exists for that email, the system links the existing record to the group without exposing membership in other groups. |
-| **FR-AUTH-04** | **Automatic Inheritance & Zero Manual Claiming** | When a user authenticates via Magic Link for an email with status `INVITED`, the account transitions to `ACTIVE` and automatically inherits **all** groups, expenses, edit references, and balances bound to that verified email—and *no other* accounts. There MUST be **no UI or API** allowing any user to manually claim, merge, or take over another placeholder account. |
-| **FR-AUTH-05** | **First-Time Profile Onboarding** | On first login (`INVITED → ACTIVE` or net-new signup), prompt the user to confirm/set their **Display Name** (pre-filled if provided by an inviter, editable by the user). Optionally offer a skippable prompt to add Payout Details. |
-| **FR-AUTH-06** | **Invite Resend & Token Expiry** | Magic Link tokens expire after a short window (recommended: **15 minutes** for login links, **7 days** for invite links—clicking an expired invite link prompts a 1-tap *"Send fresh login link to [email]"* button). Group members can resend an invite to an `INVITED` member (rate-limited). |
+| **FR-AUTH-03** | **Email-Bound Pending (`INVITED`) Users** | Any group member may add a participant to a group by entering an email address (plus an optional display name). If no account exists for that canonical email, the system creates an `INVITED` user record (`password_hash = null`, `email_verified_at = null`) bound strictly to that email and dispatches a **7-day invite link** (**Accept Invite & Set Password**). If an `INVITED` or `ACTIVE` record already exists for that email, the system links the existing record to the group without exposing membership in other groups. |
+| **FR-AUTH-04** | **Automatic Inheritance & Zero Manual Claiming** | Both accepting an invite link (setting a password via the single-use invite token) **and** registering independently with email + password followed by verifying email ownership transition the email-bound account from `INVITED` to `ACTIVE` and automatically inherit **all** groups, expenses, edit references, and balances bound strictly to that verified email—and *no other* accounts. An unverified signup using an invited friend's email MUST NOT grant access to any groups, expenses, or balances until email ownership is verified. There MUST be **no UI or API** allowing any user to manually claim, merge, or take over another placeholder account. |
+| **FR-AUTH-05** | **First-Time Profile Onboarding** | On first verified login (`INVITED → ACTIVE` via invite acceptance or net-new signup + verification), prompt the user to confirm/set their **Display Name** (pre-filled if provided by an inviter or at registration, editable by the user). Optionally offer a skippable prompt to add Payout Details. |
+| **FR-AUTH-06** | **Forgot/Reset Password, Session Revocation & Link Expiry/Resend** | Users can request a password reset email from the Sign In screen (rate-limited, with **zero account enumeration**—always returning a generic confirmation regardless of whether the email exists). Reset tokens are single-use, **SHA-256 hashed at rest**, expire in **15 minutes**, update the user's bcrypt password hash, and **immediately revoke all active sessions** for that user. Email verification links expire in **24 hours** and invite links expire in **7 days**; expired links prompt a rate-limited resend, and group members can resend an invite to an `INVITED` member (rate-limited). |
 | **FR-AUTH-07** | **Typo Recovery Guardrail** | To prevent cross-group hijacking, a member CANNOT edit the email address of an `INVITED` user in place. To fix a mistyped email (e.g., `bobb@` instead of `bob@`), a member adds the correct email, edits any affected expenses to reassign shares to the correct email, and then removes the mistyped `INVITED` user (allowed once their balances and expense references are zeroed/reassigned). |
 
 ---
@@ -185,7 +187,7 @@ stateDiagram-v2
 | **FR-SET-02** | **Strict Two-Sided Confirmation** | Every newly created settlement starts in `PENDING_CONFIRMATION` and requires the **counterparty** (the user who did *not* initiate it) to tap **Confirm** or **Reject**. The initiator CANNOT confirm their own settlement, but MAY **Cancel** it while `PENDING_CONFIRMATION`. |
 | **FR-SET-03** | **Pending vs. Confirmed Balance Treatment** | • `PENDING_CONFIRMATION` settlements do **NOT** modify Confirmed Balances or Simplified Debts until `CONFIRMED`.<br>• Active pending settlements are displayed prominently in a **"Pending Confirmations"** section at the top of the Group screen (with inline **Confirm / Reject** buttons for the counterparty, or **Cancel** for the initiator).<br>• If a user opens Settle Up for a pair/currency that already has a `PENDING_CONFIRMATION` settlement, show an explicit warning banner (*"You already have a pending $40.00 settlement with Maya"*) to prevent accidental double payment. |
 | **FR-SET-04** | **Notifications on State Transitions** | Send transactional emails for key settlement transitions: (1) Settlement requested → email counterparty with direct link to Confirm/Reject; (2) Settlement confirmed/rejected → email initiator with outcome (and rejection note, if provided). |
-| **FR-SET-05** | **Settling with an `INVITED` (Unregistered) User** | An `ACTIVE` user MAY record a settlement with an `INVITED` user. It enters `PENDING_CONFIRMATION` and emails the `INVITED` user a Magic Link invitation (*"[Name] recorded a €30.00 Cash settlement with you — sign in to confirm or reject"*). Confirmed balances only update once the `INVITED` user verifies their email and confirms. |
+| **FR-SET-05** | **Settling with an `INVITED` (Unregistered) User** | An `ACTIVE` user MAY record a settlement with an `INVITED` user. It enters `PENDING_CONFIRMATION` and emails the `INVITED` user an **Accept Invite & Set Password** link (*"[Name] recorded a €30.00 Cash settlement with you — verify your email and set a password to confirm or reject"*). Confirmed balances only update once the `INVITED` user verifies their email, activates their account (`INVITED → ACTIVE`), and confirms. |
 | **FR-SET-06** | **Settlement Immutability** | Settlements cannot be edited in place. To fix a typo while `PENDING_CONFIRMATION`, the initiator cancels and submits a new settlement. Once `CONFIRMED`, a settlement is permanently immutable; any subsequent correction must be logged as a new offsetting settlement (requiring two-sided confirmation). |
 
 ---
@@ -212,9 +214,9 @@ stateDiagram-v2
 | **5** | **Concurrent Edit by Two Members (No WebSockets)** | Alice & Bob both load Expense `v2`. Alice saves first → `v3`. Bob submits with `expected_version = 2` → server returns `409 Conflict`. Bob sees *"Updated by Alice just now"* and must reload `v3` before re-applying changes. Zero silent data loss. |
 | **6** | **Partial Settlement + Over-Settlement** | Bob owes Alice `$50`. Bob logs `$20 Cash` (Confirmed) → remaining debt `$30`. If Bob logs `$60` (Confirmed) → balance flips cleanly to Alice owing Bob `$10`. *(Warn user in UI if entered settlement amount exceeds current suggested debt, while still allowing confirmation.)* |
 | **7** | **Duplicate Settlement Click / Double-Submit** | Client disables submit while in flight and sends an idempotency key. If a `PENDING_CONFIRMATION` settlement already exists for the same `(group, pair, currency)`, UI warns the user before allowing another pending settlement. |
-| **8** | **Settling With an `INVITED` User** | Allowed; settlement stays `PENDING_CONFIRMATION` until the `INVITED` email authenticates via Magic Link and taps **Confirm**. Does not alter confirmed balances prematurely. |
+| **8** | **Settling With an `INVITED` User** | Allowed; settlement stays `PENDING_CONFIRMATION` until the `INVITED` user verifies their email (via the invite link or independent signup + verification link), signs in, and taps **Confirm**. Does not alter confirmed balances prematurely. |
 | **9** | **Email Case Sensitivity & Whitespace** | Inviting `"  Sara.K@Gmail.com "` and signing in with `"sara.k@gmail.com"` resolve to the exact same canonical account. |
-| **10** | **Invited to Multiple Groups Before Signing Up** | Maya invites `sam@x.com` to Group A; Omar invites `sam@x.com` to Group B. One `INVITED` account record exists for `sam@x.com`. Neither group reveals the other. When Sam logs in via Magic Link, Sam immediately sees both Group A and Group B. |
+| **10** | **Invited to Multiple Groups Before Signing Up (and Unverified Signup Gate)** | Maya invites `sam@x.com` to Group A; Omar invites `sam@x.com` to Group B. One `INVITED` account record exists for `sam@x.com` (`password_hash = null`, `email_verified_at = null`). Neither group reveals the other. An unverified registration using `sam@x.com` CANNOT sign in or view either group. Once Sam accepts an invite link (setting a password) or registers independently and verifies email ownership, his account transitions `INVITED → ACTIVE` and immediately sees both Group A and Group B. |
 | **11** | **Typo in Invited Friend's Email** | Cannot rename email on `INVITED` user in place. Member adds the correct email, edits affected expenses to swap participant, and removes the typo `INVITED` member once their balance is `0` across all currencies. |
 | **12** | **Soft-Deleting an Expense That Caused a Balance** | Balances recalculate immediately excluding the deleted expense. Soft-delete event is recorded in Expense Edit History & Group Activity; any active member can click **Restore** to reinstate it (creating a `RESTORED` revision). |
 | **13** | **Toggling Simplify Debts ON/OFF Mid-Group** | Purely changes the balance presentation/suggestion layer. Zero mutations to expenses or settlements; net balance per member per currency remains strictly invariant. |
@@ -236,7 +238,7 @@ stateDiagram-v2
 
 | Screen | Primary Purpose & Core Components |
 | :--- | :--- |
-| **1. Sign In / Magic Link** | Single email input → *"Send Magic Link"* → Check-inbox state with resend timer. |
+| **1. Auth (Sign In, Register, Verify Email, Accept Invite & Forgot/Reset Password)** | • **Sign In:** Email + Password inputs, *Sign In* CTA, *Forgot password?* link, and resend-verification prompt if unverified.<br>• **Register:** Email + Password (min 8 chars) + optional Display Name → Check-inbox verification state with rate-limited resend.<br>• **Verify Email / Accept Invite:** Token landing screens (Verify Email activates account for sign-in from any browser/device; Accept Invite sets password and activates `INVITED → ACTIVE`).<br>• **Forgot / Reset Password:** Non-enumerating reset request form + 15-minute token password-reset form. |
 | **2. Groups Home** | List of Active Groups (each showing group name + per-currency net summary badge + pending confirmation dot), `+ New Group` CTA, Archived Groups toggle, Profile/Payout Details icon. |
 | **3. Group Detail (Hub)** | • **Top Hero Card:** Your net balance per currency + primary **Settle Up** CTA + Refresh button (`Updated Xm ago`).<br>• **Pinned Pending Settlements Banner:** Actionable `Confirm / Reject` or `Cancel` cards.<br>• **Segmented Tabs:** `Expenses` (chronological feed with `"Edited"` badges) \| `Balances` (Simplified / Pairwise breakdown + `"Why?"` expander + Settle CTA per row) \| `Activity` (full group audit feed).<br>• **Floating `+ Add Expense` CTA.** |
 | **4. Add / Edit Expense Sheet** | Amount + Currency pill, Description, Date, `Paid by [You ▾]` (opens multi-payer selector), `Split [Equally ▾]` (opens Equal / Exact / % / Shares selector with live validation counter), Notes, Save CTA. |
@@ -252,7 +254,12 @@ stateDiagram-v2
 * **PWA Installability:** Valid `manifest.webmanifest`, app icons, viewport configuration, and service worker supporting clean home-screen installation and fast repeat shell loading (note: offline *write* queuing is out of scope for MVP; show a clean offline banner when network is unavailable).
 * **Performance Targets:** First Contentful Paint `< 1.5s` on 4G mobile; expense save & balance recalculation p95 API latency `< 400ms`.
 * **Accounting Precision:** 100% integer minor-unit persistence (`BIGINT` / 64-bit integer) across database, API payloads, and UI calculations; zero floating-point currency arithmetic.
-* **Authentication & Token Security:** Magic Link tokens must be cryptographically random (≥ 256 bits), stored hashed at rest, single-use (invalidated immediately upon consumption), and rate-limited per email and IP to prevent inbox flooding/enumeration abuse.
+* **Authentication, Password & Token Security:**
+  * **Password Hashing:** User passwords (min 8 characters) MUST be hashed with **bcrypt** (cost factor `>= 10`)—never stored or logged in plaintext.
+  * **Single-Use Hashed Tokens:** All email verification (24-hour expiry), invite (7-day expiry), and password reset (15-minute expiry) tokens MUST be cryptographically random (`>= 256` bits), **SHA-256 hashed at rest**, and single-use (invalidated immediately upon consumption).
+  * **Mandatory Email Verification Gate:** Unverified accounts (`email_verified_at = null`, `status = INVITED`) MUST be blocked at the server from signing in or accessing any groups, expenses, settlements, or payout details until email ownership is verified.
+  * **Session Security & Revocation:** Authenticated sessions MUST use `HttpOnly`, `Secure`, `SameSite` session cookies. Completing a password reset MUST immediately revoke all active sessions for that user.
+  * **Brute-Force, Rate Limiting & Anti-Enumeration:** Login, registration, verification/invite resends, and password-reset endpoints MUST be rate-limited per IP and per email to prevent credential stuffing and inbox flooding. Password-reset requests MUST always return a generic confirmation with zero account enumeration.
 * **Authorization & PII Protection:** Strict server-side authorization on every group, expense, settlement, and payout endpoint:
   * Users can ONLY read/write groups where they are an active member.
   * Payout details are strictly scoped to authenticated shared-group peers (`FR-PAY-04`), encrypted at rest and always transmitted over HTTPS/TLS.
@@ -267,7 +274,7 @@ The following implementation details are intentionally left to engineering (with
 
 1. **Tech Stack & Hosting:** Frontend framework, PWA tooling, backend runtime, and relational database (must support ACID transactions for expense + revision writes and optimistic locking).
 2. **Sync Refresh Cadence:** Whether to rely purely on navigation/focus/manual refresh (`FR-SYNC-03`) or add optional lightweight background polling (e.g., every 60s on active Group screen)—explicitly **no WebSockets/live sync** for MVP.
-3. **Transactional Email Provider:** Provider choice for Magic Links, group invites, and settlement confirmation emails (must deliver login links within `< 5s` p95 with high inbox deliverability).
+3. **Transactional Email Provider:** Provider choice for email verification links, group invites, password reset emails, and settlement confirmation emails (must deliver auth/reset links within `< 5s` p95 with high inbox deliverability).
 4. **Debt Simplification Algorithm Variant:** Exact min-cash-flow algorithm (e.g., exact subset-matching for small groups `<= 12` members with greedy largest-debtor-to-largest-creditor fallback for larger groups), provided it satisfies all invariants in `FR-BAL-03`.
 5. **Curated Initial Currency List:** Final JSON/enum list of ~25–35 common ISO 4217 currencies (must include USD, EUR, GBP, CAD, AUD, PKR, PHP, INR, AED, SAR, SGD, MYR, JPY, KRW, CHF, MXN, BRL, THB, IDR, VND, etc., with exact ISO minor-unit exponents and symbols).
-6. **Session Management Strategy:** HTTP-only secure session cookies vs. JWT/refresh tokens, and session duration (recommended: long-lived 30-day rolling session so mobile PWA users rarely re-authenticate).
+6. **Session Management Strategy:** Server-backed `HttpOnly`, `Secure` session cookies (supporting immediate revocation of all active sessions on password reset) and session duration (recommended: long-lived 30-day rolling session so mobile PWA users rarely re-authenticate).
