@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import {
   canonicalizeEmail,
   computeGroupBalances,
@@ -68,6 +68,8 @@ interface QueuedInviteEmail {
 
 @Injectable()
 export class GroupsService {
+  private readonly logger = new Logger(GroupsService.name);
+
   constructor(
     @Inject(DATABASE_PROVIDER)
     private readonly db: IDatabaseProvider,
@@ -127,6 +129,12 @@ export class GroupsService {
 
       const myBalances: Array<{ currencyCode: string; netMinor: number }> = [];
       for (const b of breakdowns) {
+        if (b.integrityError) {
+          this.logger.warn(
+            `Ledger integrity fault in group ${group.id} (${b.currencyCode}): ${b.integrityError}`,
+          );
+          continue;
+        }
         const entry = b.memberBalances.find((m) => m.userId === userId);
         if (entry && entry.netMinor !== 0) {
           myBalances.push({ currencyCode: b.currencyCode, netMinor: entry.netMinor });
@@ -315,6 +323,14 @@ export class GroupsService {
       settlements,
       simplifyDebts: group.simplifyDebts,
     });
+
+    for (const b of balances) {
+      if (b.integrityError) {
+        this.logger.warn(
+          `Ledger integrity fault in group ${groupId} (${b.currencyCode}): ${b.integrityError}`,
+        );
+      }
+    }
 
     return {
       group,

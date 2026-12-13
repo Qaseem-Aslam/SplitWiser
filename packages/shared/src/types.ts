@@ -215,6 +215,11 @@ export interface CurrencyBalanceBreakdown {
   pairwiseTransfers: SuggestedTransfer[];
   activeTransfers: SuggestedTransfer[]; // respects group.simplifyDebts
   isSettled: boolean;
+  /**
+   * Non-null when this currency's ledger violates accounting invariants (e.g. non-zero sum
+   * or unsafe numbers). Faults are isolated per currency so healthy currencies still load.
+   */
+  integrityError?: string | null;
 }
 
 export interface DevEmailMessage {

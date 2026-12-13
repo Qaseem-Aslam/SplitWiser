@@ -234,6 +234,11 @@ export function SettleUpModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
+  const selectedBreakdown = useMemo(
+    () => balances.find((b) => b.currencyCode === currencyCode) ?? null,
+    [balances, currencyCode],
+  );
+
   const suggestedMinor = useMemo(
     () => findSuggestedAmount(balances, fromUserId, toUserId, currencyCode),
     [balances, fromUserId, toUserId, currencyCode],
@@ -378,6 +383,20 @@ export function SettleUpModal({
           {balancesChangedNotice && !refreshingBalances && (
             <div className="notice-info px-3 py-2 text-[12px]">
               Balances updated just now to reflect recent group changes.
+            </div>
+          )}
+
+          {selectedBreakdown?.integrityError && (
+            <div className="notice-pending p-3 text-[12px] flex items-start gap-2" role="alert">
+              <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <div className="font-semibold text-[#78350F]">
+                  Suggested balances for {currencyCode} are unavailable
+                </div>
+                <p className="text-[#78350F] leading-relaxed">
+                  {selectedBreakdown.integrityError} Other currencies in this group are unaffected.
+                </p>
+              </div>
             </div>
           )}
 

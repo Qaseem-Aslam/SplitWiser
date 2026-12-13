@@ -148,10 +148,11 @@ export function GroupWorkspace({
     return m.displayName;
   };
 
-  // Current user's isolated per-currency net balances
+  // Current user's isolated per-currency net balances (excluding corrupted currencies)
   const myCurrencyBalances = useMemo(() => {
     const list: Array<{ currencyCode: string; netMinor: number }> = [];
     for (const b of balances) {
+      if (b.integrityError) continue;
       const me = b.memberBalances.find((mb) => mb.userId === currentUserId);
       if (me && me.netMinor !== 0) {
         list.push({ currencyCode: b.currencyCode, netMinor: me.netMinor });
@@ -159,6 +160,11 @@ export function GroupWorkspace({
     }
     return list;
   }, [balances, currentUserId]);
+
+  const corruptedCurrencies = useMemo(
+    () => balances.filter((b) => Boolean(b.integrityError)),
+    [balances],
+  );
 
   const pendingSettlements = useMemo(
     () => settlements.filter((s) => s.status === 'PENDING_CONFIRMATION'),
@@ -481,23 +487,37 @@ export function GroupWorkspace({
         {/* Isolated Per-Currency Net Position Strip (Zero FX Conversion) */}
         <div className="mt-4 pt-4 border-t border-[#E3E8EF] flex items-center gap-2 flex-wrap">
           <span className="text-[12px] font-medium text-[#526277] mr-1">Your net balance:</span>
-          {myCurrencyBalances.length === 0 ? (
+          {myCurrencyBalances.length === 0 && corruptedCurrencies.length === 0 ? (
             <span className="pill pill-owed">
               <Check className="w-3.5 h-3.5" />
               All settled up
             </span>
           ) : (
-            myCurrencyBalances.map((cb) => (
-              <span
-                key={cb.currencyCode}
-                className={`pill tabular ${cb.netMinor > 0 ? 'pill-owed' : 'pill-owe'}`}
-              >
-                {cb.netMinor > 0 ? 'You are owed ' : 'You owe '}
-                <strong className="font-semibold">
-                  {formatMinorUnits(Math.abs(cb.netMinor), cb.currencyCode)}
-                </strong>
-              </span>
-            ))
+            <>
+              {myCurrencyBalances.map((cb) => (
+                <span
+                  key={cb.currencyCode}
+                  className={`pill tabular ${cb.netMinor > 0 ? 'pill-owed' : 'pill-owe'}`}
+                >
+                  {cb.netMinor > 0 ? 'You are owed ' : 'You owe '}
+                  <strong className="font-semibold">
+                    {formatMinorUnits(Math.abs(cb.netMinor), cb.currencyCode)}
+                  </strong>
+                </span>
+              ))}
+              {corruptedCurrencies.map((b) => (
+                <button
+                  key={b.currencyCode}
+                  type="button"
+                  onClick={() => setActiveTab('balances')}
+                  title={b.integrityError ?? undefined}
+                  className="pill pill-pending cursor-pointer"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>{b.currencyCode} balance issue</span>
+                </button>
+              ))}
+            </>
           )}
         </div>
       </section>
@@ -886,6 +906,7 @@ export function GroupWorkspace({
             ) : (
               <div className="space-y-4">
                 {balances.map((breakdown) => {
+                  const hasIntegrityError = Boolean(breakdown.integrityError);
                   const mathExpanded = Boolean(expandedMathCurrencies[breakdown.currencyCode]);
                   return (
                     <div
@@ -897,175 +918,206 @@ export function GroupWorkspace({
                           <span className="text-[14px] font-semibold text-[#0F172A] tabular">
                             {breakdown.currencyCode} ledger
                           </span>
-                          <span
-                            className={`pill ${
-                              breakdown.isSettled ? 'pill-owed' : 'pill-neutral'
-                            }`}
-                          >
-                            {breakdown.isSettled
-                              ? 'Settled'
-                              : `${breakdown.activeTransfers.length} transfer${
-                                  breakdown.activeTransfers.length === 1 ? '' : 's'
-                                }`}
-                          </span>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedMathCurrencies((prev) => ({
-                              ...prev,
-                              [breakdown.currencyCode]: !prev[breakdown.currencyCode],
-                            }))
-                          }
-                          className="btn btn-ghost btn-sm text-[#2563EB]"
-                        >
-                          <HelpCircle className="w-3.5 h-3.5" />
-                          <span>How is this calculated?</span>
-                          {mathExpanded ? (
-                            <ChevronUp className="w-3.5 h-3.5" />
+                          {hasIntegrityError ? (
+                            <span className="pill pill-pending">
+                              <AlertTriangle className="w-3 h-3" />
+                              Data issue
+                            </span>
                           ) : (
-                            <ChevronDown className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      </div>
-
-                      {/* Member Net Positions */}
-                      <div className="p-4 border-b border-[#E3E8EF]">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          {breakdown.memberBalances.map((mb) => (
-                            <div
-                              key={mb.userId}
-                              className="flex items-center justify-between gap-2 px-3 py-2 rounded-[8px] border border-[#E3E8EF] bg-[#F9FAFC]"
+                            <span
+                              className={`pill ${
+                                breakdown.isSettled ? 'pill-owed' : 'pill-neutral'
+                              }`}
                             >
-                              <span className="flex items-center gap-2 min-w-0">
-                                <span
-                                  className="w-2.5 h-2.5 rounded-full shrink-0"
-                                  style={{
-                                    backgroundColor: getMemberColor(mb.userId, allMembers),
-                                  }}
-                                />
-                                <span className="text-[13px] font-medium text-[#0F172A] truncate">
-                                  {memberName(mb.userId)}
-                                </span>
-                              </span>
-
-                              {mb.netMinor > 0 ? (
-                                <span className="text-[13px] font-semibold text-[#047857] tabular shrink-0">
-                                  Owed {formatMinorUnits(mb.netMinor, breakdown.currencyCode)}
-                                </span>
-                              ) : mb.netMinor < 0 ? (
-                                <span className="text-[13px] font-semibold text-[#BE123C] tabular shrink-0">
-                                  Owes {formatMinorUnits(Math.abs(mb.netMinor), breakdown.currencyCode)}
-                                </span>
-                              ) : (
-                                <span className="text-[12px] text-[#526277] shrink-0">Settled</span>
-                              )}
-                            </div>
-                          ))}
+                              {breakdown.isSettled
+                                ? 'Settled'
+                                : `${breakdown.activeTransfers.length} transfer${
+                                    breakdown.activeTransfers.length === 1 ? '' : 's'
+                                  }`}
+                            </span>
+                          )}
                         </div>
-                      </div>
 
-                      {/* Suggested / Active Transfers */}
-                      <div className="divide-y divide-[#E3E8EF]">
-                        {breakdown.activeTransfers.length === 0 ? (
-                          <div className="px-4 py-4 text-[13px] text-[#047857] flex items-center gap-2">
-                            <Check className="w-4 h-4" />
-                            <span>Everyone is settled up in {breakdown.currencyCode}.</span>
-                          </div>
-                        ) : (
-                          breakdown.activeTransfers.map((tr, idx) => {
-                            const involvesMe =
-                              tr.fromUserId === currentUserId || tr.toUserId === currentUserId;
-                            return (
-                              <div
-                                key={`${tr.fromUserId}-${tr.toUserId}-${idx}`}
-                                className="px-4 py-3 flex items-center justify-between gap-3 flex-wrap"
-                              >
-                                <div className="flex items-center gap-2 text-[13px] min-w-0">
-                                  <span className="font-semibold text-[#0F172A]">
-                                    {memberName(tr.fromUserId)}
-                                  </span>
-                                  <ArrowRight className="w-3.5 h-3.5 text-[#526277] shrink-0" />
-                                  <span className="font-semibold text-[#0F172A]">
-                                    {memberName(tr.toUserId)}
-                                  </span>
-                                  <span className="pill pill-neutral tabular font-semibold text-[#0F172A]">
-                                    {formatMinorUnits(tr.amount, tr.currencyCode)}
-                                  </span>
-                                </div>
-
-                                {involvesMe && !group.isArchived && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      onOpenSettleUp({
-                                        fromUserId: tr.fromUserId,
-                                        toUserId: tr.toUserId,
-                                        currencyCode: tr.currencyCode,
-                                        amountMinor: tr.amount,
-                                      })
-                                    }
-                                    className="btn btn-primary btn-sm"
-                                  >
-                                    <span>Settle</span>
-                                  </button>
-                                )}
-                              </div>
-                            );
-                          })
+                        {!hasIntegrityError && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedMathCurrencies((prev) => ({
+                                ...prev,
+                                [breakdown.currencyCode]: !prev[breakdown.currencyCode],
+                              }))
+                            }
+                            className="btn btn-ghost btn-sm text-[#2563EB]"
+                          >
+                            <HelpCircle className="w-3.5 h-3.5" />
+                            <span>How is this calculated?</span>
+                            {mathExpanded ? (
+                              <ChevronUp className="w-3.5 h-3.5" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5" />
+                            )}
+                          </button>
                         )}
                       </div>
 
-                      {/* Expandable "How is this calculated?" Breakdown (FR-BAL-05) */}
-                      {mathExpanded && (
-                        <div className="px-4 py-3.5 bg-[#F9FAFC] border-t border-[#E3E8EF] space-y-3 text-[12px] text-[#334155]">
-                          <p className="leading-relaxed">
-                            Each member’s net {breakdown.currencyCode} balance equals{' '}
-                            <strong>total paid − total owed + confirmed settlements paid − confirmed settlements received</strong>.
-                            Pending settlements are excluded until confirmed. Zero exchange-rate conversion is applied across currencies.
-                          </p>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div className="rounded-[8px] border border-[#E3E8EF] bg-white p-3">
-                              <div className="font-semibold text-[#0F172A] mb-1.5">
-                                Simplified transfers ({breakdown.simplifiedTransfers.length})
-                                {group.simplifyDebts && ' · Active'}
+                      {hasIntegrityError ? (
+                        <div className="p-4">
+                          <div className="notice-pending p-4 flex items-start gap-2.5" role="alert">
+                            <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+                            <div className="space-y-1 text-[13px]">
+                              <div className="font-semibold text-[#78350F]">
+                                Unable to reconcile {breakdown.currencyCode} balances
                               </div>
-                              {breakdown.simplifiedTransfers.length === 0 ? (
-                                <p className="text-[#526277]">No transfers needed.</p>
-                              ) : (
-                                <ul className="space-y-1 tabular">
-                                  {breakdown.simplifiedTransfers.map((t, i) => (
-                                    <li key={i}>
-                                      {memberName(t.fromUserId)} pays {memberName(t.toUserId)}{' '}
-                                      <strong>{formatMinorUnits(t.amount, t.currencyCode)}</strong>
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
-
-                            <div className="rounded-[8px] border border-[#E3E8EF] bg-white p-3">
-                              <div className="font-semibold text-[#0F172A] mb-1.5">
-                                Exact pairwise debts ({breakdown.pairwiseTransfers.length})
-                                {!group.simplifyDebts && ' · Active'}
-                              </div>
-                              {breakdown.pairwiseTransfers.length === 0 ? (
-                                <p className="text-[#526277]">No pairwise debts.</p>
-                              ) : (
-                                <ul className="space-y-1 tabular">
-                                  {breakdown.pairwiseTransfers.map((t, i) => (
-                                    <li key={i}>
-                                      {memberName(t.fromUserId)} owes {memberName(t.toUserId)}{' '}
-                                      <strong>{formatMinorUnits(t.amount, t.currencyCode)}</strong>
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
+                              <p className="text-[12px] text-[#78350F] leading-relaxed">
+                                {breakdown.integrityError}
+                              </p>
+                              <p className="text-[12px] text-[#92400E] leading-relaxed">
+                                Other currencies in this group are unaffected. Review or edit recent{' '}
+                                {breakdown.currencyCode} expenses to resolve this discrepancy.
+                              </p>
                             </div>
                           </div>
                         </div>
+                      ) : (
+                        <>
+                          {/* Member Net Positions */}
+                          <div className="p-4 border-b border-[#E3E8EF]">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              {breakdown.memberBalances.map((mb) => (
+                                <div
+                                  key={mb.userId}
+                                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-[8px] border border-[#E3E8EF] bg-[#F9FAFC]"
+                                >
+                                  <span className="flex items-center gap-2 min-w-0">
+                                    <span
+                                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                                      style={{
+                                        backgroundColor: getMemberColor(mb.userId, allMembers),
+                                      }}
+                                    />
+                                    <span className="text-[13px] font-medium text-[#0F172A] truncate">
+                                      {memberName(mb.userId)}
+                                    </span>
+                                  </span>
+
+                                  {mb.netMinor > 0 ? (
+                                    <span className="text-[13px] font-semibold text-[#047857] tabular shrink-0">
+                                      Owed {formatMinorUnits(mb.netMinor, breakdown.currencyCode)}
+                                    </span>
+                                  ) : mb.netMinor < 0 ? (
+                                    <span className="text-[13px] font-semibold text-[#BE123C] tabular shrink-0">
+                                      Owes {formatMinorUnits(Math.abs(mb.netMinor), breakdown.currencyCode)}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[12px] text-[#526277] shrink-0">Settled</span>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Suggested / Active Transfers */}
+                          <div className="divide-y divide-[#E3E8EF]">
+                            {breakdown.activeTransfers.length === 0 ? (
+                              <div className="px-4 py-4 text-[13px] text-[#047857] flex items-center gap-2">
+                                <Check className="w-4 h-4" />
+                                <span>Everyone is settled up in {breakdown.currencyCode}.</span>
+                              </div>
+                            ) : (
+                              breakdown.activeTransfers.map((tr, idx) => {
+                                const involvesMe =
+                                  tr.fromUserId === currentUserId || tr.toUserId === currentUserId;
+                                return (
+                                  <div
+                                    key={`${tr.fromUserId}-${tr.toUserId}-${idx}`}
+                                    className="px-4 py-3 flex items-center justify-between gap-3 flex-wrap"
+                                  >
+                                    <div className="flex items-center gap-2 text-[13px] min-w-0">
+                                      <span className="font-semibold text-[#0F172A]">
+                                        {memberName(tr.fromUserId)}
+                                      </span>
+                                      <ArrowRight className="w-3.5 h-3.5 text-[#526277] shrink-0" />
+                                      <span className="font-semibold text-[#0F172A]">
+                                        {memberName(tr.toUserId)}
+                                      </span>
+                                      <span className="pill pill-neutral tabular font-semibold text-[#0F172A]">
+                                        {formatMinorUnits(tr.amount, tr.currencyCode)}
+                                      </span>
+                                    </div>
+
+                                    {involvesMe && !group.isArchived && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          onOpenSettleUp({
+                                            fromUserId: tr.fromUserId,
+                                            toUserId: tr.toUserId,
+                                            currencyCode: tr.currencyCode,
+                                            amountMinor: tr.amount,
+                                          })
+                                        }
+                                        className="btn btn-primary btn-sm"
+                                      >
+                                        <span>Settle</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+
+                          {/* Expandable "How is this calculated?" Breakdown (FR-BAL-05) */}
+                          {mathExpanded && (
+                            <div className="px-4 py-3.5 bg-[#F9FAFC] border-t border-[#E3E8EF] space-y-3 text-[12px] text-[#334155]">
+                              <p className="leading-relaxed">
+                                Each member’s net {breakdown.currencyCode} balance equals{' '}
+                                <strong>total paid − total owed + confirmed settlements paid − confirmed settlements received</strong>.
+                                Pending settlements are excluded until confirmed. Zero exchange-rate conversion is applied across currencies.
+                              </p>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="rounded-[8px] border border-[#E3E8EF] bg-white p-3">
+                                  <div className="font-semibold text-[#0F172A] mb-1.5">
+                                    Simplified transfers ({breakdown.simplifiedTransfers.length})
+                                    {group.simplifyDebts && ' · Active'}
+                                  </div>
+                                  {breakdown.simplifiedTransfers.length === 0 ? (
+                                    <p className="text-[#526277]">No transfers needed.</p>
+                                  ) : (
+                                    <ul className="space-y-1 tabular">
+                                      {breakdown.simplifiedTransfers.map((t, i) => (
+                                        <li key={i}>
+                                          {memberName(t.fromUserId)} pays {memberName(t.toUserId)}{' '}
+                                          <strong>{formatMinorUnits(t.amount, t.currencyCode)}</strong>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+
+                                <div className="rounded-[8px] border border-[#E3E8EF] bg-white p-3">
+                                  <div className="font-semibold text-[#0F172A] mb-1.5">
+                                    Exact pairwise debts ({breakdown.pairwiseTransfers.length})
+                                    {!group.simplifyDebts && ' · Active'}
+                                  </div>
+                                  {breakdown.pairwiseTransfers.length === 0 ? (
+                                    <p className="text-[#526277]">No pairwise debts.</p>
+                                  ) : (
+                                    <ul className="space-y-1 tabular">
+                                      {breakdown.pairwiseTransfers.map((t, i) => (
+                                        <li key={i}>
+                                          {memberName(t.fromUserId)} owes {memberName(t.toUserId)}{' '}
+                                          <strong>{formatMinorUnits(t.amount, t.currencyCode)}</strong>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
                   );

@@ -10,6 +10,7 @@ import {
 import { AuthScreen } from './components/AuthScreen.js';
 import { CreateGroupModal } from './components/CreateGroupModal.js';
 import { DevInboxDrawer } from './components/DevInboxDrawer.js';
+import { ErrorBoundary } from './components/ErrorBoundary.js';
 import { ExpenseInspector } from './components/ExpenseInspector.js';
 import { ExpenseModal } from './components/ExpenseModal.js';
 import { GroupWorkspace } from './components/GroupWorkspace.js';
@@ -484,78 +485,80 @@ export function App() {
             </div>
           )}
 
-          {activeSection === 'profile' ? (
-            <ProfileView
-              user={user}
-              onUserUpdated={setUser}
-              onSignOut={() => void handleSignOut()}
-              onNotify={notify}
-            />
-          ) : !selectedGroupId ? (
-            <div className="flex-1 flex items-center justify-center p-6">
-              <div className="panel p-8 max-w-md w-full text-center">
-                <div className="w-11 h-11 rounded-[10px] bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] mx-auto flex items-center justify-center mb-4">
-                  <Users className="w-5 h-5" />
+          <ErrorBoundary resetKey={selectedGroupId ?? activeSection}>
+            {activeSection === 'profile' ? (
+              <ProfileView
+                user={user}
+                onUserUpdated={setUser}
+                onSignOut={() => void handleSignOut()}
+                onNotify={notify}
+              />
+            ) : !selectedGroupId ? (
+              <div className="flex-1 flex items-center justify-center p-6">
+                <div className="panel p-8 max-w-md w-full text-center">
+                  <div className="w-11 h-11 rounded-[10px] bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] mx-auto flex items-center justify-center mb-4">
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <h1 className="text-[18px] font-semibold text-[#0F172A]">
+                    Create your first group
+                  </h1>
+                  <p className="text-[13px] text-[#526277] mt-1.5 leading-relaxed">
+                    Track trip expenses, apartment bills, or shared dinners with crystal-clear balances and edit history.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setCreateGroupOpen(true)}
+                    className="btn btn-primary mt-5"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>New group</span>
+                  </button>
                 </div>
-                <h1 className="text-[18px] font-semibold text-[#0F172A]">
-                  Create your first group
-                </h1>
-                <p className="text-[13px] text-[#526277] mt-1.5 leading-relaxed">
-                  Track trip expenses, apartment bills, or shared dinners with crystal-clear balances and edit history.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setCreateGroupOpen(true)}
-                  className="btn btn-primary mt-5"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>New group</span>
-                </button>
               </div>
-            </div>
-          ) : groupError && !groupDetail ? (
-            <div className="max-w-[720px] w-full mx-auto p-6">
-              <div className="notice-conflict p-4 text-[13px] flex items-center justify-between gap-3">
-                <span>{groupError}</span>
-                <button
-                  type="button"
-                  onClick={() => void handleRefreshAll()}
-                  className="btn btn-secondary btn-sm shrink-0"
-                >
-                  Retry
-                </button>
+            ) : groupError && !groupDetail ? (
+              <div className="max-w-[720px] w-full mx-auto p-6">
+                <div className="notice-conflict p-4 text-[13px] flex items-center justify-between gap-3">
+                  <span>{groupError}</span>
+                  <button
+                    type="button"
+                    onClick={() => void handleRefreshAll()}
+                    className="btn btn-secondary btn-sm shrink-0"
+                  >
+                    Retry
+                  </button>
+                </div>
               </div>
-            </div>
-          ) : !groupDetail ? (
-            <div className="flex-1 flex items-center justify-center p-8 text-[13px] text-[#526277]">
-              Loading group ledger...
-            </div>
-          ) : (
-            <GroupWorkspace
-              detail={groupDetail}
-              currentUserId={user.id}
-              selectedExpenseId={selectedExpenseId}
-              includeDeleted={includeDeleted}
-              onToggleIncludeDeleted={(next) => setIncludeDeleted(next)}
-              refreshing={loadingGroup}
-              lastSyncedAtMs={lastSyncedAtMs}
-              onRefresh={handleRefreshAll}
-              onSelectExpense={(expenseId) => setSelectedExpenseId(expenseId)}
-              onOpenAddExpense={() => {
-                setEditingExpense(null);
-                setExpenseModalOpen(true);
-              }}
-              onOpenSettleUp={(preset) => {
-                setSettlePreset(preset ?? null);
-                setSettleModalOpen(true);
-              }}
-              onOpenPeerPayouts={(userId, displayName) =>
-                setPeerPayoutTarget({ userId, displayName })
-              }
-              onGroupMutated={handleGroupMutated}
-              onNotify={notify}
-            />
-          )}
+            ) : !groupDetail ? (
+              <div className="flex-1 flex items-center justify-center p-8 text-[13px] text-[#526277]">
+                Loading group ledger...
+              </div>
+            ) : (
+              <GroupWorkspace
+                detail={groupDetail}
+                currentUserId={user.id}
+                selectedExpenseId={selectedExpenseId}
+                includeDeleted={includeDeleted}
+                onToggleIncludeDeleted={(next) => setIncludeDeleted(next)}
+                refreshing={loadingGroup}
+                lastSyncedAtMs={lastSyncedAtMs}
+                onRefresh={handleRefreshAll}
+                onSelectExpense={(expenseId) => setSelectedExpenseId(expenseId)}
+                onOpenAddExpense={() => {
+                  setEditingExpense(null);
+                  setExpenseModalOpen(true);
+                }}
+                onOpenSettleUp={(preset) => {
+                  setSettlePreset(preset ?? null);
+                  setSettleModalOpen(true);
+                }}
+                onOpenPeerPayouts={(userId, displayName) =>
+                  setPeerPayoutTarget({ userId, displayName })
+                }
+                onGroupMutated={handleGroupMutated}
+                onNotify={notify}
+              />
+            )}
+          </ErrorBoundary>
         </main>
 
         {/* Contextual Right Transaction Details Inspector */}

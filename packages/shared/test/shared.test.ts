@@ -378,3 +378,111 @@ test('generateExpenseId and isValidExpenseId produce and validate canonical exp_
   assert.equal(isValidExpenseId(`exp_${'0'.repeat(25)}`), false);
   assert.equal(isValidExpenseId(''), false);
 });
+
+test('computeGroupBalances isolates corrupted/imbalanced currencies so healthy currencies keep working (FR-BAL-01)', () => {
+  const expenses: Expense[] = [
+    // Healthy USD expense: Maya paid $40.00 split equally -> Bilal owes Maya $20.00
+    {
+      id: 'exp_healthy_usd',
+      groupId: 'g1',
+      title: 'Healthy Dinner',
+      totalAmount: 4000,
+      currencyCode: 'USD',
+      expenseDate: '2026-12-13',
+      notes: '',
+      splitMode: 'EQUAL',
+      version: 1,
+      isDeleted: false,
+      createdBy: 'maya',
+      createdAt: '2026-12-13T10:00:00Z',
+      updatedAt: '2026-12-13T10:00:00Z',
+      payers: [{ userId: 'maya', amountPaid: 4000 }],
+      splits: [
+        { userId: 'maya', amountOwed: 2000, inputValue: null },
+        { userId: 'bilal', amountOwed: 2000, inputValue: null },
+      ],
+    },
+    // Corrupted EUR expense: paid €100.00, splits only sum to €90.00 (imbalance of +1000 minor units)
+    {
+      id: 'exp_corrupt_eur',
+      groupId: 'g1',
+      title: 'Corrupted EUR',
+      totalAmount: 10000,
+      currencyCode: 'EUR',
+      expenseDate: '2026-12-13',
+      notes: '',
+      splitMode: 'EXACT',
+      version: 1,
+      isDeleted: false,
+      createdBy: 'maya',
+      createdAt: '2026-12-13T11:00:00Z',
+      updatedAt: '2026-12-13T11:00:00Z',
+      payers: [{ userId: 'maya', amountPaid: 10000 }],
+      splits: [
+        { userId: 'maya', amountOwed: 4500, inputValue: 4500 },
+        { userId: 'bilal', amountOwed: 4500, inputValue: 4500 },
+      ],
+    },
+    // Corrupted GBP expense with NaN amount (unsafe number must never leak into memberBalances)
+    {
+      id: 'exp_corrupt_gbp',
+      groupId: 'g1',
+      title: 'Corrupted GBP',
+      totalAmount: 1000,
+      currencyCode: 'GBP',
+      expenseDate: '2026-12-13',
+      notes: '',
+      splitMode: 'EQUAL',
+      version: 1,
+      isDeleted: false,
+      createdBy: 'maya',
+      createdAt: '2026-12-13T12:00:00Z',
+      updatedAt: '2026-12-13T12:00:00Z',
+      payers: [{ userId: 'maya', amountPaid: Number.NaN }],
+      splits: [{ userId: 'bilal', amountOwed: 1000, inputValue: null }],
+    },
+  ];
+
+  const balances = computeGroupBalances({
+    expenses,
+    settlements: [],
+    simplifyDebts: true,
+  });
+
+  assert.equal(balances.length, 3);
+
+  const usd = balances.find((b) => b.currencyCode === 'USD')!;
+  assert.equal(usd.integrityError ?? null, null);
+  assert.equal(usd.isSettled, false);
+  assert.deepEqual(usd.activeTransfers, [
+    { fromUserId: 'bilal', toUserId: 'maya', amount: 2000, currencyCode: 'USD' },
+  ]);
+
+  const eur = balances.find((b) => b.currencyCode === 'EUR')!;
+  assert.ok(eur.integrityError && eur.integrityError.includes('EUR'));
+  assert.ok(eur.integrityError.includes('1000'));
+  assert.equal(eur.isSettled, false);
+  assert.deepEqual(eur.simplifiedTransfers, []);
+  assert.deepEqual(eur.pairwiseTransfers, []);
+  assert.deepEqual(eur.activeTransfers, []);
+
+  const gbp = balances.find((b) => b.currencyCode === 'GBP')!;
+  assert.ok(gbp.integrityError && gbp.integrityError.includes('GBP'));
+  assert.equal(gbp.isSettled, false);
+  assert.deepEqual(gbp.memberBalances, []);
+  assert.deepEqual(gbp.activeTransfers, []);
+
+  // Direct calls to simplifyDebtsForCurrency remain strict and throw on imbalanced ledgers (including 1 non-zero member)
+  assert.throws(() =>
+    simplifyDebtsForCurrency(
+      [
+        { userId: 'maya', netMinor: 5500 },
+        { userId: 'bilal', netMinor: -4500 },
+      ],
+      'EUR',
+    ),
+  );
+  assert.throws(() =>
+    simplifyDebtsForCurrency([{ userId: 'maya', netMinor: 500 }], 'EUR'),
+  );
+});

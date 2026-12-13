@@ -268,6 +268,16 @@ const MUTANTS = [
     replace: "  const trimmed = input.trim().replace(/,/g, '');",
     testCmd: ['npm', 'run', 'test', '--workspace=@splitwiser/shared'],
   },
+  {
+    id: 'M21',
+    prd: 'FR-BAL-01',
+    layer: 'shared',
+    description: 'Disable per-currency fault isolation in computeGroupBalances() so one corrupted currency crashes healthy currencies',
+    file: 'packages/shared/src/balances.ts',
+    find: '      // Isolate per-currency ledger integrity faults so healthy currencies keep working (FR-BAL-01)',
+    replace: '      throw err;',
+    testCmd: ['npm', 'run', 'test', '--workspace=@splitwiser/shared'],
+  },
 ];
 
 function runCommand(args) {

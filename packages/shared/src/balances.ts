@@ -101,11 +101,17 @@ export function simplifyDebtsForCurrency(
   balances: readonly MemberCurrencyBalance[],
   currencyCode: string,
 ): SuggestedTransfer[] {
+  if (balances.some((b) => !Number.isSafeInteger(b.netMinor))) {
+    throw new Error(
+      `Ledger invariant violated for ${currencyCode}: balances contain non-safe integer values`,
+    );
+  }
+
   const nonZero = balances
     .filter((b) => b.netMinor !== 0)
     .sort((a, b) => a.userId.localeCompare(b.userId));
 
-  if (nonZero.length <= 1) return [];
+  if (nonZero.length === 0) return [];
 
   // Assert zero-sum invariant
   const totalNet = nonZero.reduce((sum, b) => sum + b.netMinor, 0);
@@ -309,32 +315,69 @@ export function computeGroupBalances(params: {
   const results: CurrencyBalanceBreakdown[] = [];
 
   for (const [currencyCode, memberMap] of netByCurrency.entries()) {
-    const memberBalances: MemberCurrencyBalance[] = Array.from(memberMap.entries())
-      .map(([userId, netMinor]) => ({ userId, netMinor }))
-      .sort((a, b) => b.netMinor - a.netMinor || a.userId.localeCompare(b.userId));
+    let hasCorruptNumber = false;
+    let memberBalances: MemberCurrencyBalance[] = [];
 
-    const isSettled = memberBalances.every((b) => b.netMinor === 0);
-    const hasPending = pendingCurrencies.has(currencyCode);
+    try {
+      const rawMemberBalances: MemberCurrencyBalance[] = Array.from(memberMap.entries()).map(
+        ([userId, netMinor]) => ({ userId, netMinor }),
+      );
+      hasCorruptNumber = rawMemberBalances.some((b) => !Number.isSafeInteger(b.netMinor));
+      if (hasCorruptNumber) {
+        throw new Error(
+          `Ledger data corruption detected for ${currencyCode}: invalid or non-safe integer balance values.`,
+        );
+      }
 
-    if (isSettled && !hasPending && !includeSettledCurrencies) {
-      continue;
+      memberBalances = rawMemberBalances.sort(
+        (a, b) => b.netMinor - a.netMinor || a.userId.localeCompare(b.userId),
+      );
+
+      const totalNet = memberBalances.reduce((sum, b) => sum + b.netMinor, 0);
+      if (totalNet !== 0) {
+        throw new Error(
+          `Ledger imbalance detected for ${currencyCode}: member net balances sum to ${totalNet} minor units instead of 0.`,
+        );
+      }
+
+      const isSettled = memberBalances.every((b) => b.netMinor === 0);
+      const hasPending = pendingCurrencies.has(currencyCode);
+
+      if (isSettled && !hasPending && !includeSettledCurrencies) {
+        continue;
+      }
+
+      const simplifiedTransfers = simplifyDebtsForCurrency(memberBalances, currencyCode);
+      const pairwiseTransfers = computePairwiseTransfersForCurrency(
+        currencyCode,
+        expenses,
+        settlements,
+      );
+
+      results.push({
+        currencyCode,
+        memberBalances,
+        simplifiedTransfers,
+        pairwiseTransfers,
+        activeTransfers: simplifyDebts ? simplifiedTransfers : pairwiseTransfers,
+        isSettled,
+      });
+    } catch (err) {
+      // Isolate per-currency ledger integrity faults so healthy currencies keep working (FR-BAL-01)
+      const message =
+        err instanceof Error
+          ? err.message
+          : `Unexpected ledger integrity fault for ${currencyCode}.`;
+      results.push({
+        currencyCode,
+        memberBalances: hasCorruptNumber ? [] : memberBalances,
+        simplifiedTransfers: [],
+        pairwiseTransfers: [],
+        activeTransfers: [],
+        isSettled: false,
+        integrityError: message,
+      });
     }
-
-    const simplifiedTransfers = simplifyDebtsForCurrency(memberBalances, currencyCode);
-    const pairwiseTransfers = computePairwiseTransfersForCurrency(
-      currencyCode,
-      expenses,
-      settlements,
-    );
-
-    results.push({
-      currencyCode,
-      memberBalances,
-      simplifiedTransfers,
-      pairwiseTransfers,
-      activeTransfers: simplifyDebts ? simplifiedTransfers : pairwiseTransfers,
-      isSettled,
-    });
   }
 
   return results.sort((a, b) => a.currencyCode.localeCompare(b.currencyCode));

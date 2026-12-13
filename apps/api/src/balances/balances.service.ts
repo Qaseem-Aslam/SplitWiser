@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   computeGroupBalances,
   type CurrencyBalanceBreakdown,
@@ -17,6 +17,8 @@ export interface GroupBalancesResponse {
 
 @Injectable()
 export class BalancesService {
+  private readonly logger = new Logger(BalancesService.name);
+
   constructor(
     @Inject(DATABASE_PROVIDER)
     private readonly db: IDatabaseProvider,
@@ -37,6 +39,14 @@ export class BalancesService {
       settlements,
       simplifyDebts: group.simplifyDebts,
     });
+
+    for (const b of balances) {
+      if (b.integrityError) {
+        this.logger.warn(
+          `Ledger integrity fault in group ${groupId} (${b.currencyCode}): ${b.integrityError}`,
+        );
+      }
+    }
 
     const pendingSettlements = settlements.filter(
       (s) => s.status === 'PENDING_CONFIRMATION',

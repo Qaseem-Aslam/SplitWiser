@@ -1013,4 +1013,89 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     assert.equal(dupRes.status, 409);
     assert.equal(dupRes.data.error.code, 'EXPENSE_ID_CONFLICT');
   });
+
+  it('isolates corrupted currency ledger faults so healthy currencies keep loading across /groups, /groups/:id, and /groups/:id/balances (FR-BAL-01)', async () => {
+    const mayaClient = new HttpClient(baseUrl);
+    const bilalClient = new HttpClient(baseUrl);
+
+    const maya = (await signInViaMagicLink(mayaClient, 'resilience.maya@example.com', 'Maya R')).user;
+    const bilal = (await signInViaMagicLink(bilalClient, 'resilience.bilal@example.com', 'Bilal R')).user;
+
+    const grp = await mayaClient.post<{ group: Group }>('/api/groups', {
+      name: 'Resilience Test Group',
+      defaultCurrency: 'USD',
+      initialMembers: [{ email: bilal.email }],
+    });
+    assert.equal(grp.status, 201);
+    const groupId = grp.data.group.id;
+
+    // 1. Create a healthy USD expense ($40.00 paid by Maya, split equally -> Bilal owes $20.00)
+    const usdRes = await mayaClient.post<{ expense: Expense }>(
+      `/api/groups/${groupId}/expenses`,
+      {
+        title: 'Healthy USD Dinner',
+        totalAmount: 4000,
+        currencyCode: 'USD',
+        expenseDate: '2026-04-12',
+        splitMode: 'EQUAL',
+        payers: [{ userId: maya.id, amountPaid: 4000 }],
+        participants: [{ userId: maya.id }, { userId: bilal.id }],
+      },
+    );
+    assert.equal(usdRes.status, 201);
+
+    // 2. Simulate tampered/imbalanced EUR ledger row directly via DB-agnostic repository interface
+    //    (paid €100.00, splits sum only €90.00 -> +1000 imbalance)
+    await db.repos.expenses.create({
+      groupId,
+      title: 'Imbalanced EUR Record',
+      totalAmount: 10000,
+      currencyCode: 'EUR',
+      expenseDate: '2026-04-12',
+      notes: 'Simulated corruption',
+      splitMode: 'EXACT',
+      createdBy: maya.id,
+      payers: [{ userId: maya.id, amountPaid: 10000 }],
+      splits: [
+        { userId: maya.id, amountOwed: 4500, inputValue: 4500 },
+        { userId: bilal.id, amountOwed: 4500, inputValue: 4500 },
+      ],
+    });
+
+    // 3. GET /api/groups -> 200 OK, USD present in myBalances, corrupted EUR omitted from myBalances
+    const listRes = await mayaClient.get<{ groups: GroupSummary[] }>('/api/groups');
+    assert.equal(listRes.status, 200);
+    const summary = listRes.data.groups.find((g) => g.id === groupId)!;
+    assert.ok(summary);
+    assert.deepEqual(summary.myBalances, [{ currencyCode: 'USD', netMinor: 2000 }]);
+    assert.equal(summary.hasUnsettledBalances, true);
+
+    // 4. GET /api/groups/:groupId -> 200 OK, healthy USD + isolated EUR with integrityError
+    const detailRes = await mayaClient.get<{ balances: CurrencyBalanceBreakdown[] }>(
+      `/api/groups/${groupId}`,
+    );
+    assert.equal(detailRes.status, 200);
+    const detailUsd = detailRes.data.balances.find((b) => b.currencyCode === 'USD')!;
+    const detailEur = detailRes.data.balances.find((b) => b.currencyCode === 'EUR')!;
+    assert.equal(detailUsd.integrityError ?? null, null);
+    assert.deepEqual(detailUsd.activeTransfers, [
+      { fromUserId: bilal.id, toUserId: maya.id, amount: 2000, currencyCode: 'USD' },
+    ]);
+    assert.ok(detailEur.integrityError && detailEur.integrityError.includes('EUR'));
+    assert.equal(detailEur.isSettled, false);
+    assert.deepEqual(detailEur.activeTransfers, []);
+
+    // 5. GET /api/groups/:groupId/balances -> 200 OK, healthy USD + isolated EUR with integrityError
+    const balRes = await mayaClient.get<{ balances: CurrencyBalanceBreakdown[] }>(
+      `/api/groups/${groupId}/balances`,
+    );
+    assert.equal(balRes.status, 200);
+    const balUsd = balRes.data.balances.find((b) => b.currencyCode === 'USD')!;
+    const balEur = balRes.data.balances.find((b) => b.currencyCode === 'EUR')!;
+    assert.equal(balUsd.integrityError ?? null, null);
+    assert.equal(balUsd.activeTransfers.length, 1);
+    assert.ok(balEur.integrityError && balEur.integrityError.includes('EUR'));
+    assert.equal(balEur.isSettled, false);
+    assert.deepEqual(balEur.activeTransfers, []);
+  });
 });
