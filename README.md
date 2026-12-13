@@ -9,8 +9,8 @@ Friends splitting shared costs across cash and disparate banking apps often fall
 SplitWiser focuses on what persistent friend groups actually need:
 - **Exact Integer Accounting:** Zero floating-point currency math—every expense, split, balance, and settlement is calculated and stored in exact integer minor units across 28 curated ISO 4217 currencies (0, 2, and 3 decimal places) with deterministic Largest Remainder penny distribution.
 - **All 4 Split Modes + Multi-Payer:** Equal, Exact Amounts, Percentages, and Shares/Weights with single or multiple payers.
-- **Isolated Multi-Currency Debt Simplification:** Per-currency balances stay strictly isolated (no arbitrary FX distortion), with toggleable **Simplified Debts** vs. **Pairwise** view and an expandable *"How is this calculated?"* breakdown.
-- **Radical Trust & Payout Coordination:** Immutable field-level **Transaction Edit History** directly on every expense, **Consent-Based Group Invitations** protecting peers' receive-only **Payout Details**, and **Two-Sided Settlement Confirmation** so nobody can unilaterally wipe a debt.
+- **Isolated Multi-Currency Debt Simplification:** Per-currency balances stay strictly isolated (no arbitrary currency conversion), with toggleable **Simplify Debts** vs. **direct person-to-person balances** and an expandable *"How is this calculated?"* breakdown.
+- **Radical Trust & Payment Coordination:** Permanent field-level **Edit History** directly on every expense, **Consent-Based Group Invitations** protecting friends' receive-only **Payment Details**, and **Two-Sided Settlement Confirmation** so nobody can unilaterally wipe a debt.
 - **Email + Password with Mandatory Email Verification:** Bcrypt-hashed passwords with email verification, forgot/reset password, and email-bound `INVITED → ACTIVE` auto-inheritance for unregistered friends.
 
 ---
@@ -54,7 +54,7 @@ npm run dev
 1. Builds the shared accounting & validation package (`@splitwiser/shared`).
 2. Starts the **NestJS API** on `http://localhost:3001/api` (automatically applying SQLite migrations and seeding demo data on first boot).
 3. Starts the **React + Vite web app** on `http://localhost:5173`.
-4. Enables the built-in **Dev Mail Inbox** locally so you can test new user registration, 24-hour email verification, 7-day friend invite links, and 15-minute password resets right in the browser with no SMTP configuration.
+4. Enables the built-in **Demo Inbox** locally so you can test new user registration, 24-hour email verification, 7-day friend invite links, and 15-minute password resets right in the browser with no SMTP configuration.
 
 You can also run either service individually if needed:
 - `npm run dev:api` — NestJS API only (`http://localhost:3001/api`)
@@ -99,6 +99,10 @@ npm run test:mutate
   - Stateless HMAC-SHA256 signed session continuity (`sws1.` tokens bound to password-hash version + logout revocation) with `Cache-Control: no-store` and atomic post-login group loading so serverless cold starts and concurrent requests never log users out or bounce back to login.
   - Explicit mobile CSS Grid row placement (`grid-row: 1 / 2 / 3`) and safe-area sizing so the mobile bottom navigation bar stays pinned below the workspace.
   - Single-entry `MAX_AMOUNT_MINOR` (`$10,000,000,000.00` / `10^12` minor units) cap with readable `400 AMOUNT_TOO_LARGE` errors enforced across shared currency parsing, expenses (create & edit), settlements, and live frontend amount validation.
+  - Plain-language UX copy audit replacing developer jargon (`ledger`, `soft-deleted`, `pairwise`, `payout`, `Dev Mail Inbox`) across the web app, shared package, and API messages, alongside a concise, non-technical rewrite of [`docs/app-roles.md`](./docs/app-roles.md).
+  - Removed silent `onKeyDown` comma suppression across all 6 numeric inputs (`ExpenseModal` and `SettleUpModal`) so typing `"4,05"` stays visible and immediately triggers inline comma validation instead of silently saving `$405.00`.
+  - Wrapped custom styles in [`apps/web/src/index.css`](./apps/web/src/index.css) inside Tailwind CSS v4 `@layer base` / `@layer components` to fix checkbox/input overlaps while editing expenses and password eye-toggle overlaps, plus comprehensive small-screen QA fixes (4-column non-overflowing mobile tabs, iOS safe-area insets, 44px mobile touch targets, and non-clipping cards/modals down to 320px).
+  - Enforced `Node.js >=22.13.0` for unflagged built-in `node:sqlite` via `apps/api/package.json` and runtime startup guards while keeping `"22.x"` in root `package.json` for Vercel compatibility.
 
 ---
 
@@ -106,11 +110,11 @@ npm run test:mutate
 
 - **Browsers Tested:** Manually tested in **Google Chrome** and **Mozilla Firefox** on **Windows**. **Safari was not tested** (Windows development environment).
 - **No FX Conversion:** Multi-currency expenses stay strictly isolated per currency; automatic currency conversion and cross-currency netting are intentionally out of scope for MVP.
-- **Manual Settlements Only:** SplitWiser records and mutually confirms manual Cash / Bank Transfer settlements and shares receive-only payout details; it does not process payments or connect to bank feeds.
+- **Manual Settlements Only:** SplitWiser records and mutually confirms manual Cash / Bank Transfer settlements and shares receive-only payment details; it does not process payments or connect to bank feeds.
 - **Large-Group Debt Simplification (`> 12` Non-Zero Members):** Simplified Debts runs exact subset-partition dynamic programming for groups with `<= 12` non-zero members per currency (finding the global minimum transfer count). Because global min-cash-flow partitioning is NP-hard, larger groups (`> 12` non-zero members in a currency) fall back to a deterministic greedy matcher (`<= M - 1` transfers, zero cycles, 100% exact net balances), which may occasionally produce a few extra transfers compared to the theoretical global minimum.
 - **Persistence Layer:** The NestJS API uses a hexagonal `IDatabaseProvider` + 9-repository interface design ready for PostgreSQL, with the SQLite adapter (`node:sqlite`) implemented for zero-setup local MVP execution and ephemeral `/tmp/splitwiser.db` used on the Vercel preview.
 - **No Real-Time WebSocket Sync:** Sync uses explicit Refresh, tab-focus refresh (`visibilitychange`), mandatory pre-settle balance refresh, and `409 Conflict` optimistic concurrency checks on expense edits.
-- **Local Email Capture:** Production SMTP delivery is not wired in MVP; local runs provide the in-app **Dev Mail Inbox**, while the Vercel demo provides seeded demo accounts.
+- **Local Email Capture:** Production SMTP delivery is not wired in MVP; local runs provide the in-app **Demo Inbox**, while the Vercel demo provides seeded demo accounts.
 
 ---
 
