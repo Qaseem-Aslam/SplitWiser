@@ -215,7 +215,7 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
               ))}
             </div>
             <p className="text-[12px] text-[var(--text-muted)] mt-1.5">
-              Unregistered friends receive a 7-day invite link to set their password and can be included in expenses right away.
+              Existing SplitWiser users receive a group invitation to accept or decline (their payout details stay private until they accept). New emails receive a 7-day sign-up invite link.
             </p>
           </div>
 

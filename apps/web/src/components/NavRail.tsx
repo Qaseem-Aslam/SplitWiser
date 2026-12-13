@@ -17,6 +17,8 @@ export type ActiveNavSection = 'group' | 'profile';
 interface NavRailProps {
   user: User;
   groups: GroupSummary[];
+  invitationCount: number;
+  onFocusInvitations: () => void;
   showArchived: boolean;
   onToggleShowArchived: () => void;
   activeSection: ActiveNavSection;
@@ -36,6 +38,8 @@ interface NavRailProps {
 export function NavRail({
   user,
   groups,
+  invitationCount,
+  onFocusInvitations,
   showArchived,
   onToggleShowArchived,
   activeSection,
@@ -194,17 +198,33 @@ export function NavRail({
         {/* Groups List */}
         <div className="flex-1 overflow-y-auto rail-scroll px-2.5 py-3 space-y-4">
           <div>
-            <div className="px-2 pb-1.5 flex items-center justify-between">
-              <span className="text-[12px] font-medium text-[var(--rail-muted)]">
-                Groups ({activeGroups.length})
-              </span>
+            <div className="px-2 pb-1.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-[12px] font-medium text-[var(--rail-muted)]">
+                  Groups ({activeGroups.length})
+                </span>
+                {invitationCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onFocusInvitations();
+                      onSetMobileDrawerOpen(false);
+                    }}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[var(--rail-surface)] border border-[var(--rail-border-strong)] text-[12px] font-medium text-[var(--rail-warning)] hover:bg-[var(--rail-active)] tabular cursor-pointer leading-none"
+                    title={`${invitationCount} pending group invitation${invitationCount === 1 ? '' : 's'}`}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--rail-pending)] shrink-0" />
+                    <span>{invitationCount} invite{invitationCount === 1 ? '' : 's'}</span>
+                  </button>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => {
                   onOpenCreateGroup();
                   onSetMobileDrawerOpen(false);
                 }}
-                className="text-[12px] font-medium text-[var(--rail-accent-fg)] hover:text-[var(--text-inverse)] inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] hover:bg-[var(--rail-active)] cursor-pointer"
+                className="text-[12px] font-medium text-[var(--rail-accent-fg)] hover:text-[var(--text-inverse)] inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] hover:bg-[var(--rail-active)] cursor-pointer shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>New</span>
@@ -324,7 +344,15 @@ export function NavRail({
             activeSection === 'group' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
           }`}
         >
-          <Users className="w-4 h-4" />
+          <span className="relative inline-flex">
+            <Users className="w-4 h-4" />
+            {invitationCount > 0 && (
+              <span
+                className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-[var(--status-warning-icon)]"
+                aria-label={`${invitationCount} pending group invitation${invitationCount === 1 ? '' : 's'}`}
+              />
+            )}
+          </span>
           <span>Groups</span>
         </button>
 

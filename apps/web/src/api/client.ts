@@ -6,6 +6,7 @@ import type {
   ExpenseRevision,
   Group,
   GroupActivity,
+  GroupInvitation,
   GroupMember,
   GroupSummary,
   PayoutMethod,
@@ -57,6 +58,7 @@ export class ApiClientError extends Error {
 export interface GroupDetailResponse {
   group: Group;
   members: GroupMember[];
+  pendingMembers: GroupMember[];
   departedMembers: GroupMember[];
   balances: CurrencyBalanceBreakdown[];
   expenses: Expense[];
@@ -257,11 +259,35 @@ export const api = {
   },
 
   // Groups
-  listGroups(includeArchived = false): Promise<{ groups: GroupSummary[]; serverTime: string }> {
+  listGroups(includeArchived = false): Promise<{
+    groups: GroupSummary[];
+    invitations: GroupInvitation[];
+    serverTime: string;
+  }> {
     return request(`/groups?includeArchived=${includeArchived ? 'true' : 'false'}`);
   },
 
-  createGroup(body: CreateGroupRequest): Promise<{ group: Group; members: GroupMember[] }> {
+  listInvitations(): Promise<{ invitations: GroupInvitation[]; serverTime: string }> {
+    return request('/groups/invitations');
+  },
+
+  acceptGroupInvitation(groupId: string): Promise<{ group: Group; member: GroupMember }> {
+    return request(`/groups/${encodeURIComponent(groupId)}/invitations/accept`, {
+      method: 'POST',
+    });
+  },
+
+  declineGroupInvitation(groupId: string): Promise<{ declined: true; groupId: string }> {
+    return request(`/groups/${encodeURIComponent(groupId)}/invitations/decline`, {
+      method: 'POST',
+    });
+  },
+
+  createGroup(body: CreateGroupRequest): Promise<{
+    group: Group;
+    members: GroupMember[];
+    pendingMembers?: GroupMember[];
+  }> {
     return request('/groups', {
       method: 'POST',
       body: JSON.stringify(body),
@@ -292,7 +318,7 @@ export const api = {
   addGroupMember(
     groupId: string,
     body: { email: string; displayName?: string },
-  ): Promise<{ member: GroupMember; invited: boolean }> {
+  ): Promise<{ member: GroupMember; invited: boolean; pendingAcceptance?: boolean }> {
     return request(`/groups/${encodeURIComponent(groupId)}/members`, {
       method: 'POST',
       body: JSON.stringify(body),

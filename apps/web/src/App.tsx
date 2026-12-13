@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Expense, Group, GroupSummary, User } from '@splitwiser/shared';
-import { Plus, WifiOff, Users } from 'lucide-react';
+import type { Expense, Group, GroupInvitation, GroupSummary, User } from '@splitwiser/shared';
+import { Check, Plus, WifiOff, Users, X } from 'lucide-react';
 import {
   api,
   ApiClientError,
@@ -43,6 +43,8 @@ export function App() {
   // Navigation & Groups state
   const [activeSection, setActiveSection] = useState<ActiveNavSection>('group');
   const [groups, setGroups] = useState<GroupSummary[]>([]);
+  const [invitations, setInvitations] = useState<GroupInvitation[]>([]);
+  const [busyInviteGroupId, setBusyInviteGroupId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [groupDetail, setGroupDetail] = useState<GroupDetailResponse | null>(null);
@@ -112,6 +114,7 @@ export function App() {
     async (archivedFlag: boolean, preferredGroupId?: string | null) => {
       const res = await api.listGroups(archivedFlag);
       setGroups(res.groups);
+      setInvitations(res.invitations ?? []);
 
       setSelectedGroupId((current) => {
         const candidate = preferredGroupId ?? current;
@@ -156,6 +159,8 @@ export function App() {
   const clearLocalSessionState = useCallback(() => {
     setUser(null);
     setGroups([]);
+    setInvitations([]);
+    setBusyInviteGroupId(null);
     setSelectedGroupId(null);
     setGroupDetail(null);
     setSelectedExpenseId(null);
@@ -404,8 +409,48 @@ export function App() {
     notify(`Created group "${created.name}"`, 'success');
   };
 
+  const handleAcceptInvitation = async (groupId: string) => {
+    setBusyInviteGroupId(groupId);
+    try {
+      const res = await api.acceptGroupInvitation(groupId);
+      setActiveSection('group');
+      setSelectedExpenseId(null);
+      setIncludeDeleted(false);
+      await loadGroups(showArchived, res.group.id);
+      await refreshDevInboxCount();
+      notify(`Joined group "${res.group.name}"`, 'success');
+    } catch (err) {
+      notify(
+        err instanceof ApiClientError ? err.message : 'Unable to accept group invitation.',
+        'error',
+      );
+    } finally {
+      setBusyInviteGroupId(null);
+    }
+  };
+
+  const handleDeclineInvitation = async (groupId: string) => {
+    setBusyInviteGroupId(groupId);
+    try {
+      await api.declineGroupInvitation(groupId);
+      await loadGroups(showArchived, selectedGroupId);
+      await refreshDevInboxCount();
+      notify('Invitation declined');
+    } catch (err) {
+      notify(
+        err instanceof ApiClientError ? err.message : 'Unable to decline group invitation.',
+        'error',
+      );
+    } finally {
+      setBusyInviteGroupId(null);
+    }
+  };
+
   const handleRefreshAll = async () => {
-    if (!selectedGroupId) return;
+    if (!selectedGroupId) {
+      await Promise.all([loadGroups(showArchived, null), refreshDevInboxCount()]);
+      return;
+    }
     await Promise.all([
       loadGroups(showArchived, selectedGroupId),
       loadGroupDetail(selectedGroupId, includeDeleted),
@@ -532,6 +577,11 @@ export function App() {
         <NavRail
           user={user}
           groups={groups}
+          invitationCount={invitations.length}
+          onFocusInvitations={() => {
+            setActiveSection('group');
+            setSelectedExpenseId(null);
+          }}
           showArchived={showArchived}
           onToggleShowArchived={() => void handleToggleShowArchived()}
           activeSection={activeSection}
@@ -578,70 +628,145 @@ export function App() {
                 onSignOut={() => void handleSignOut()}
                 onNotify={notify}
               />
-            ) : !selectedGroupId ? (
-              <div className="flex-1 flex items-center justify-center p-6">
-                <div className="panel p-8 max-w-md w-full text-center">
-                  <div className="w-11 h-11 rounded-[10px] bg-[var(--accent-tint)] border border-[var(--accent-border)] text-[var(--accent)] mx-auto flex items-center justify-center mb-4">
-                    <Users className="w-5 h-5" />
-                  </div>
-                  <h1 className="text-[18px] font-semibold text-[var(--text)]">
-                    Create your first group
-                  </h1>
-                  <p className="text-[13px] text-[var(--text-muted)] mt-1.5 leading-relaxed">
-                    Track trip expenses, apartment bills, or shared dinners with crystal-clear balances and edit history.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setCreateGroupOpen(true)}
-                    className="btn btn-primary mt-5"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>New group</span>
-                  </button>
-                </div>
-              </div>
-            ) : groupError && !groupDetail ? (
-              <div className="max-w-[720px] w-full mx-auto p-6">
-                <div className="notice-danger p-4 text-[13px] flex items-center justify-between gap-3">
-                  <span>{groupError}</span>
-                  <button
-                    type="button"
-                    onClick={() => void handleRefreshAll()}
-                    className="btn btn-secondary btn-sm shrink-0"
-                  >
-                    Retry
-                  </button>
-                </div>
-              </div>
-            ) : !groupDetail ? (
-              <div className="flex-1 flex items-center justify-center p-8 text-[13px] text-[var(--text-muted)]">
-                Loading group ledger...
-              </div>
             ) : (
-              <GroupWorkspace
-                detail={groupDetail}
-                currentUserId={user.id}
-                selectedExpenseId={selectedExpenseId}
-                includeDeleted={includeDeleted}
-                onToggleIncludeDeleted={(next) => setIncludeDeleted(next)}
-                refreshing={loadingGroup}
-                lastSyncedAtMs={lastSyncedAtMs}
-                onRefresh={handleRefreshAll}
-                onSelectExpense={(expenseId) => setSelectedExpenseId(expenseId)}
-                onOpenAddExpense={() => {
-                  setEditingExpense(null);
-                  setExpenseModalOpen(true);
-                }}
-                onOpenSettleUp={(preset) => {
-                  setSettlePreset(preset ?? null);
-                  setSettleModalOpen(true);
-                }}
-                onOpenPeerPayouts={(userId, displayName) =>
-                  setPeerPayoutTarget({ userId, displayName })
-                }
-                onGroupMutated={handleGroupMutated}
-                onNotify={notify}
-              />
+              <>
+                {invitations.length > 0 && (
+                  <div className="max-w-[920px] w-full mx-auto px-4 sm:px-6 pt-5">
+                    <section
+                      aria-label="Pending group invitations"
+                      className="panel overflow-hidden"
+                    >
+                      <div className="px-4 sm:px-5 py-3.5 bg-[var(--surface-subtle)] border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <h2 className="text-[14px] font-semibold text-[var(--text)]">
+                            Group invitations
+                          </h2>
+                          <span className="pill pill-warning tabular">
+                            {invitations.length}
+                          </span>
+                        </div>
+                        <span className="text-[12px] text-[var(--text-muted)]">
+                          Your payout details stay hidden until you accept.
+                        </span>
+                      </div>
+
+                      <div className="divide-y divide-[var(--border)]">
+                        {invitations.map((inv) => {
+                          const isBusy = busyInviteGroupId === inv.groupId;
+                          return (
+                            <div
+                              key={inv.groupId}
+                              className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-[14px] font-semibold text-[var(--text)] truncate">
+                                    {inv.groupName}
+                                  </span>
+                                  <span className="pill pill-neutral tabular">
+                                    {inv.defaultCurrency}
+                                  </span>
+                                </div>
+                                <div className="text-[12px] text-[var(--text-muted)] mt-0.5 tabular">
+                                  Invited by {inv.invitedByName} · {inv.memberCount} member
+                                  {inv.memberCount === 1 ? '' : 's'}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  disabled={busyInviteGroupId !== null}
+                                  onClick={() => void handleAcceptInvitation(inv.groupId)}
+                                  className="btn btn-confirm btn-sm flex-1 sm:flex-none"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>{isBusy ? 'Joining...' : 'Accept'}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyInviteGroupId !== null}
+                                  onClick={() => void handleDeclineInvitation(inv.groupId)}
+                                  className="btn btn-danger-outline btn-sm flex-1 sm:flex-none"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                  <span>Decline</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  </div>
+                )}
+
+                {!selectedGroupId ? (
+                  <div className="flex-1 flex items-center justify-center p-6">
+                    <div className="panel p-8 max-w-md w-full text-center">
+                      <div className="w-11 h-11 rounded-[10px] bg-[var(--accent-tint)] border border-[var(--accent-border)] text-[var(--accent)] mx-auto flex items-center justify-center mb-4">
+                        <Users className="w-5 h-5" />
+                      </div>
+                      <h1 className="text-[18px] font-semibold text-[var(--text)]">
+                        Create your first group
+                      </h1>
+                      <p className="text-[13px] text-[var(--text-muted)] mt-1.5 leading-relaxed">
+                        Track trip expenses, apartment bills, or shared dinners with crystal-clear balances and edit history.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setCreateGroupOpen(true)}
+                        className="btn btn-primary mt-5"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>New group</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : groupError && !groupDetail ? (
+                  <div className="max-w-[720px] w-full mx-auto p-6">
+                    <div className="notice-danger p-4 text-[13px] flex items-center justify-between gap-3">
+                      <span>{groupError}</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleRefreshAll()}
+                        className="btn btn-secondary btn-sm shrink-0"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  </div>
+                ) : !groupDetail ? (
+                  <div className="flex-1 flex items-center justify-center p-8 text-[13px] text-[var(--text-muted)]">
+                    Loading group ledger...
+                  </div>
+                ) : (
+                  <GroupWorkspace
+                    detail={groupDetail}
+                    currentUserId={user.id}
+                    selectedExpenseId={selectedExpenseId}
+                    includeDeleted={includeDeleted}
+                    onToggleIncludeDeleted={(next) => setIncludeDeleted(next)}
+                    refreshing={loadingGroup}
+                    lastSyncedAtMs={lastSyncedAtMs}
+                    onRefresh={handleRefreshAll}
+                    onSelectExpense={(expenseId) => setSelectedExpenseId(expenseId)}
+                    onOpenAddExpense={() => {
+                      setEditingExpense(null);
+                      setExpenseModalOpen(true);
+                    }}
+                    onOpenSettleUp={(preset) => {
+                      setSettlePreset(preset ?? null);
+                      setSettleModalOpen(true);
+                    }}
+                    onOpenPeerPayouts={(userId, displayName) =>
+                      setPeerPayoutTarget({ userId, displayName })
+                    }
+                    onGroupMutated={handleGroupMutated}
+                    onNotify={notify}
+                  />
+                )}
+              </>
             )}
           </ErrorBoundary>
         </main>

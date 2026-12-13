@@ -84,7 +84,16 @@ export function GroupWorkspace({
   onGroupMutated,
   onNotify,
 }: GroupWorkspaceProps) {
-  const { group, members, departedMembers, balances, expenses, settlements, activities } = detail;
+  const {
+    group,
+    members,
+    pendingMembers = [],
+    departedMembers,
+    balances,
+    expenses,
+    settlements,
+    activities,
+  } = detail;
 
   const [activeTab, setActiveTab] = useState<GroupTab>('expenses');
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -132,8 +141,8 @@ export function GroupWorkspace({
   }, []);
 
   const allMembers = useMemo(
-    () => [...members, ...departedMembers],
-    [members, departedMembers],
+    () => [...members, ...pendingMembers, ...departedMembers],
+    [members, pendingMembers, departedMembers],
   );
 
   const memberName = (userId: string) => {
@@ -269,9 +278,11 @@ export function GroupWorkspace({
       setAddEmail('');
       setAddName('');
       onNotify(
-        res.invited
-          ? `Invited ${res.member.displayName} (${res.member.email}) — Invite link sent`
-          : `Added ${res.member.displayName} to ${group.name}`,
+        res.pendingAcceptance
+          ? `Invitation sent to ${res.member.email} — they'll join once they accept`
+          : res.invited
+            ? `Invited ${res.member.email} — sign-up invite sent`
+            : `Added ${res.member.displayName} to ${group.name}`,
         'success',
       );
       await onGroupMutated();
@@ -292,6 +303,23 @@ export function GroupWorkspace({
     } catch (err) {
       onNotify(
         err instanceof ApiClientError ? err.message : 'Could not resend invite.',
+        'error',
+      );
+    } finally {
+      setMemberActionBusyId(null);
+    }
+  };
+
+  const handleCancelPendingInvite = async (member: GroupMember) => {
+    setMemberActionBusyId(member.userId);
+    setLeaveBlockedError(null);
+    try {
+      await api.removeGroupMember(group.id, member.userId);
+      onNotify(`Cancelled invitation for ${member.displayName}`);
+      await onGroupMutated();
+    } catch (err) {
+      onNotify(
+        err instanceof ApiClientError ? err.message : 'Unable to cancel invitation.',
         'error',
       );
     } finally {
@@ -1377,6 +1405,63 @@ export function GroupWorkspace({
                 })}
               </div>
             </div>
+
+            {/* Pending Group Invitations (Awaiting Acceptance) */}
+            {pendingMembers.length > 0 && (
+              <div>
+                <h3 className="text-[14px] font-semibold text-[var(--text)]">
+                  Pending group invitations ({pendingMembers.length})
+                </h3>
+                <p className="text-[12px] text-[var(--text-muted)] mt-0.5 mb-2.5">
+                  Payout details are hidden and pending invitees can&apos;t be added to expenses or settlements until they accept.
+                </p>
+                <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-[8px] overflow-hidden bg-[var(--surface)]">
+                  {pendingMembers.map((m) => {
+                    const isBusy = memberActionBusyId === m.userId;
+                    return (
+                      <div
+                        key={m.userId}
+                        className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className="w-8 h-8 rounded-full text-[var(--text-inverse)] text-[12px] font-semibold flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: getMemberColor(m.userId, allMembers) }}
+                          >
+                            {getInitials(m.displayName)}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-[13px] font-semibold text-[var(--text)] truncate">
+                                {m.displayName}
+                              </span>
+                              <span className="pill pill-warning">Pending invite</span>
+                            </div>
+                            <div className="text-[12px] text-[var(--text-muted)] truncate">
+                              {m.email}
+                            </div>
+                          </div>
+                        </div>
+
+                        {!group.isArchived && (
+                          <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => void handleCancelPendingInvite(m)}
+                              className="btn btn-secondary btn-sm"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                              <span>{isBusy ? 'Cancelling...' : 'Cancel invite'}</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Group Settings Form */}
             <div className="pt-4 border-t border-[var(--border)]">
