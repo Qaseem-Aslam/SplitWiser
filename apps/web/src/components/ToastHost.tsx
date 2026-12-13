@@ -17,7 +17,7 @@ export function ToastHost({ toast }: ToastHostProps) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-20 lg:bottom-5 left-1/2 -translate-x-1/2 z-[80] pointer-events-none px-4 w-full max-w-md flex justify-center"
+      className="fixed bottom-[calc(74px+env(safe-area-inset-bottom,0px))] lg:bottom-5 left-1/2 -translate-x-1/2 z-[80] pointer-events-none px-4 w-full max-w-md flex justify-center"
     >
       <div
         className="inline-flex items-center gap-2 rounded-[8px] px-3.5 py-2.5 text-[13px] font-medium border"

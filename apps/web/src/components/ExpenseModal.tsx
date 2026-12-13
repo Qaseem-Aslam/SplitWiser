@@ -433,32 +433,21 @@ export function ExpenseModal({
     } else if (splitMode === 'PERCENTAGE') {
       let bpsSum = 0;
       let bpsOverflow = false;
+      let firstFieldError: string | null = null;
       for (const userId of activeIds) {
         const raw = (percentInputs[userId] ?? '').trim();
         if (raw.includes(',')) {
-          fieldErrors[userId] = 'Commas are not supported — use a dot (.) for decimals';
-          return {
-            participants: [],
-            preview: [],
-            fieldErrors,
-            sumExceedsMax: false,
-            statusText: 'Commas are not supported — use a dot (.) for decimals',
-            statusTone: 'danger' as const,
-            valid: false,
-          };
+          const msg = 'Commas are not supported. Use a dot (.) for decimals, e.g., 4.05.';
+          fieldErrors[userId] = msg;
+          if (!firstFieldError) firstFieldError = msg;
+          continue;
         }
         const bps = parseDecimalToScaledInt(raw, 100);
         if (bps === null) {
-          fieldErrors[userId] = 'Percentages support up to 2 decimal places';
-          return {
-            participants: [],
-            preview: [],
-            fieldErrors,
-            sumExceedsMax: false,
-            statusText: 'Percentages support up to 2 decimal places',
-            statusTone: 'danger' as const,
-            valid: false,
-          };
+          const msg = 'Percentages support up to 2 decimal places';
+          fieldErrors[userId] = msg;
+          if (!firstFieldError) firstFieldError = msg;
+          continue;
         }
         const nextBpsSum = bpsSum + bps;
         if (!Number.isSafeInteger(nextBpsSum)) {
@@ -467,6 +456,17 @@ export function ExpenseModal({
           bpsSum = nextBpsSum;
         }
         participants.push({ userId, inputValue: bps });
+      }
+      if (firstFieldError) {
+        return {
+          participants: [],
+          preview: [],
+          fieldErrors,
+          sumExceedsMax: false,
+          statusText: firstFieldError,
+          statusTone: 'danger' as const,
+          valid: false,
+        };
       }
       if (bpsOverflow) {
         return {
@@ -494,32 +494,21 @@ export function ExpenseModal({
     } else if (splitMode === 'SHARES') {
       let totalShares = 0;
       let sharesOverflow = false;
+      let firstFieldError: string | null = null;
       for (const userId of activeIds) {
         const raw = (shareInputs[userId] ?? '').trim();
         if (raw.includes(',')) {
-          fieldErrors[userId] = 'Commas are not supported — use a dot (.) for decimals';
-          return {
-            participants: [],
-            preview: [],
-            fieldErrors,
-            sumExceedsMax: false,
-            statusText: 'Commas are not supported — use a dot (.) for decimals',
-            statusTone: 'danger' as const,
-            valid: false,
-          };
+          const msg = 'Commas are not supported. Use a dot (.) for decimals, e.g., 4.05.';
+          fieldErrors[userId] = msg;
+          if (!firstFieldError) firstFieldError = msg;
+          continue;
         }
         const weight = parseDecimalToScaledInt(raw, 100);
         if (weight === null) {
-          fieldErrors[userId] = 'Shares support up to 2 decimal places (e.g., 1, 1.5, 2)';
-          return {
-            participants: [],
-            preview: [],
-            fieldErrors,
-            sumExceedsMax: false,
-            statusText: 'Shares support up to 2 decimal places (e.g., 1, 1.5, 2)',
-            statusTone: 'danger' as const,
-            valid: false,
-          };
+          const msg = 'Shares support up to 2 decimal places (e.g., 1, 1.5, 2)';
+          fieldErrors[userId] = msg;
+          if (!firstFieldError) firstFieldError = msg;
+          continue;
         }
         const nextShares = totalShares + weight;
         if (!Number.isSafeInteger(nextShares)) {
@@ -528,6 +517,17 @@ export function ExpenseModal({
           totalShares = nextShares;
         }
         participants.push({ userId, inputValue: weight });
+      }
+      if (firstFieldError) {
+        return {
+          participants: [],
+          preview: [],
+          fieldErrors,
+          sumExceedsMax: false,
+          statusText: firstFieldError,
+          statusTone: 'danger' as const,
+          valid: false,
+        };
       }
       if (sharesOverflow) {
         return {
@@ -688,8 +688,8 @@ export function ExpenseModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
-          <div>
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0">
             <h2 id="expense-modal-title" className="text-[16px] font-semibold text-[var(--text)]">
               {editingExpense ? 'Edit expense' : 'Add expense'}
             </h2>
@@ -702,14 +702,14 @@ export function ExpenseModal({
           <button
             type="button"
             onClick={onClose}
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost btn-sm min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 shrink-0"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {/* 409 Optimistic Concurrency Conflict Banner (FR-SYNC-02) */}
           {conflict && (
             <div className="notice-warning p-3.5 space-y-2.5" role="alert">
@@ -741,7 +741,7 @@ export function ExpenseModal({
           )}
 
           {/* Amount + Currency */}
-          <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-3">
+          <div className="grid grid-cols-[104px_minmax(0,1fr)] sm:grid-cols-[120px_minmax(0,1fr)] gap-3">
             <div>
               <label
                 htmlFor="exp-currency"
@@ -779,9 +779,6 @@ export function ExpenseModal({
                 inputMode="decimal"
                 required
                 value={amountInput}
-                onKeyDown={(e) => {
-                  if (e.key === ',') e.preventDefault();
-                }}
                 onChange={(e) => {
                   setAmountInput(e.target.value);
                   setError(null);
@@ -805,7 +802,7 @@ export function ExpenseModal({
           </div>
 
           {/* Description + Date */}
-          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_150px] gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_168px] gap-3">
             <div>
               <label
                 htmlFor="exp-title"
@@ -845,7 +842,7 @@ export function ExpenseModal({
 
           {/* Paid By Section (Single default + collapsible Multi-Payer) */}
           <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[13px] font-semibold text-[var(--text)]">Paid by</span>
               <button
                 type="button"
@@ -875,39 +872,51 @@ export function ExpenseModal({
             ) : (
               <div className="space-y-2">
                 {eligibleMembers.map((m) => {
+                  const rowError = payerValidation.fieldErrors[m.userId];
                   const hasPayerError =
-                    Boolean(payerValidation.fieldErrors[m.userId]) ||
+                    Boolean(rowError) ||
                     (payerValidation.sumExceedsMax &&
                       Boolean((multiPayerInputs[m.userId] ?? '').trim()));
                   return (
-                    <div
-                      key={m.userId}
-                      className="grid grid-cols-[minmax(0,1fr)_130px] items-center gap-2"
-                    >
-                      <span className="text-[13px] text-[var(--text-secondary)] truncate">
-                        {m.displayName}
-                        {m.userId === currentUserId ? ' (You)' : ''}
-                      </span>
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={multiPayerInputs[m.userId] ?? ''}
-                        onKeyDown={(e) => {
-                          if (e.key === ',') e.preventDefault();
-                        }}
-                        onChange={(e) => {
-                          setMultiPayerInputs((prev) => ({
-                            ...prev,
-                            [m.userId]: e.target.value,
-                          }));
-                          setError(null);
-                        }}
-                        placeholder={currencyPlaceholder}
-                        aria-invalid={hasPayerError}
-                        aria-describedby={payerValidation.error ? 'exp-payers-status' : undefined}
-                        className="field-input tabular text-right"
-                        aria-label={`Amount paid by ${m.displayName}`}
-                      />
+                    <div key={m.userId}>
+                      <div className="grid grid-cols-[minmax(0,1fr)_116px] sm:grid-cols-[minmax(0,1fr)_130px] items-center gap-2">
+                        <span className="text-[13px] text-[var(--text-secondary)] truncate">
+                          {m.displayName}
+                          {m.userId === currentUserId ? ' (You)' : ''}
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={multiPayerInputs[m.userId] ?? ''}
+                          onChange={(e) => {
+                            setMultiPayerInputs((prev) => ({
+                              ...prev,
+                              [m.userId]: e.target.value,
+                            }));
+                            setError(null);
+                          }}
+                          placeholder={currencyPlaceholder}
+                          aria-invalid={hasPayerError}
+                          aria-describedby={
+                            rowError
+                              ? `exp-payer-err-${m.userId}`
+                              : payerValidation.error
+                                ? 'exp-payers-status'
+                                : undefined
+                          }
+                          className="field-input tabular text-right"
+                          aria-label={`Amount paid by ${m.displayName}`}
+                        />
+                      </div>
+                      {rowError && (
+                        <p
+                          id={`exp-payer-err-${m.userId}`}
+                          role="alert"
+                          className="text-[11.5px] text-[var(--status-danger-text)] mt-1"
+                        >
+                          {rowError}
+                        </p>
+                      )}
                     </div>
                   );
                 })}
@@ -978,132 +987,152 @@ export function ExpenseModal({
               {eligibleMembers.map((m) => {
                 const checked = Boolean(selectedParticipants[m.userId]);
                 const computed = splitValidation.preview.find((p) => p.userId === m.userId);
+                const rowError = checked ? splitValidation.fieldErrors[m.userId] : undefined;
 
                 return (
-                  <div
-                    key={m.userId}
-                    className="flex items-center justify-between gap-2 py-1"
-                  >
-                    <label className="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) =>
-                          setSelectedParticipants((prev) => ({
-                            ...prev,
-                            [m.userId]: e.target.checked,
-                          }))
-                        }
-                        className="w-4 h-4 accent-[var(--accent)] shrink-0"
-                      />
-                      <span className="text-[13px] text-[var(--text)] truncate">
-                        {m.displayName}
-                        {m.userId === currentUserId ? ' (You)' : ''}
-                      </span>
-                    </label>
+                  <div key={m.userId} className="py-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="flex items-center gap-2.5 min-w-0 flex-1 min-h-[44px] sm:min-h-[34px] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            setSelectedParticipants((prev) => ({
+                              ...prev,
+                              [m.userId]: e.target.checked,
+                            }))
+                          }
+                          className="w-4 h-4 accent-[var(--accent)] shrink-0"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[13px] text-[var(--text)] truncate">
+                            {m.displayName}
+                            {m.userId === currentUserId ? ' (You)' : ''}
+                          </span>
+                          {(splitMode === 'PERCENTAGE' || splitMode === 'SHARES') &&
+                            checked &&
+                            computed && (
+                              <span className="block min-[480px]:hidden text-[11.5px] text-[var(--text-muted)] tabular">
+                                {formatMinorUnits(computed.amountOwed, currencyCode)}
+                              </span>
+                            )}
+                        </span>
+                      </label>
 
-                    {splitMode === 'EQUAL' && (
-                      <span className="text-[13px] text-[var(--text-secondary)] tabular shrink-0">
-                        {checked && computed
-                          ? formatMinorUnits(computed.amountOwed, currencyCode)
-                          : '—'}
-                      </span>
-                    )}
+                      {splitMode === 'EQUAL' && (
+                        <span className="text-[13px] text-[var(--text-secondary)] tabular shrink-0">
+                          {checked && computed
+                            ? formatMinorUnits(computed.amountOwed, currencyCode)
+                            : '—'}
+                        </span>
+                      )}
 
-                    {splitMode === 'EXACT' && (
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        disabled={!checked}
-                        value={exactInputs[m.userId] ?? ''}
-                        onKeyDown={(e) => {
-                          if (e.key === ',') e.preventDefault();
-                        }}
-                        onChange={(e) => {
-                          setExactInputs((prev) => ({ ...prev, [m.userId]: e.target.value }));
-                          setError(null);
-                        }}
-                        placeholder={currencyPlaceholder}
-                        aria-invalid={
-                          checked &&
-                          (Boolean(splitValidation.fieldErrors[m.userId]) ||
-                            (splitValidation.sumExceedsMax &&
-                              Boolean((exactInputs[m.userId] ?? '').trim())))
-                        }
-                        aria-describedby={
-                          checked && splitValidation.statusTone === 'danger'
-                            ? 'exp-split-status'
-                            : undefined
-                        }
-                        className="field-input tabular text-right w-[124px] shrink-0 disabled:opacity-40"
-                        aria-label={`Exact share for ${m.displayName}`}
-                      />
-                    )}
-
-                    {splitMode === 'PERCENTAGE' && (
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      {splitMode === 'EXACT' && (
                         <input
                           type="text"
                           inputMode="decimal"
                           disabled={!checked}
-                          value={percentInputs[m.userId] ?? ''}
-                          onKeyDown={(e) => {
-                            if (e.key === ',') e.preventDefault();
-                          }}
+                          value={exactInputs[m.userId] ?? ''}
                           onChange={(e) => {
-                            setPercentInputs((prev) => ({ ...prev, [m.userId]: e.target.value }));
+                            setExactInputs((prev) => ({ ...prev, [m.userId]: e.target.value }));
                             setError(null);
                           }}
-                          placeholder="0"
-                          aria-invalid={checked && Boolean(splitValidation.fieldErrors[m.userId])}
-                          aria-describedby={
-                            checked && splitValidation.statusTone === 'danger'
-                              ? 'exp-split-status'
-                              : undefined
+                          placeholder={currencyPlaceholder}
+                          aria-invalid={
+                            checked &&
+                            (Boolean(rowError) ||
+                              (splitValidation.sumExceedsMax &&
+                                Boolean((exactInputs[m.userId] ?? '').trim())))
                           }
-                          className="field-input tabular text-right w-[86px] disabled:opacity-40"
-                          aria-label={`Percentage share for ${m.displayName}`}
+                          aria-describedby={
+                            rowError
+                              ? `exp-split-err-${m.userId}`
+                              : checked && splitValidation.statusTone === 'danger'
+                                ? 'exp-split-status'
+                                : undefined
+                          }
+                          className="field-input tabular text-right w-[110px] sm:w-[124px] shrink-0 disabled:opacity-40"
+                          aria-label={`Exact share for ${m.displayName}`}
                         />
-                        <span className="text-[12px] text-[var(--text-muted)] w-4">%</span>
-                        {checked && computed && (
-                          <span className="text-[12px] text-[var(--text-muted)] tabular w-[72px] text-right">
-                            {formatMinorUnits(computed.amountOwed, currencyCode)}
-                          </span>
-                        )}
-                      </div>
-                    )}
+                      )}
 
-                    {splitMode === 'SHARES' && (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          disabled={!checked}
-                          value={shareInputs[m.userId] ?? ''}
-                          onKeyDown={(e) => {
-                            if (e.key === ',') e.preventDefault();
-                          }}
-                          onChange={(e) => {
-                            setShareInputs((prev) => ({ ...prev, [m.userId]: e.target.value }));
-                            setError(null);
-                          }}
-                          placeholder="1"
-                          aria-invalid={checked && Boolean(splitValidation.fieldErrors[m.userId])}
-                          aria-describedby={
-                            checked && splitValidation.statusTone === 'danger'
-                              ? 'exp-split-status'
-                              : undefined
-                          }
-                          className="field-input tabular text-right w-[76px] disabled:opacity-40"
-                          aria-label={`Shares for ${m.displayName}`}
-                        />
-                        <span className="text-[12px] text-[var(--text-muted)]">×</span>
-                        {checked && computed && (
-                          <span className="text-[12px] text-[var(--text-muted)] tabular w-[72px] text-right">
-                            {formatMinorUnits(computed.amountOwed, currencyCode)}
+                      {splitMode === 'PERCENTAGE' && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            disabled={!checked}
+                            value={percentInputs[m.userId] ?? ''}
+                            onChange={(e) => {
+                              setPercentInputs((prev) => ({ ...prev, [m.userId]: e.target.value }));
+                              setError(null);
+                            }}
+                            placeholder="0"
+                            aria-invalid={Boolean(rowError)}
+                            aria-describedby={
+                              rowError
+                                ? `exp-split-err-${m.userId}`
+                                : checked && splitValidation.statusTone === 'danger'
+                                  ? 'exp-split-status'
+                                  : undefined
+                            }
+                            className="field-input tabular text-right w-[74px] sm:w-[86px] shrink-0 disabled:opacity-40"
+                            aria-label={`Percentage share for ${m.displayName}`}
+                          />
+                          <span className="text-[12px] text-[var(--text-muted)] w-3.5 text-center shrink-0">
+                            %
                           </span>
-                        )}
-                      </div>
+                          {checked && computed && (
+                            <span className="hidden min-[480px]:inline-block text-[12px] text-[var(--text-muted)] tabular w-[72px] text-right shrink-0">
+                              {formatMinorUnits(computed.amountOwed, currencyCode)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {splitMode === 'SHARES' && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            disabled={!checked}
+                            value={shareInputs[m.userId] ?? ''}
+                            onChange={(e) => {
+                              setShareInputs((prev) => ({ ...prev, [m.userId]: e.target.value }));
+                              setError(null);
+                            }}
+                            placeholder="1"
+                            aria-invalid={Boolean(rowError)}
+                            aria-describedby={
+                              rowError
+                                ? `exp-split-err-${m.userId}`
+                                : checked && splitValidation.statusTone === 'danger'
+                                  ? 'exp-split-status'
+                                  : undefined
+                            }
+                            className="field-input tabular text-right w-[68px] sm:w-[76px] shrink-0 disabled:opacity-40"
+                            aria-label={`Shares for ${m.displayName}`}
+                          />
+                          <span className="text-[12px] text-[var(--text-muted)] w-3.5 text-center shrink-0">
+                            ×
+                          </span>
+                          {checked && computed && (
+                            <span className="hidden min-[480px]:inline-block text-[12px] text-[var(--text-muted)] tabular w-[72px] text-right shrink-0">
+                              {formatMinorUnits(computed.amountOwed, currencyCode)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {rowError && (
+                      <p
+                        id={`exp-split-err-${m.userId}`}
+                        role="alert"
+                        className="text-[11.5px] text-[var(--status-danger-text)] mt-1"
+                      >
+                        {rowError}
+                      </p>
                     )}
                   </div>
                 );
@@ -1136,7 +1165,7 @@ export function ExpenseModal({
           )}
 
           {/* Footer Buttons */}
-          <div className="pt-3 border-t border-[var(--border)] flex items-center justify-end gap-2">
+          <div className="pt-3 border-t border-[var(--border)] flex items-center justify-end gap-2 modal-footer-safe">
             <button type="button" onClick={onClose} className="btn btn-secondary">
               Cancel
             </button>

@@ -45,7 +45,7 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
         aria-labelledby="onboarding-title"
         className="modal-panel modal-panel-sm"
       >
-        <div className="px-5 py-4 border-b border-[var(--border)]">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--border)] shrink-0">
           <h2 id="onboarding-title" className="text-[16px] font-semibold text-[var(--text)]">
             Welcome to SplitWiser
           </h2>
@@ -54,7 +54,7 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           <div>
             <label
               htmlFor="onboarding-display-name"
@@ -72,7 +72,7 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
               className="field-input"
               autoFocus
             />
-            <p className="text-[12px] text-[var(--text-muted)] mt-1">
+            <p className="text-[12px] text-[var(--text-muted)] mt-1 break-all">
               Signed in as {user.email}
             </p>
           </div>
@@ -83,18 +83,18 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
             </div>
           )}
 
-          <div className="pt-2 flex flex-col gap-2">
+          <div className="pt-2 flex flex-col gap-2 modal-footer-safe">
             <button type="submit" disabled={saving} className="btn btn-primary w-full">
-              <UserCheck className="w-4 h-4" />
+              <UserCheck className="w-4 h-4 shrink-0" />
               <span>{saving ? 'Saving...' : 'Continue to groups'}</span>
             </button>
             <button
               type="button"
               disabled={saving}
               onClick={() => void saveAndContinue(true)}
-              className="btn btn-secondary w-full"
+              className="btn btn-secondary w-full h-auto py-2.5 whitespace-normal text-center leading-snug"
             >
-              <Landmark className="w-4 h-4" />
+              <Landmark className="w-4 h-4 shrink-0" />
               <span>Add payment details now (optional)</span>
             </button>
           </div>

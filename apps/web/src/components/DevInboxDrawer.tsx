@@ -195,7 +195,7 @@ export function DevInboxDrawer({
         aria-label="Demo Inbox"
         className="relative z-10 w-full max-w-[460px] h-full bg-[var(--surface)] border-l border-[var(--border)] flex flex-col"
       >
-        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-[8px] bg-[var(--rail-bg)] text-[var(--rail-text)] flex items-center justify-center shrink-0">
               <Mail className="w-4 h-4" />
@@ -209,7 +209,7 @@ export function DevInboxDrawer({
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => void loadMessages()}
@@ -223,7 +223,7 @@ export function DevInboxDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-sm min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0"
               aria-label="Close Demo Inbox"
             >
               <X className="w-4 h-4" />
@@ -231,13 +231,13 @@ export function DevInboxDrawer({
           </div>
         </div>
 
-        <div className="px-5 py-3 border-b border-[var(--border)] bg-[var(--surface-subtle)] flex items-center gap-2">
+        <div className="px-4 sm:px-5 py-3 border-b border-[var(--border)] bg-[var(--surface-subtle)] flex items-center gap-2">
           <input
             type="search"
             value={filterEmail}
             onChange={(e) => setFilterEmail(e.target.value)}
             placeholder="Filter by recipient email..."
-            className="field-input flex-1"
+            className="field-input flex-1 min-w-0"
             aria-label="Filter emails by recipient"
           />
           {messages.length > 0 && (
@@ -284,7 +284,7 @@ export function DevInboxDrawer({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[12px] font-medium text-[var(--text)] truncate">
+                      <span className="text-[12px] font-medium text-[var(--text)] truncate max-w-full">
                         To: {msg.to}
                       </span>
                       {authLink && authMeta && (

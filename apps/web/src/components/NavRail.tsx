@@ -125,11 +125,11 @@ export function NavRail({
     <>
       {/* Mobile Top Bar (< 1024px) */}
       <header className="mobile-topbar">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => onSetMobileDrawerOpen(true)}
-            className="w-10 h-10 -ml-1 rounded-[8px] flex items-center justify-center text-[var(--rail-text)] hover:bg-[var(--rail-active)] cursor-pointer"
+            className="w-11 h-11 -ml-1.5 rounded-[8px] flex items-center justify-center text-[var(--rail-text)] hover:bg-[var(--rail-active)] cursor-pointer shrink-0"
             aria-label="Open groups navigation"
           >
             <Menu className="w-5 h-5" />
@@ -153,9 +153,9 @@ export function NavRail({
         <button
           type="button"
           onClick={onOpenCreateGroup}
-          className="h-9 px-2.5 rounded-[8px] bg-[var(--rail-active)] border border-[var(--rail-border-strong)] text-[12px] font-medium text-[var(--rail-text)] inline-flex items-center gap-1 cursor-pointer"
+          className="min-h-[44px] px-3 rounded-[8px] bg-[var(--rail-active)] border border-[var(--rail-border-strong)] text-[12px] font-medium text-[var(--rail-text)] inline-flex items-center gap-1 cursor-pointer shrink-0"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-3.5 h-3.5 shrink-0" />
           <span>Group</span>
         </button>
       </header>
@@ -190,7 +190,7 @@ export function NavRail({
           <button
             type="button"
             onClick={() => onSetMobileDrawerOpen(false)}
-            className="lg:hidden w-9 h-9 rounded-[8px] flex items-center justify-center text-[var(--rail-muted)] hover:text-[var(--text-inverse)] hover:bg-[var(--rail-active)]"
+            className="lg:hidden w-11 h-11 rounded-[8px] flex items-center justify-center text-[var(--rail-muted)] hover:text-[var(--text-inverse)] hover:bg-[var(--rail-active)] shrink-0 cursor-pointer"
             aria-label="Close navigation menu"
           >
             <X className="w-4 h-4" />
@@ -332,7 +332,7 @@ export function NavRail({
             onClick={onSignOut}
             title="Sign out"
             aria-label="Sign out"
-            className="w-8 h-8 rounded-[6px] flex items-center justify-center text-[var(--rail-muted)] hover:text-[var(--text-inverse)] hover:bg-[var(--rail-active)] shrink-0 cursor-pointer"
+            className="w-11 h-11 lg:w-8 lg:h-8 rounded-[6px] flex items-center justify-center text-[var(--rail-muted)] hover:text-[var(--text-inverse)] hover:bg-[var(--rail-active)] shrink-0 cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -344,7 +344,7 @@ export function NavRail({
         <button
           type="button"
           onClick={() => onSetMobileDrawerOpen(true)}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[12px] font-medium cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-0.5 min-w-0 px-1 text-[12px] font-medium cursor-pointer ${
             activeSection === 'group' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
           }`}
         >
@@ -357,38 +357,40 @@ export function NavRail({
               />
             )}
           </span>
-          <span>Groups</span>
+          <span className="truncate max-w-full">Groups</span>
         </button>
 
         <button
           type="button"
           onClick={onQuickAddExpense}
           disabled={!canQuickAddExpense}
-          className="flex flex-col items-center justify-center gap-0.5 text-[12px] font-medium text-[var(--accent)] disabled:opacity-40 cursor-pointer"
+          className="flex flex-col items-center justify-center gap-0.5 min-w-0 px-1 text-[12px] font-medium text-[var(--accent)] disabled:opacity-40 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Expense</span>
+          <span className="truncate max-w-full">Expense</span>
         </button>
 
         <button
           type="button"
           onClick={onSelectProfile}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[12px] font-medium cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-0.5 min-w-0 px-1 text-[12px] font-medium cursor-pointer ${
             activeSection === 'profile' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
           }`}
         >
           <Wallet className="w-4 h-4" />
-          <span>Payments</span>
+          <span className="truncate max-w-full">Payments</span>
         </button>
 
         {devInboxAvailable && (
           <button
             type="button"
             onClick={onOpenDevInbox}
-            className="relative flex flex-col items-center justify-center gap-0.5 text-[12px] font-medium text-[var(--text-muted)] cursor-pointer"
+            className="relative flex flex-col items-center justify-center gap-0.5 min-w-0 px-1 text-[12px] font-medium text-[var(--text-muted)] cursor-pointer"
           >
             <Inbox className="w-4 h-4" />
-            <span>Inbox{devInboxCount > 0 ? ` (${devInboxCount})` : ''}</span>
+            <span className="truncate max-w-full">
+              Inbox{devInboxCount > 0 ? ` (${devInboxCount})` : ''}
+            </span>
           </button>
         )}
       </nav>

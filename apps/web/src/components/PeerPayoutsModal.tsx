@@ -84,9 +84,9 @@ export function PeerPayoutsModal({
         className="modal-panel modal-panel-sm"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-2">
-          <div>
-            <h2 id="peer-payouts-title" className="text-[16px] font-semibold text-[var(--text)]">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0">
+            <h2 id="peer-payouts-title" className="text-[16px] font-semibold text-[var(--text)] break-words">
               {displayName ? `${displayName}'s payment details` : 'Member payment details'}
             </h2>
             <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
@@ -96,14 +96,14 @@ export function PeerPayoutsModal({
           <button
             type="button"
             onClick={onClose}
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost btn-sm min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 shrink-0"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto">
+        <div className="p-4 sm:p-5 overflow-y-auto">
           {loading && (
             <div className="py-8 text-center text-[13px] text-[var(--text-muted)]">
               Loading payment details...
@@ -189,7 +189,7 @@ export function PeerPayoutsModal({
           )}
         </div>
 
-        <div className="px-5 py-3.5 border-t border-[var(--border)] flex justify-end">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-[var(--border)] flex justify-end modal-footer-safe">
           <button type="button" onClick={onClose} className="btn btn-secondary">
             Close
           </button>

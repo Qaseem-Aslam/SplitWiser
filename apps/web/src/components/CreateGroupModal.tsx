@@ -90,8 +90,8 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
         className="modal-panel"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
-          <div>
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0">
             <h2 id="create-group-title" className="text-[16px] font-semibold text-[var(--text)]">
               Create a new group
             </h2>
@@ -102,14 +102,14 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
           <button
             type="button"
             onClick={onClose}
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost btn-sm min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 shrink-0"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5 overflow-y-auto space-y-4">
           <div>
             <label
               htmlFor="new-group-name"
@@ -153,7 +153,7 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
             </div>
 
             <div className="flex items-end">
-              <div className="w-full h-[38px] lg:h-[38px] px-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface-subtle)] flex items-center justify-between gap-2">
+              <div className="w-full min-h-[44px] lg:h-[38px] lg:min-h-0 px-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface-subtle)] flex items-center justify-between gap-2">
                 <span className="text-[13px] text-[var(--text-secondary)]">Simplify debts</span>
                 <button
                   type="button"
@@ -183,9 +183,12 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
               </button>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5 sm:space-y-2">
               {members.map((m, idx) => (
-                <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_150px_auto] gap-2">
+                <div
+                  key={idx}
+                  className="grid grid-cols-1 sm:grid-cols-[1fr_150px_auto] gap-2 p-2.5 sm:p-0 border sm:border-0 border-[var(--border)] rounded-lg sm:rounded-none bg-[var(--surface-subtle)] sm:bg-transparent"
+                >
                   <input
                     type="email"
                     value={m.email}
@@ -210,6 +213,7 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
                     aria-label="Remove member row"
                   >
                     <Trash2 className="w-4 h-4" />
+                    <span className="sm:hidden">Remove</span>
                   </button>
                 </div>
               ))}
@@ -225,7 +229,7 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
             </div>
           )}
 
-          <div className="pt-2 border-t border-[var(--border)] flex items-center justify-end gap-2">
+          <div className="pt-2 border-t border-[var(--border)] flex items-center justify-end gap-2 modal-footer-safe">
             <button type="button" onClick={onClose} className="btn btn-secondary">
               Cancel
             </button>

@@ -173,7 +173,7 @@ export function ExpenseInspector({
         <button
           type="button"
           onClick={onClose}
-          className="btn btn-ghost btn-sm"
+          className="btn btn-ghost btn-sm min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 shrink-0"
           aria-label="Close expense details"
         >
           <X className="w-4 h-4" />
@@ -244,7 +244,7 @@ export function ExpenseInspector({
             <div>
               <div className="flex items-start justify-between gap-2">
                 <h3
-                  className={`text-[17px] font-semibold leading-snug ${
+                  className={`text-[17px] font-semibold leading-snug break-words max-w-full min-w-0 ${
                     expense.isDeleted
                       ? 'line-through text-[var(--text-muted)]'
                       : 'text-[var(--text)]'
@@ -274,18 +274,18 @@ export function ExpenseInspector({
 
               {/* Action Bar */}
               {!isArchived && (
-                <div className="mt-4 flex items-center gap-2">
+                <div className="mt-4 flex items-center gap-2 flex-wrap">
                   {!expense.isDeleted ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => onEdit(expense)}
-                        className="btn btn-primary flex-1"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        <span>Edit expense</span>
-                      </button>
-                      {!confirmDelete ? (
+                    !confirmDelete ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onEdit(expense)}
+                          className="btn btn-primary flex-1"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit expense</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDelete(true)}
@@ -295,26 +295,26 @@ export function ExpenseInspector({
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Delete</span>
                         </button>
-                      ) : (
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={mutating}
-                            onClick={() => void handleDelete()}
-                            className="btn btn-danger-outline btn-sm font-semibold"
-                          >
-                            {mutating ? 'Deleting...' : 'Confirm delete'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDelete(false)}
-                            className="btn btn-ghost btn-sm"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      )}
-                    </>
+                      </>
+                    ) : (
+                      <div className="flex items-center gap-2 flex-wrap w-full">
+                        <button
+                          type="button"
+                          disabled={mutating}
+                          onClick={() => void handleDelete()}
+                          className="btn btn-danger-outline btn-sm font-semibold flex-1"
+                        >
+                          {mutating ? 'Deleting...' : 'Confirm delete'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(false)}
+                          className="btn btn-ghost btn-sm"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )
                   ) : (
                     <button
                       type="button"
@@ -361,7 +361,7 @@ export function ExpenseInspector({
                 {expense.payers.map((p) => (
                   <div
                     key={p.userId}
-                    className="flex items-center justify-between text-[13px] py-1"
+                    className="flex items-center justify-between gap-2 text-[13px] py-1"
                   >
                     <span className="flex items-center gap-2 text-[var(--text-secondary)] min-w-0">
                       <span
@@ -395,7 +395,7 @@ export function ExpenseInspector({
                   return (
                     <div
                       key={s.userId}
-                      className="flex items-center justify-between text-[13px] py-1"
+                      className="flex items-center justify-between gap-2 text-[13px] py-1"
                     >
                       <span className="flex items-center gap-2 text-[var(--text-secondary)] min-w-0">
                         <span
@@ -404,7 +404,7 @@ export function ExpenseInspector({
                         />
                         <span className="truncate">{memberName(s.userId)}</span>
                         {extraInput && (
-                          <span className="text-[12px] text-[var(--text-muted)] tabular">
+                          <span className="text-[12px] text-[var(--text-muted)] tabular shrink-0">
                             ({extraInput})
                           </span>
                         )}
@@ -422,7 +422,7 @@ export function ExpenseInspector({
             {expense.notes && (
               <section className="pt-3 border-t border-[var(--border)]">
                 <h4 className="text-[13px] font-semibold text-[var(--text)] mb-1.5">Notes</h4>
-                <p className="text-[13px] text-[var(--text-secondary)] whitespace-pre-line bg-[var(--surface-subtle)] border border-[var(--border)] rounded-[8px] px-3 py-2.5">
+                <p className="text-[13px] text-[var(--text-secondary)] whitespace-pre-line break-words max-w-full bg-[var(--surface-subtle)] border border-[var(--border)] rounded-[8px] px-3 py-2.5">
                   {expense.notes}
                 </p>
               </section>
@@ -471,11 +471,11 @@ export function ExpenseInspector({
                             <div key={`${diff.field}-${i}`} className="text-[12px]">
                               <div className="font-medium text-[var(--text-secondary)]">{diff.label}</div>
                               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 tabular">
-                                <span className="diff-before">
+                                <span className="diff-before break-words max-w-full">
                                   {diff.before ?? 'None'}
                                 </span>
                                 <ArrowRight className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
-                                <span className="diff-after">
+                                <span className="diff-after break-words max-w-full">
                                   {diff.after ?? 'None'}
                                 </span>
                               </div>

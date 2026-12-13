@@ -748,7 +748,7 @@ export function App() {
             ) : (
               <>
                 {invitations.length > 0 && (
-                  <div className="max-w-[920px] w-full mx-auto px-4 sm:px-6 pt-5">
+                  <div className="max-w-[920px] w-full mx-auto px-3 sm:px-6 pt-4 sm:pt-5">
                     <section
                       aria-label="Pending group invitations"
                       className="panel overflow-hidden"
@@ -777,14 +777,14 @@ export function App() {
                             >
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-[14px] font-semibold text-[var(--text)] truncate">
+                                  <span className="text-[14px] font-semibold text-[var(--text)] truncate max-w-full">
                                     {inv.groupName}
                                   </span>
                                   <span className="pill pill-neutral tabular">
                                     {inv.defaultCurrency}
                                   </span>
                                 </div>
-                                <div className="text-[12px] text-[var(--text-muted)] mt-0.5 tabular">
+                                <div className="text-[12px] text-[var(--text-muted)] mt-0.5 tabular break-words">
                                   Invited by {inv.invitedByName} · {inv.memberCount} member
                                   {inv.memberCount === 1 ? '' : 's'}
                                 </div>
@@ -841,8 +841,8 @@ export function App() {
                     </div>
                   </div>
                 ) : groupError && !groupDetail ? (
-                  <div className="max-w-[720px] w-full mx-auto p-6">
-                    <div className="notice-danger p-4 text-[13px] flex items-center justify-between gap-3">
+                  <div className="max-w-[720px] w-full mx-auto p-4 sm:p-6">
+                    <div className="notice-danger p-4 text-[13px] flex items-center justify-between gap-3 flex-wrap">
                       <span>{groupError}</span>
                       <button
                         type="button"

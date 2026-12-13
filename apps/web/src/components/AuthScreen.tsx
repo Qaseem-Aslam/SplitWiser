@@ -76,7 +76,7 @@ function PasswordInput({
         onClick={() => setVisible((prev) => !prev)}
         aria-label={visible ? 'Hide password' : 'Show password'}
         aria-pressed={visible}
-        className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--neutral-bg)] cursor-pointer transition-colors"
+        className="absolute right-0.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--neutral-bg)] cursor-pointer transition-colors"
       >
         {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
       </button>
@@ -519,7 +519,7 @@ export function AuthScreen({
   return (
     <div className="min-h-screen bg-[var(--bg)] flex flex-col lg:grid lg:grid-cols-[380px_minmax(0,1fr)]">
       {/* Committed Slate-Navy Brand Rail */}
-      <aside className="bg-[var(--rail-bg)] text-[var(--rail-text)] border-b lg:border-b-0 lg:border-r border-[var(--rail-border)] px-6 py-7 lg:px-8 lg:py-10 flex flex-col justify-between">
+      <aside className="bg-[var(--rail-bg)] text-[var(--rail-text)] border-b lg:border-b-0 lg:border-r border-[var(--rail-border)] px-5 py-4 lg:px-8 lg:py-10 flex flex-col justify-between">
         <div>
           <div className="flex items-center gap-3">
             <img src="/icon.svg" alt="" className="w-9 h-9 rounded-[8px]" />
@@ -529,14 +529,14 @@ export function AuthScreen({
             </div>
           </div>
 
-          <h1 className="text-[24px] lg:text-[26px] font-semibold tracking-[-0.02em] text-[var(--text-inverse)] mt-8 leading-snug">
+          <h1 className="text-[18px] lg:text-[26px] font-semibold tracking-[-0.02em] text-[var(--text-inverse)] mt-3.5 lg:mt-8 leading-snug">
             Clear balances, visible math, and confirmed settlements.
           </h1>
-          <p className="text-[14px] text-[var(--rail-text-secondary)] mt-3 leading-relaxed">
+          <p className="hidden lg:block text-[14px] text-[var(--rail-text-secondary)] mt-3 leading-relaxed">
             Split expenses in any currency with no hidden conversions, see every change in edit history, and confirm repayments together.
           </p>
 
-          <ul className="mt-7 space-y-3 text-[13px] text-[var(--rail-text)]">
+          <ul className="hidden lg:block mt-7 space-y-3 text-[13px] text-[var(--rail-text)]">
             <li className="flex items-start gap-2.5">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--series-0)] mt-2 shrink-0" />
               <span>Each currency stays separate and adds up to the exact penny</span>
@@ -552,7 +552,7 @@ export function AuthScreen({
           </ul>
         </div>
 
-        <div className="mt-8 pt-5 border-t border-[var(--rail-border)] flex items-center justify-between gap-3">
+        <div className="mt-4 pt-3.5 lg:mt-8 lg:pt-5 border-t border-[var(--rail-border)] flex flex-wrap items-center justify-between gap-2.5">
           {devInboxAvailable && (
             <button
               type="button"
@@ -573,7 +573,7 @@ export function AuthScreen({
       </aside>
 
       {/* Main Sign-In Workspace */}
-      <main className="flex-1 flex items-center justify-center px-5 py-8 lg:p-12">
+      <main className="flex-1 flex items-center justify-center px-4 py-5 lg:p-12">
         <div className="w-full max-w-[440px] space-y-5">
           {/* Email Verification Progress Banner */}
           {verifyingEmail && (
@@ -634,7 +634,7 @@ export function AuthScreen({
           )}
 
           {/* Primary Auth Panel */}
-          <section className="panel p-6">
+          <section className="panel p-5 sm:p-6">
             {/* ACCEPT INVITE MODE */}
             {inviteToken ? (
               <div>
@@ -944,8 +944,10 @@ export function AuthScreen({
                 </h2>
                 <p className="text-[13px] text-[var(--text-secondary)] mt-1.5 leading-relaxed">
                   We sent a single-use verification link to{' '}
-                  <strong className="font-semibold text-[var(--text)]">{verifySentEmail}</strong>.
-                  Your groups and balances stay locked until you verify your email address.
+                  <strong className="font-semibold text-[var(--text)] break-all">
+                    {verifySentEmail}
+                  </strong>
+                  . Your groups and balances stay locked until you verify your email address.
                 </p>
                 <p className="text-[13px] text-[var(--text-muted)] mt-2 leading-relaxed">
                   Once verified — even on another browser or device — return here and sign in with your email and password.
@@ -1074,8 +1076,10 @@ export function AuthScreen({
                 </h2>
                 <p className="text-[13px] text-[var(--text-secondary)] mt-1.5 leading-relaxed">
                   We&apos;ve sent a password reset link to{' '}
-                  <strong className="font-semibold text-[var(--text)]">{forgotSentEmail}</strong>.
-                  The link is single-use and expires in 15 minutes.
+                  <strong className="font-semibold text-[var(--text)] break-all">
+                    {forgotSentEmail}
+                  </strong>
+                  . The link is single-use and expires in 15 minutes.
                 </p>
 
                 {devInboxAvailable && (
@@ -1151,10 +1155,10 @@ export function AuthScreen({
                         role="status"
                       >
                         <CheckCircle2 className="w-4 h-4 text-[var(--status-success-fg)] shrink-0 mt-0.5" />
-                        <span>
+                        <span className="min-w-0">
                           Password updated for{' '}
-                          <strong className="font-semibold">{resetSuccessEmail}</strong>. Sign in
-                          with your new password.
+                          <strong className="font-semibold break-all">{resetSuccessEmail}</strong>.
+                          Sign in with your new password.
                         </span>
                       </div>
                     )}
@@ -1164,7 +1168,8 @@ export function AuthScreen({
                         className="notice-info p-3.5 mt-4 text-[13px] leading-relaxed"
                         role="status"
                       >
-                        Your account (<strong className="font-semibold">{alreadyActiveEmail}</strong>)
+                        Your account (
+                        <strong className="font-semibold break-all">{alreadyActiveEmail}</strong>)
                         is already active. Sign in with your password to access your groups.
                       </div>
                     )}
@@ -1178,8 +1183,9 @@ export function AuthScreen({
                               Verify your email to view groups
                             </p>
                             <p className="text-[13px] text-[var(--status-warning-text)] mt-1 leading-relaxed">
-                              Your account (<strong>{unverifiedEmail}</strong>) must be verified
-                              before signing in. Click the verification link in your email first.
+                              Your account (<strong className="break-all">{unverifiedEmail}</strong>)
+                              must be verified before signing in. Click the verification link in your
+                              email first.
                             </p>
                             <div className="mt-3 flex flex-wrap items-center gap-2">
                               <button
@@ -1249,7 +1255,7 @@ export function AuthScreen({
                               setUnverifiedEmail(null);
                               setMode('forgot');
                             }}
-                            className="text-[12px] font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] bg-transparent border-0 p-0 cursor-pointer"
+                            className="min-h-[44px] lg:min-h-0 -my-2 lg:my-0 inline-flex items-center px-1 text-[12px] font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] bg-transparent border-0 cursor-pointer"
                           >
                             Forgot password?
                           </button>

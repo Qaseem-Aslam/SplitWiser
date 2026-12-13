@@ -117,64 +117,67 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
 
-*, *::before, *::after {
-  box-sizing: border-box;
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body, #root {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: var(--accent-tint);
+    color: var(--accent-hover);
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Accessible Focus Ring */
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  a:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Refined Scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 999px;
+  }
+  .rail-scroll::-webkit-scrollbar-thumb {
+    background: var(--rail-scrollbar);
+  }
 }
 
-html, body, #root {
-  margin: 0;
-  padding: 0;
-  height: 100%;
-  background-color: var(--bg);
-  color: var(--text);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.45;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-::selection {
-  background: var(--accent-tint);
-  color: var(--accent-hover);
-}
-
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-
-.mono {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Accessible Focus Ring */
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-a:focus-visible,
-[tabindex]:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Refined Scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 999px;
-}
-.rail-scroll::-webkit-scrollbar-thumb {
-  background: var(--rail-scrollbar);
-}
-
+@layer components {
 /* App Shell Layout — Desktop 2-column or 3-column workbench */
 .app-shell {
   display: grid;
@@ -519,7 +522,7 @@ a:focus-visible,
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -1px;
+  bottom: 0;
   height: 2px;
   background: var(--accent);
   border-radius: 2px 2px 0 0;
@@ -546,6 +549,9 @@ a:focus-visible,
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
   text-align: center;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .seg-btn:hover {
   color: var(--text);
@@ -743,14 +749,16 @@ a:focus-visible,
   .app-shell,
   .app-shell.has-inspector {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 54px minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
   .mobile-topbar {
     grid-row: 1;
+    min-height: calc(54px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 12px 0 12px;
+    gap: 8px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 12px;
     background: var(--rail-bg);
     color: var(--rail-text);
     border-bottom: 1px solid var(--rail-border);
@@ -788,7 +796,7 @@ a:focus-visible,
     min-height: 44px;
   }
   .btn-sm {
-    min-height: 38px;
+    min-height: 44px;
   }
   .tab-btn {
     min-height: 44px;
@@ -821,12 +829,45 @@ a:focus-visible,
     border-radius: 14px 14px 0 0;
     border-bottom: none;
   }
+  .modal-footer-safe {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 639px) {
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    overflow-x: visible;
+  }
+  .tab-btn {
+    padding: 10px 4px;
+    justify-content: center;
+    font-size: 12px;
+    gap: 4px;
+    min-width: 0;
+  }
+  .expense-row {
+    padding: 12px 14px;
+  }
+  .modal-footer-safe {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 399px) {
+  .seg-btn {
+    padding: 6px 4px;
+  }
+}
+
+.spin-once {
+  animation: spinOnce 380ms var(--ease);
+}
 }
 
 @keyframes spinOnce {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
-}
-.spin-once {
-  animation: spinOnce 380ms var(--ease);
 }

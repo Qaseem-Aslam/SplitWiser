@@ -219,7 +219,7 @@ export function ProfileView({
   };
 
   return (
-    <div className="max-w-[820px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div className="max-w-[820px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -237,7 +237,7 @@ export function ProfileView({
       </div>
 
       {/* Account Profile Panel */}
-      <section className="panel p-5">
+      <section className="panel p-4 sm:p-5">
         <h2 className="text-[15px] font-semibold text-[var(--text)]">Account details</h2>
         <form onSubmit={handleSaveName} className="mt-4 grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
           <div>
@@ -285,7 +285,7 @@ export function ProfileView({
 
       {/* Payout Methods Section */}
       <section className="panel overflow-hidden">
-        <div className="p-5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[15px] font-semibold text-[var(--text)]">
               Receiving payment methods
@@ -301,7 +301,7 @@ export function ProfileView({
         </div>
 
         {/* Mandatory FR-PAY-03 Persistent Safety Notice */}
-        <div className="px-5 py-3.5 bg-[var(--status-warning-bg)] border-b border-[var(--status-warning-border)] flex items-start gap-2.5">
+        <div className="px-4 sm:px-5 py-3.5 bg-[var(--status-warning-bg)] border-b border-[var(--status-warning-border)] flex items-start gap-2.5">
           <ShieldAlert className="w-4 h-4 text-[var(--status-warning-icon)] shrink-0 mt-0.5" />
           <p className="text-[12px] text-[var(--status-warning-text)] leading-relaxed">
             <strong>Receive-only details:</strong> Add receive-only payment details so friends know where to send money. Never enter credit/debit card numbers, CVVs, PINs, or passwords.
@@ -310,8 +310,8 @@ export function ProfileView({
 
         {/* Add / Edit Inline Panel */}
         {formOpen && (
-          <form onSubmit={handleSavePayout} className="p-5 bg-[var(--surface-subtle)] border-b border-[var(--border)] space-y-4">
-            <div className="flex items-center justify-between">
+          <form onSubmit={handleSavePayout} className="p-4 sm:p-5 bg-[var(--surface-subtle)] border-b border-[var(--border)] space-y-4">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="text-[14px] font-semibold text-[var(--text)]">
                 {editingId ? 'Edit payment method' : 'New payment method'}
               </h3>
@@ -321,7 +321,7 @@ export function ProfileView({
                   setFormOpen(false);
                   setEditingId(null);
                 }}
-                className="btn btn-ghost btn-sm"
+                className="btn btn-ghost btn-sm min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 shrink-0"
                 aria-label="Close payment method form"
               >
                 <X className="w-4 h-4" />
@@ -443,7 +443,7 @@ export function ProfileView({
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={() => {
@@ -492,10 +492,10 @@ export function ProfileView({
               {methods.map((m) => {
                 const isBusy = busyMethodId === m.id;
                 return (
-                  <div key={m.id} className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div key={m.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[14px] font-semibold text-[var(--text)]">
+                        <span className="text-[14px] font-semibold text-[var(--text)] break-words">
                           {m.label || PAYOUT_METHOD_LABELS[m.methodType]}
                         </span>
                         <span className="pill pill-neutral">
@@ -509,14 +509,14 @@ export function ProfileView({
                         )}
                       </div>
 
-                      <div className="mt-2 inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] bg-[var(--surface-subtle)] border border-[var(--border)] max-w-full">
+                      <div className="mt-2 inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-[6px] bg-[var(--surface-subtle)] border border-[var(--border)] max-w-full">
                         <span className="mono text-[13px] text-[var(--text)] break-all">
                           {m.accountIdentifier}
                         </span>
                         <button
                           type="button"
                           onClick={() => void handleCopy(m)}
-                          className="text-[var(--text-muted)] hover:text-[var(--text)] shrink-0 cursor-pointer"
+                          className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--neutral-bg)] shrink-0 cursor-pointer transition-colors"
                           aria-label="Copy payment details"
                         >
                           {copiedId === m.id ? (

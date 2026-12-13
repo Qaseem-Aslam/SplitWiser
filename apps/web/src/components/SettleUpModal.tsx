@@ -386,8 +386,8 @@ export function SettleUpModal({
         className="modal-panel"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
-          <div>
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0">
             <h2 id="settle-modal-title" className="text-[16px] font-semibold text-[var(--text)]">
               Settle up
             </h2>
@@ -398,14 +398,14 @@ export function SettleUpModal({
           <button
             type="button"
             onClick={onClose}
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost btn-sm min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 shrink-0"
             aria-label="Close settle up"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {refreshingBalances && (
             <div className="notice-info px-3 py-2 text-[12px] flex items-center gap-2">
               <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -529,7 +529,7 @@ export function SettleUpModal({
 
               {/* Amount with Copy button + Suggested shortcut */}
               <div>
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center justify-between flex-wrap gap-1.5 mb-1">
                   <label
                     htmlFor="settle-amount"
                     className="text-[12px] font-medium text-[var(--text-secondary)]"
@@ -544,7 +544,7 @@ export function SettleUpModal({
                           formatMinorUnits(suggestedMinor, currencyCode, { plainNumber: true }),
                         )
                       }
-                      className="text-[12px] font-medium text-[var(--accent)] hover:underline tabular cursor-pointer"
+                      className="text-[12px] font-medium text-[var(--accent)] hover:underline tabular cursor-pointer py-1.5"
                     >
                       Suggested: {formatMinorUnits(suggestedMinor, currencyCode)}
                     </button>
@@ -558,9 +558,6 @@ export function SettleUpModal({
                     inputMode="decimal"
                     required
                     value={amountInput}
-                    onKeyDown={(e) => {
-                      if (e.key === ',') e.preventDefault();
-                    }}
                     onChange={(e) => {
                       setAmountInput(e.target.value);
                       setError(null);
@@ -568,7 +565,7 @@ export function SettleUpModal({
                     placeholder={currencyPlaceholder}
                     aria-invalid={Boolean(parsedAmount.error)}
                     aria-describedby={parsedAmount.error ? 'settle-amount-error' : undefined}
-                    className="field-input tabular text-[16px] font-semibold flex-1"
+                    className="field-input tabular text-[16px] font-semibold flex-1 min-w-0"
                   />
                   {parsedAmount.value > 0 && (
                     <button
@@ -590,7 +587,9 @@ export function SettleUpModal({
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5" />
-                          <span>Copy amount</span>
+                          <span>
+                            Copy<span className="hidden min-[380px]:inline"> amount</span>
+                          </span>
                         </>
                       )}
                     </button>
@@ -716,7 +715,7 @@ export function SettleUpModal({
                 <span className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">
                   Payment method
                 </span>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setPaymentMethod('BANK_TRANSFER')}
@@ -765,7 +764,7 @@ export function SettleUpModal({
                 </div>
               )}
 
-              <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between gap-3">
+              <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between gap-3 modal-footer-safe">
                 <div className="text-[12px] text-[var(--text-muted)] hidden sm:flex items-center gap-1 min-w-0">
                   <span className="truncate">
                     {direction === 'PAY' ? 'You' : counterpartyMember?.displayName}

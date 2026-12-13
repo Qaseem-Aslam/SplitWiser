@@ -408,13 +408,13 @@ export function GroupWorkspace({
     expense.splits.some((s) => s.userId === currentUserId);
 
   return (
-    <div className="max-w-[920px] w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+    <div className="max-w-[920px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 space-y-4">
       {/* Top Group Summary Panel (Flat 1px Hairline Border, Zero Drop Shadow) */}
-      <section className="panel p-4 sm:p-5">
+      <section className="panel p-3.5 sm:p-5">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-[20px] sm:text-[22px] font-semibold text-[var(--text)] tracking-[-0.02em] leading-tight">
+              <h1 className="text-[20px] sm:text-[22px] font-semibold text-[var(--text)] tracking-[-0.02em] leading-tight break-words max-w-full">
                 {group.name}
               </h1>
               <span className="pill pill-neutral tabular">{group.defaultCurrency}</span>
@@ -589,13 +589,13 @@ export function GroupWorkspace({
                         </span>
                       </div>
 
-                      <div className="text-[12px] text-[var(--text-muted)] mt-1">
+                      <div className="text-[12px] text-[var(--text-muted)] mt-1 break-words">
                         Recorded by {memberName(s.initiatedBy)} on {formatDateTime(s.createdAt)}
                         {s.note ? ` · "${s.note}"` : ''}
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    <div className="flex items-center gap-2 shrink-0 flex-wrap max-w-full">
                       {isCounterparty && !group.isArchived && (
                         <>
                           <button
@@ -624,8 +624,10 @@ export function GroupWorkspace({
 
                       {isInitiator && !group.isArchived && (
                         <>
-                          <span className="pill pill-warning">
-                            Awaiting {memberFullName(counterpartyId)}
+                          <span className="pill pill-warning max-w-full overflow-hidden">
+                            <span className="truncate">
+                              Awaiting {memberFullName(counterpartyId)}
+                            </span>
                           </span>
                           <button
                             type="button"
@@ -639,8 +641,10 @@ export function GroupWorkspace({
                       )}
 
                       {!isInitiator && !isCounterparty && (
-                        <span className="pill pill-warning">
-                          Awaiting {memberFullName(counterpartyId)}
+                        <span className="pill pill-warning max-w-full overflow-hidden">
+                          <span className="truncate">
+                            Awaiting {memberFullName(counterpartyId)}
+                          </span>
                         </span>
                       )}
                     </div>
@@ -688,7 +692,7 @@ export function GroupWorkspace({
 
       {/* Main Tabbed Workbench Panel */}
       <section className="panel overflow-hidden">
-        <div className="px-4 sm:px-5 pt-1 bg-[var(--surface)]">
+        <div className="px-2 sm:px-5 pt-1 bg-[var(--surface)]">
           <div className="tab-bar" role="tablist" aria-label="Group sections">
             <button
               type="button"
@@ -697,9 +701,11 @@ export function GroupWorkspace({
               onClick={() => setActiveTab('expenses')}
               className={`tab-btn ${activeTab === 'expenses' ? 'is-active' : ''}`}
             >
-              <Receipt className="w-4 h-4" />
-              <span>Expenses</span>
-              <span className="text-[12px] text-[var(--text-muted)] tabular">({expenses.length})</span>
+              <Receipt className="w-4 h-4 hidden sm:block shrink-0" />
+              <span className="truncate">Expenses</span>
+              <span className="text-[11px] sm:text-[12px] text-[var(--text-muted)] tabular shrink-0">
+                ({expenses.length})
+              </span>
             </button>
 
             <button
@@ -709,8 +715,8 @@ export function GroupWorkspace({
               onClick={() => setActiveTab('balances')}
               className={`tab-btn ${activeTab === 'balances' ? 'is-active' : ''}`}
             >
-              <Scale className="w-4 h-4" />
-              <span>Balances</span>
+              <Scale className="w-4 h-4 hidden sm:block shrink-0" />
+              <span className="truncate">Balances</span>
             </button>
 
             <button
@@ -720,9 +726,11 @@ export function GroupWorkspace({
               onClick={() => setActiveTab('activity')}
               className={`tab-btn ${activeTab === 'activity' ? 'is-active' : ''}`}
             >
-              <Activity className="w-4 h-4" />
-              <span>Activity</span>
-              <span className="text-[12px] text-[var(--text-muted)] tabular">({activities.length})</span>
+              <Activity className="w-4 h-4 hidden sm:block shrink-0" />
+              <span className="truncate">Activity</span>
+              <span className="text-[11px] sm:text-[12px] text-[var(--text-muted)] tabular shrink-0">
+                ({activities.length})
+              </span>
             </button>
 
             <button
@@ -732,8 +740,10 @@ export function GroupWorkspace({
               onClick={() => setActiveTab('members')}
               className={`tab-btn ${activeTab === 'members' ? 'is-active' : ''}`}
             >
-              <Settings className="w-4 h-4" />
-              <span>Members &amp; Settings</span>
+              <Settings className="w-4 h-4 hidden sm:block shrink-0" />
+              <span className="truncate">
+                Members<span className="hidden sm:inline"> &amp; Settings</span>
+              </span>
             </button>
           </div>
         </div>
@@ -741,7 +751,7 @@ export function GroupWorkspace({
         {/* TAB 1: EXPENSES */}
         {activeTab === 'expenses' && (
           <div>
-            <div className="px-4 sm:px-5 py-2.5 bg-[var(--surface-subtle)] border-b border-[var(--border)] flex items-center justify-between gap-2 flex-wrap">
+            <div className="px-3.5 sm:px-5 py-2.5 bg-[var(--surface-subtle)] border-b border-[var(--border)] flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[12px] text-[var(--text-muted)]">
                 Select any expense to inspect shares and full edit history
               </span>
@@ -798,7 +808,7 @@ export function GroupWorkspace({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span
-                              className={`text-[14px] font-semibold leading-snug ${
+                              className={`text-[14px] font-semibold leading-snug break-words max-w-full ${
                                 expense.isDeleted
                                   ? 'line-through text-[var(--text-muted)]'
                                   : 'text-[var(--text)]'
@@ -885,7 +895,7 @@ export function GroupWorkspace({
 
         {/* TAB 2: BALANCES */}
         {activeTab === 'balances' && (
-          <div className="p-4 sm:p-5 space-y-5">
+          <div className="p-3.5 sm:p-5 space-y-5">
             {/* Simplify Debts Toggle Bar */}
             <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5 flex items-center justify-between gap-4">
               <div>
@@ -928,8 +938,8 @@ export function GroupWorkspace({
                       key={breakdown.currencyCode}
                       className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] overflow-hidden"
                     >
-                      <div className="px-4 py-3 bg-[var(--surface-subtle)] border-b border-[var(--border)] flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                      <div className="px-3 sm:px-4 py-3 bg-[var(--surface-subtle)] border-b border-[var(--border)] flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-[14px] font-semibold text-[var(--text)] tabular">
                             {breakdown.currencyCode} balances
                           </span>
@@ -962,12 +972,12 @@ export function GroupWorkspace({
                             }
                             className="btn btn-ghost btn-sm text-[var(--accent)]"
                           >
-                            <HelpCircle className="w-3.5 h-3.5" />
+                            <HelpCircle className="w-3.5 h-3.5 shrink-0" />
                             <span>How is this calculated?</span>
                             {mathExpanded ? (
-                              <ChevronUp className="w-3.5 h-3.5" />
+                              <ChevronUp className="w-3.5 h-3.5 shrink-0" />
                             ) : (
-                              <ChevronDown className="w-3.5 h-3.5" />
+                              <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                             )}
                           </button>
                         )}
@@ -1043,14 +1053,14 @@ export function GroupWorkspace({
                                 return (
                                   <div
                                     key={`${tr.fromUserId}-${tr.toUserId}-${idx}`}
-                                    className="px-4 py-3 flex items-center justify-between gap-3 flex-wrap"
+                                    className="px-3 sm:px-4 py-3 flex items-center justify-between gap-3 flex-wrap"
                                   >
-                                    <div className="flex items-center gap-2 text-[13px] min-w-0">
-                                      <span className="font-semibold text-[var(--text)]">
+                                    <div className="flex items-center gap-2 text-[13px] min-w-0 flex-wrap">
+                                      <span className="font-semibold text-[var(--text)] break-words max-w-full">
                                         {memberName(tr.fromUserId)}
                                       </span>
                                       <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-                                      <span className="font-semibold text-[var(--text)]">
+                                      <span className="font-semibold text-[var(--text)] break-words max-w-full">
                                         {memberName(tr.toUserId)}
                                       </span>
                                       <span className="pill pill-neutral tabular font-semibold text-[var(--text)]">
@@ -1160,7 +1170,9 @@ export function GroupWorkspace({
                           · {s.paymentMethod === 'BANK_TRANSFER' ? 'Bank Transfer' : 'Cash'}
                         </span>
                         {s.rejectionNote && (
-                          <div className="text-[var(--status-danger-fg)] mt-0.5">Note: "{s.rejectionNote}"</div>
+                          <div className="text-[var(--status-danger-fg)] mt-0.5 break-words">
+                            Note: &quot;{s.rejectionNote}&quot;
+                          </div>
                         )}
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
@@ -1218,14 +1230,16 @@ export function GroupWorkspace({
                         if (item.subjectExpenseId) onSelectExpense(item.subjectExpenseId);
                       }
                     }}
-                    className={`px-4 sm:px-5 py-3.5 flex items-start justify-between gap-3 ${
+                    className={`px-3.5 sm:px-5 py-3.5 flex items-start justify-between gap-3 ${
                       clickable
                         ? 'hover:bg-[var(--surface-subtle)] cursor-pointer transition-colors'
                         : ''
                     }`}
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13px] text-[var(--text)] leading-snug">{item.summary}</p>
+                      <p className="text-[13px] text-[var(--text)] leading-snug break-words">
+                        {item.summary}
+                      </p>
                       <div className="mt-1 flex items-center gap-2 text-[12px] text-[var(--text-muted)] tabular">
                         <span>{formatDateTime(item.createdAt)}</span>
                         {clickable && (
@@ -1245,7 +1259,7 @@ export function GroupWorkspace({
 
         {/* TAB 4: MEMBERS & SETTINGS */}
         {activeTab === 'members' && (
-          <div className="p-4 sm:p-5 space-y-6">
+          <div className="p-3.5 sm:p-5 space-y-6">
             {/* Leave / Remove Guardrail Error Banner (FR-GRP-04) */}
             {leaveBlockedError && (
               <div className="notice-danger p-4 space-y-2" role="alert">
@@ -1348,9 +1362,9 @@ export function GroupWorkspace({
                         >
                           {getInitials(m.displayName)}
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[13px] font-semibold text-[var(--text)] truncate">
+                            <span className="text-[13px] font-semibold text-[var(--text)] truncate max-w-full">
                               {m.displayName}
                               {isMe ? ' (You)' : ''}
                             </span>
@@ -1362,7 +1376,9 @@ export function GroupWorkspace({
                               {m.status === 'ACTIVE' ? 'Active' : 'Invited'}
                             </span>
                           </div>
-                          <div className="text-[12px] text-[var(--text-muted)] truncate">{m.email}</div>
+                          <div className="text-[12px] text-[var(--text-muted)] truncate max-w-full">
+                            {m.email}
+                          </div>
                         </div>
                       </div>
 
@@ -1428,14 +1444,14 @@ export function GroupWorkspace({
                           >
                             {getInitials(m.displayName)}
                           </div>
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-[13px] font-semibold text-[var(--text)] truncate">
+                              <span className="text-[13px] font-semibold text-[var(--text)] truncate max-w-full">
                                 {m.displayName}
                               </span>
                               <span className="pill pill-warning">Pending invite</span>
                             </div>
-                            <div className="text-[12px] text-[var(--text-muted)] truncate">
+                            <div className="text-[12px] text-[var(--text-muted)] truncate max-w-full">
                               {m.email}
                             </div>
                           </div>
