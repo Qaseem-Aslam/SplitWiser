@@ -40,7 +40,7 @@ A hosted preview is available at:
 ## Local Setup (Clean Computer)
 
 ### Prerequisites
-- **Node.js 22+** (required for Node's built-in `node:sqlite` `DatabaseSync` module).
+- **Node.js >=22.13.0** (required for unflagged built-in `node:sqlite` `DatabaseSync` support). Root `package.json` keeps `"engines": { "node": "22.x" }` for Vercel's major-version-only engine policy, while `apps/api/package.json` and the startup check enforce `>=22.13.0`.
 - **Zero native compilers**, **zero paid accounts**, **zero API keys**, and **zero cloud services** are required locally.
 
 ### Install & Run in 2 Commands

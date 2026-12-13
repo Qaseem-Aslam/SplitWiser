@@ -28,7 +28,7 @@ flowchart TB
   end
 
   subgraph Adapters["Database Adapters"]
-    SQLite["adapters/sqlite/ (Node 22 built-in node:sqlite, WAL, BEGIN IMMEDIATE queue)"]
+    SQLite["adapters/sqlite/ (Node.js >=22.13.0 built-in node:sqlite, WAL, BEGIN IMMEDIATE queue)"]
     Postgres["adapters/postgres/ (Future drop-in PostgreSQL adapter via pg / postgres)"]
   end
 
@@ -55,7 +55,7 @@ flowchart TB
 | `interfaces/errors.ts` | Driver-agnostic persistence error hierarchy (`UniqueConstraintError`, `ForeignKeyConstraintError`, `CheckConstraintError`, `ImmutabilityViolationError`). |
 | `database.module.ts` | Global NestJS `@Module()` (`DatabaseModule.forRoot()`) that instantiates the configured adapter, runs pending migrations before downstream services initialize, and closes connections on `OnModuleDestroy`. |
 | `factory.ts` | Environment-driven provider factory (`DB_DRIVER`, `DB_PATH`, `DATABASE_URL`). |
-| `adapters/sqlite/` | Node 22 `node:sqlite` (`DatabaseSync`) adapter: WAL mode, `PRAGMA foreign_keys = ON`, serialized async transaction queue, nested `SAVEPOINT` support, versioned migrations, and all 9 repository implementations. |
+| `adapters/sqlite/` | Node.js `>=22.13.0` built-in `node:sqlite` (`DatabaseSync`) adapter: WAL mode, `PRAGMA foreign_keys = ON`, serialized async transaction queue, nested `SAVEPOINT` support, versioned migrations, and all 9 repository implementations. |
 | `seed.ts` | Idempotent demo data seeder (`seedDemoData`) aligned with PRD journeys and Signal Rail UI. |
 | `cli-migrate.ts` / `cli-seed.ts` | CLI entrypoints wired to `npm run db:migrate` and `npm run db:seed`. |
 
@@ -252,7 +252,7 @@ erDiagram
 
 ## 4. SQLite Concurrency & Transaction Serialization
 
-Node 22's built-in `node:sqlite` (`DatabaseSync`) runs synchronously on a single connection with zero native C++ build dependencies (avoiding `node-gyp` failures on Windows). To safely serve concurrent async NestJS HTTP requests over that connection, `SqliteConnectionManager` combines three mechanisms:
+Node.js `>=22.13.0`'s unflagged built-in `node:sqlite` (`DatabaseSync`) runs synchronously on a single connection with zero native C++ build dependencies (avoiding `node-gyp` failures on Windows). To safely serve concurrent async NestJS HTTP requests over that connection, `SqliteConnectionManager` combines three mechanisms:
 
 1. **Top-Level Transaction Queue (`txQueue`)**: Top-level `db.transaction(async (repos) => ...)` calls acquire a promise mutex before issuing `BEGIN IMMEDIATE`, ensuring two concurrent async requests never collide with `SQLITE_ERROR: cannot start a transaction within a transaction`.
 2. **Re-Entrant Nested Savepoints (`AsyncLocalStorage`)**: Calls to `db.transaction()` nested inside an already-open transaction in the same async call stack transparently use `SAVEPOINT sp_N` / `RELEASE SAVEPOINT` / `ROLLBACK TO SAVEPOINT` instead of deadlocking on the outer mutex.

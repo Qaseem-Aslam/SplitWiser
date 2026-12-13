@@ -2,6 +2,33 @@ import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const MIN_NODE_MAJOR = 22;
+const MIN_NODE_MINOR = 13;
+const MIN_NODE_PATCH = 0;
+
+function assertSupportedNodeVersion(nodeVersion = process.versions.node) {
+  const normalized = String(nodeVersion).replace(/^v/, '');
+  const [majorStr = '0', minorStr = '0', patchStr = '0'] = normalized.split('.');
+  const major = Number.parseInt(majorStr, 10);
+  const minor = Number.parseInt(minorStr, 10);
+  const patch = Number.parseInt(patchStr, 10);
+
+  const isSupported =
+    major > MIN_NODE_MAJOR ||
+    (major === MIN_NODE_MAJOR &&
+      (minor > MIN_NODE_MINOR ||
+        (minor === MIN_NODE_MINOR && patch >= MIN_NODE_PATCH)));
+
+  if (!isSupported) {
+    console.error(
+      `SplitWiser requires Node.js >=22.13.0 (built-in node:sqlite). Detected Node.js v${normalized}. Please upgrade Node.js to 22.13.0 or newer.`,
+    );
+    process.exit(1);
+  }
+}
+
+assertSupportedNodeVersion();
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
 const isWin = process.platform === 'win32';

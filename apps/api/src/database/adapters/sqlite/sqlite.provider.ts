@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
 import type {
   IDatabaseProvider,
   IRepositories,
@@ -9,8 +10,59 @@ import { SqliteConnectionManager } from './connection.js';
 import { runSqliteMigrations } from './migrations/index.js';
 import { createSqliteRepositories } from './repositories/index.js';
 
+const MIN_NODE_MAJOR = 22;
+const MIN_NODE_MINOR = 13;
+const MIN_NODE_PATCH = 0;
+
+export function assertSupportedNodeVersion(
+  nodeVersion: string = process.versions.node,
+): void {
+  const normalized = String(nodeVersion).replace(/^v/, '');
+  const [majorStr = '0', minorStr = '0', patchStr = '0'] = normalized.split('.');
+  const major = Number.parseInt(majorStr, 10);
+  const minor = Number.parseInt(minorStr, 10);
+  const patch = Number.parseInt(patchStr, 10);
+
+  const isSupported =
+    major > MIN_NODE_MAJOR ||
+    (major === MIN_NODE_MAJOR &&
+      (minor > MIN_NODE_MINOR ||
+        (minor === MIN_NODE_MINOR && patch >= MIN_NODE_PATCH)));
+
+  if (!isSupported) {
+    throw new Error(
+      `SplitWiser requires Node.js >=22.13.0 (built-in node:sqlite). Detected Node.js v${normalized}. Please upgrade Node.js to 22.13.0 or newer.`,
+    );
+  }
+}
+
+type DatabaseSyncConstructor = new (
+  ...args: ConstructorParameters<typeof DatabaseSync>
+) => DatabaseSync;
+
+function loadDatabaseSync(): DatabaseSyncConstructor {
+  assertSupportedNodeVersion();
+
+  try {
+    const require = createRequire(import.meta.url);
+    const sqlite = require('node:sqlite') as {
+      DatabaseSync?: DatabaseSyncConstructor;
+    };
+    if (typeof sqlite.DatabaseSync !== 'function') {
+      throw new Error('node:sqlite did not export DatabaseSync');
+    }
+    return sqlite.DatabaseSync;
+  } catch (err) {
+    const normalized = String(process.versions.node).replace(/^v/, '');
+    throw new Error(
+      `SplitWiser requires Node.js >=22.13.0 (built-in node:sqlite). Detected Node.js v${normalized}. Please upgrade Node.js to 22.13.0 or newer.`,
+      { cause: err },
+    );
+  }
+}
+
 /**
- * SQLite implementation of `IDatabaseProvider` backed by Node 22's built-in `node:sqlite`.
+ * SQLite implementation of `IDatabaseProvider` backed by Node.js >=22.13.0's built-in `node:sqlite`.
  * Runs out of the box on Windows/macOS/Linux with zero native C++ build dependencies.
  */
 export class SqliteDatabaseProvider implements IDatabaseProvider {
@@ -22,11 +74,13 @@ export class SqliteDatabaseProvider implements IDatabaseProvider {
   private closed = false;
 
   constructor(private readonly sqlitePath: string) {
+    const DatabaseSyncCtor = loadDatabaseSync();
+
     if (sqlitePath !== ':memory:') {
       mkdirSync(dirname(sqlitePath), { recursive: true });
     }
 
-    this.db = new DatabaseSync(sqlitePath, {
+    this.db = new DatabaseSyncCtor(sqlitePath, {
       enableForeignKeyConstraints: true,
     });
 
