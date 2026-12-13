@@ -15,9 +15,19 @@ import {
 import type { User } from '@splitwiser/shared';
 import type { Request, Response } from 'express';
 import { AuthGuard, extractSessionToken } from '../common/auth.guard.js';
-import { SESSION_COOKIE_NAME, SESSION_TTL_MS } from '../common/constants.js';
+import {
+  DEVICE_COOKIE_NAME,
+  DEVICE_COOKIE_TTL_MS,
+  generateSecureToken,
+  hashToken,
+  SESSION_COOKIE_NAME,
+  SESSION_TTL_MS,
+} from '../common/constants.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { AuthService } from './auth.service.js';
+
+const DEVICE_COOKIE_REGEX = /^[A-Za-z0-9_-]{16,128}$/;
+const DEVICE_HEADER_REGEX = /^[A-Za-z0-9_-]{6,128}$/;
 
 function resolveClientIp(req: Request): string {
   return (
@@ -28,6 +38,43 @@ function resolveClientIp(req: Request): string {
     req.socket?.remoteAddress ||
     'unknown'
   );
+}
+
+function resolveClientContext(
+  req: Request,
+  res: Response,
+): { clientIp: string; deviceId: string } {
+  const clientIp = resolveClientIp(req);
+
+  const cookies = req.cookies as Record<string, unknown> | undefined;
+  const cookieVal = cookies?.[DEVICE_COOKIE_NAME];
+  if (typeof cookieVal === 'string' && DEVICE_COOKIE_REGEX.test(cookieVal)) {
+    return { clientIp, deviceId: `dev:${cookieVal}` };
+  }
+
+  const rawHeader = req.headers['x-device-id'];
+  const headerVal = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+  if (typeof headerVal === 'string' && DEVICE_HEADER_REGEX.test(headerVal.trim())) {
+    return { clientIp, deviceId: `hdr:${hashToken(headerVal.trim()).slice(0, 32)}` };
+  }
+
+  // Issue persistent HttpOnly device cookie so browsers/PWAs retain a stable device ID
+  // across subsequent attempts (even if this login attempt fails with 401/403/429).
+  res.cookie(DEVICE_COOKIE_NAME, generateSecureToken(), {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: DEVICE_COOKIE_TTL_MS,
+  });
+
+  const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
+  const acceptLang =
+    typeof req.headers['accept-language'] === 'string' ? req.headers['accept-language'] : '';
+  return {
+    clientIp,
+    deviceId: `fp:${hashToken(`${ua}|${acceptLang}`).slice(0, 32)}`,
+  };
 }
 
 function setSessionCookie(res: Response, rawSessionToken: string): void {
@@ -69,7 +116,8 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.login(body ?? {}, resolveClientIp(req));
+    const ctx = resolveClientContext(req, res);
+    const result = await this.authService.login(body ?? {}, ctx);
     setSessionCookie(res, result.rawSessionToken);
     return { user: result.user };
   }

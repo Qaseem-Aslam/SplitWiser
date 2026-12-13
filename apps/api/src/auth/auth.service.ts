@@ -13,6 +13,10 @@ import {
   getWebOrigin,
   hashToken,
   INVITE_MAGIC_LINK_TTL_MS,
+  LOGIN_DEVICE_MAX_PER_WINDOW,
+  LOGIN_EMAIL_DEVICE_MAX_PER_WINDOW,
+  LOGIN_EMAIL_GLOBAL_MAX_PER_WINDOW,
+  LOGIN_EMAIL_IP_MAX_PER_WINDOW,
   LOGIN_MAX_ATTEMPTS_PER_WINDOW,
   MAGIC_LINK_MAX_PER_WINDOW,
   MAGIC_LINK_RATE_LIMIT_WINDOW_MS,
@@ -55,12 +59,22 @@ export interface SessionAuthResult {
   rawSessionToken: string;
 }
 
+export interface LoginClientContext {
+  clientIp?: string;
+  deviceId?: string;
+}
+
 @Injectable()
 export class AuthService {
-  // Sliding-window rate limit trackers (PRD Section 7: rate-limited per email and IP)
+  // Sliding-window rate limit trackers (PRD Section 7: rate-limited per email, device, and IP)
   private readonly ipEmailActionTimestamps = new Map<string, number[]>();
+  private readonly forgotPasswordEmailTimestamps = new Map<string, number[]>();
+  private readonly emailIpDeviceLoginTimestamps = new Map<string, number[]>();
+  private readonly emailIpLoginTimestamps = new Map<string, number[]>();
+  private readonly emailDeviceLoginTimestamps = new Map<string, number[]>();
+  private readonly emailGlobalLoginTimestamps = new Map<string, number[]>();
+  private readonly deviceLoginTimestamps = new Map<string, number[]>();
   private readonly ipLoginTimestamps = new Map<string, number[]>();
-  private readonly emailLoginTimestamps = new Map<string, number[]>();
 
   constructor(
     @Inject(DATABASE_PROVIDER)
@@ -68,6 +82,24 @@ export class AuthService {
     @Inject(EMAIL_PROVIDER)
     private readonly emailProvider: IEmailProvider,
   ) {}
+
+  private getRecentTimestamps(
+    bucket: Map<string, number[]>,
+    key: string,
+    cutoff: number,
+  ): number[] {
+    const existing = bucket.get(key);
+    if (!existing || existing.length === 0) {
+      return [];
+    }
+    const recent = existing.filter((ts) => ts >= cutoff);
+    if (recent.length === 0) {
+      bucket.delete(key);
+    } else if (recent.length !== existing.length) {
+      bucket.set(key, recent);
+    }
+    return recent;
+  }
 
   private enforceSlidingWindow(
     bucket: Map<string, number[]>,
@@ -77,9 +109,8 @@ export class AuthService {
   ): void {
     const now = Date.now();
     const cutoff = now - MAGIC_LINK_RATE_LIMIT_WINDOW_MS;
-    const recent = (bucket.get(key) ?? []).filter((ts) => ts >= cutoff);
+    const recent = this.getRecentTimestamps(bucket, key, cutoff);
     if (recent.length >= maxRequests) {
-      bucket.set(key, recent);
       throw new RateLimitException(message);
     }
     recent.push(now);
@@ -97,22 +128,101 @@ export class AuthService {
     );
   }
 
-  private enforceLoginRateLimit(email: string, clientIp?: string): void {
-    if (clientIp) {
-      const maxPerIp = Number(process.env.LOGIN_IP_MAX_PER_WINDOW ?? 100);
-      this.enforceSlidingWindow(
-        this.ipLoginTimestamps,
-        clientIp,
-        maxPerIp,
-        'Too many sign-in attempts from this network. Please wait 15 minutes and try again.',
-      );
-    }
-    this.enforceSlidingWindow(
-      this.emailLoginTimestamps,
-      email,
-      LOGIN_MAX_ATTEMPTS_PER_WINDOW,
-      'Too many sign-in attempts for this account. Please wait 15 minutes and try again.',
+  private enforceLoginRateLimit(
+    email: string,
+    clientContext?: LoginClientContext | string,
+  ): { comboKey: string } {
+    const ctx: LoginClientContext =
+      typeof clientContext === 'string'
+        ? { clientIp: clientContext }
+        : (clientContext ?? {});
+    const ip = ctx.clientIp?.trim() || 'unknown';
+    const device = ctx.deviceId?.trim() || 'unknown';
+
+    const now = Date.now();
+    const cutoff = now - MAGIC_LINK_RATE_LIMIT_WINDOW_MS;
+
+    const maxCombo = LOGIN_MAX_ATTEMPTS_PER_WINDOW;
+    const maxEmailIp = LOGIN_EMAIL_IP_MAX_PER_WINDOW;
+    const maxEmailDevice = LOGIN_EMAIL_DEVICE_MAX_PER_WINDOW;
+    const maxEmailGlobal = LOGIN_EMAIL_GLOBAL_MAX_PER_WINDOW;
+    const maxDevice = Number(
+      process.env.LOGIN_DEVICE_MAX_PER_WINDOW ?? LOGIN_DEVICE_MAX_PER_WINDOW,
     );
+    const maxIp = Number(process.env.LOGIN_IP_MAX_PER_WINDOW ?? 100);
+
+    const comboKey = `${email}|${ip}|${device}`;
+    const emailIpKey = `${email}|${ip}`;
+    const emailDeviceKey = `${email}|${device}`;
+
+    const checks: Array<{
+      bucket: Map<string, number[]>;
+      key: string;
+      max: number;
+      message: string;
+    }> = [
+      {
+        bucket: this.emailIpDeviceLoginTimestamps,
+        key: comboKey,
+        max: maxCombo,
+        message:
+          'Too many sign-in attempts for this account from this device and network. Please wait 15 minutes and try again.',
+      },
+      {
+        bucket: this.emailIpLoginTimestamps,
+        key: emailIpKey,
+        max: maxEmailIp,
+        message:
+          'Too many sign-in attempts for this account from this network. Please wait 15 minutes and try again.',
+      },
+      {
+        bucket: this.emailDeviceLoginTimestamps,
+        key: emailDeviceKey,
+        max: maxEmailDevice,
+        message:
+          'Too many sign-in attempts for this account from this device. Please wait 15 minutes and try again.',
+      },
+      {
+        bucket: this.emailGlobalLoginTimestamps,
+        key: email,
+        max: maxEmailGlobal,
+        message:
+          'Too many sign-in attempts for this account. Please wait 15 minutes and try again.',
+      },
+      {
+        bucket: this.deviceLoginTimestamps,
+        key: device,
+        max: maxDevice,
+        message:
+          'Too many sign-in attempts from this device. Please wait 15 minutes and try again.',
+      },
+      {
+        bucket: this.ipLoginTimestamps,
+        key: ip,
+        max: maxIp,
+        message:
+          'Too many sign-in attempts from this network. Please wait 15 minutes and try again.',
+      },
+    ];
+
+    // Check ALL dimensions before recording so rejected requests do not pollute other buckets
+    const snapshots = checks.map((c) => ({
+      ...c,
+      recent: this.getRecentTimestamps(c.bucket, c.key, cutoff),
+    }));
+
+    for (const entry of snapshots) {
+      if (entry.recent.length >= entry.max) {
+        throw new RateLimitException(entry.message);
+      }
+    }
+
+    for (const entry of snapshots) {
+      entry.recent.push(now);
+      entry.bucket.set(entry.key, entry.recent);
+    }
+
+    return { comboKey };
   }
 
   private validateEmailInput(rawEmail: unknown): string {
@@ -278,7 +388,7 @@ export class AuthService {
    */
   async login(
     payload: { email?: unknown; password?: unknown },
-    clientIp?: string,
+    clientContext?: LoginClientContext | string,
   ): Promise<{ user: User; rawSessionToken: string }> {
     const email = this.validateEmailInput(payload.email);
     if (typeof payload.password !== 'string' || payload.password.length === 0) {
@@ -290,7 +400,7 @@ export class AuthService {
     }
     const password = payload.password;
 
-    this.enforceLoginRateLimit(email, clientIp);
+    const { comboKey } = this.enforceLoginRateLimit(email, clientContext);
 
     const authRecord = await this.db.repos.users.findAuthByEmail(email);
     if (!authRecord || !authRecord.passwordHash) {
@@ -329,6 +439,9 @@ export class AuthService {
       userId: authRecord.user.id,
       expiresAt,
     });
+
+    // Clear (email, ip, device) strike counter on verified sign-in so occasional typos don't accumulate
+    this.emailIpDeviceLoginTimestamps.delete(comboKey);
 
     return { user: authRecord.user, rawSessionToken };
   }
@@ -705,6 +818,14 @@ export class AuthService {
   ): Promise<{ sent: true; email: string }> {
     const email = this.validateEmailInput(rawEmail);
     this.enforceEmailActionIpLimit(clientIp);
+
+    // Unconditional per-email rate limit (applies identically to existing AND non-existent emails to prevent enumeration)
+    this.enforceSlidingWindow(
+      this.forgotPasswordEmailTimestamps,
+      email,
+      MAGIC_LINK_MAX_PER_WINDOW,
+      'Too many password reset requests for this email. Please wait 15 minutes and try again.',
+    );
 
     const sinceIso = new Date(Date.now() - MAGIC_LINK_RATE_LIMIT_WINDOW_MS).toISOString();
     const recentCount = await this.db.repos.magicLinks.countRecentByEmail(

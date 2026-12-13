@@ -334,6 +334,22 @@ const MUTANTS = [
     replace: '  if (false && !settlementMatchesPayload(existing, expected)) {',
     testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
   },
+  {
+    id: 'M27',
+    prd: 'FR-AUTH-01 / PRD Sec 7',
+    layer: 'api',
+    description: 'Bypass (email, device) login rate limit in AuthService.enforceLoginRateLimit() (allows IP-rotation brute force)',
+    file: 'apps/api/src/auth/auth.service.ts',
+    find: `      {
+        bucket: this.emailDeviceLoginTimestamps,
+        key: emailDeviceKey,
+        max: maxEmailDevice,`,
+    replace: `      {
+        bucket: this.emailDeviceLoginTimestamps,
+        key: emailDeviceKey,
+        max: Number.MAX_SAFE_INTEGER,`,
+    testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
+  },
 ];
 
 function runCommand(args) {

@@ -34,8 +34,9 @@ class HttpClient {
     method: string,
     path: string,
     body?: unknown,
+    extraHeaders?: Record<string, string>,
   ): Promise<{ status: number; data: T; headers: Headers }> {
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = { ...(extraHeaders ?? {}) };
     if (this.cookies.size > 0) {
       headers.cookie = Array.from(this.cookies.entries())
         .map(([k, v]) => `${k}=${v}`)
@@ -75,8 +76,8 @@ class HttpClient {
     return this.request<T>('GET', path);
   }
 
-  post<T = unknown>(path: string, body?: unknown) {
-    return this.request<T>('POST', path, body);
+  post<T = unknown>(path: string, body?: unknown, extraHeaders?: Record<string, string>) {
+    return this.request<T>('POST', path, body, extraHeaders);
   }
 
   patch<T = unknown>(path: string, body?: unknown) {
@@ -578,21 +579,107 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     assert.equal(newPwRes.status, 200);
     assert.equal(newPwRes.data.user.id, user.id);
 
-    // Login rate limit: 11th login attempt within 15 min for an email returns 429 RATE_LIMITED
-    const rlClient = new HttpClient(baseUrl);
+    // Anti-enumeration check: non-existent email hits the exact same 429 threshold on 6th request as existing emails
+    const nonExistentEmail = 'ghost.ratelimit@example.com';
+    for (let i = 0; i < 5; i++) {
+      const r = await new HttpClient(baseUrl).post<{ sent: true; email: string }>(
+        '/api/auth/forgot-password',
+        { email: nonExistentEmail },
+      );
+      assert.equal(r.status, 200);
+      assert.equal(r.data.sent, true);
+    }
+    const ghostInbox = await browser1.get<{ messages: DevEmailMessage[] }>(
+      `/api/dev/inbox?email=${encodeURIComponent(nonExistentEmail)}`,
+    );
+    assert.equal(ghostInbox.data.messages.length, 0);
+    const ghostBlocked = await new HttpClient(baseUrl).post<ApiErrorPayload>(
+      '/api/auth/forgot-password',
+      { email: nonExistentEmail },
+    );
+    assert.equal(ghostBlocked.status, 429);
+    assert.equal(ghostBlocked.data.error.code, 'RATE_LIMITED');
+
+    // Multi-dimensional login rate limiting across (email, ip, device):
+    // 1. Same (email, ip, device) is blocked on the 11th failed attempt, AND cookie-less request sets sw_device
+    const targetEmail = user.email;
+    const cookieCheckRes = await new HttpClient(baseUrl).post<ApiErrorPayload>(
+      '/api/auth/login',
+      { email: 'cookie.issue@example.com', password: 'WrongPassword123' },
+      { 'x-forwarded-for': '203.0.113.10' },
+    );
+    assert.equal(cookieCheckRes.status, 401);
+    const issuedCookies = cookieCheckRes.headers.getSetCookie?.() ?? [];
+    assert.ok(
+      issuedCookies.some((c) => c.startsWith('sw_device=') && c.toLowerCase().includes('httponly')),
+      'Expected HttpOnly sw_device cookie on cookie-less login attempt',
+    );
+
+    const attackerHeaders = {
+      'x-forwarded-for': '203.0.113.50',
+      'x-device-id': 'attacker-device-001',
+    };
     for (let i = 0; i < 10; i++) {
-      const r = await rlClient.post('/api/auth/login', {
-        email: 'login.ratelimit@example.com',
-        password: 'WrongPassword123',
-      });
+      const r = await new HttpClient(baseUrl).post(
+        '/api/auth/login',
+        { email: targetEmail, password: 'WrongPassword123' },
+        attackerHeaders,
+      );
       assert.equal(r.status, 401);
     }
-    const rlBlocked = await rlClient.post<ApiErrorPayload>('/api/auth/login', {
-      email: 'login.ratelimit@example.com',
-      password: 'WrongPassword123',
-    });
-    assert.equal(rlBlocked.status, 429);
-    assert.equal(rlBlocked.data.error.code, 'RATE_LIMITED');
+    const comboBlocked = await new HttpClient(baseUrl).post<ApiErrorPayload>(
+      '/api/auth/login',
+      { email: targetEmail, password: 'WrongPassword123' },
+      attackerHeaders,
+    );
+    assert.equal(comboBlocked.status, 429);
+    assert.equal(comboBlocked.data.error.code, 'RATE_LIMITED');
+
+    // 2. Legitimate user signing into the SAME email from a DIFFERENT IP and DIFFERENT device is NOT locked out!
+    const legitClient = new HttpClient(baseUrl);
+    const legitLogin = await legitClient.post<{ user: User }>(
+      '/api/auth/login',
+      { email: targetEmail, password: newPassword },
+      { 'x-forwarded-for': '198.51.100.77', 'x-device-id': 'legit-user-device-99' },
+    );
+    assert.equal(legitLogin.status, 200);
+    assert.equal(legitLogin.data.user.id, user.id);
+
+    // 3. Same (email, ip) rotating x-device-id is blocked after 15 attempts (attempt #16 -> 429)
+    const emailIpTarget = 'rotate.device@example.com';
+    for (let i = 0; i < 15; i++) {
+      const r = await new HttpClient(baseUrl).post(
+        '/api/auth/login',
+        { email: emailIpTarget, password: 'WrongPassword123' },
+        { 'x-forwarded-for': '203.0.113.80', 'x-device-id': `rot-dev-${i}` },
+      );
+      assert.equal(r.status, 401);
+    }
+    const emailIpBlocked = await new HttpClient(baseUrl).post<ApiErrorPayload>(
+      '/api/auth/login',
+      { email: emailIpTarget, password: 'WrongPassword123' },
+      { 'x-forwarded-for': '203.0.113.80', 'x-device-id': 'rot-dev-15' },
+    );
+    assert.equal(emailIpBlocked.status, 429);
+    assert.equal(emailIpBlocked.data.error.code, 'RATE_LIMITED');
+
+    // 4. Same (email, device) rotating x-forwarded-for IP is blocked after 15 attempts (attempt #16 -> 429)
+    const emailDeviceTarget = 'rotate.ip@example.com';
+    for (let i = 0; i < 15; i++) {
+      const r = await new HttpClient(baseUrl).post(
+        '/api/auth/login',
+        { email: emailDeviceTarget, password: 'WrongPassword123' },
+        { 'x-forwarded-for': `198.51.100.${i + 1}`, 'x-device-id': 'sticky-attacker-dev' },
+      );
+      assert.equal(r.status, 401);
+    }
+    const emailDeviceBlocked = await new HttpClient(baseUrl).post<ApiErrorPayload>(
+      '/api/auth/login',
+      { email: emailDeviceTarget, password: 'WrongPassword123' },
+      { 'x-forwarded-for': '198.51.100.99', 'x-device-id': 'sticky-attacker-dev' },
+    );
+    assert.equal(emailDeviceBlocked.status, 429);
+    assert.equal(emailDeviceBlocked.data.error.code, 'RATE_LIMITED');
   });
 
   it('supports all 4 split modes, penny rounding, multi-payer where payer owes 0, Edit History diffs, 409 optimistic lock conflict, and soft-delete + restore', async () => {
