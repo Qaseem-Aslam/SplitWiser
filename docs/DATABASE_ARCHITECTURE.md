@@ -94,6 +94,8 @@ erDiagram
     text email UK "canonical lower(trim(email))"
     text display_name
     text status "INVITED | ACTIVE"
+    text password_hash "nullable bcrypt hash (Migration 002)"
+    text email_verified_at "nullable ISO timestamp (Migration 002)"
     text created_at
     text updated_at
   }
@@ -102,7 +104,7 @@ erDiagram
     text id PK
     text token_hash UK "SHA-256 hex digest"
     text email "canonical"
-    text purpose "LOGIN | INVITE"
+    text purpose "LOGIN | INVITE | EMAIL_VERIFICATION | PASSWORD_RESET"
     text group_id FK "nullable"
     text expires_at
     text used_at "nullable, single-use"
@@ -229,12 +231,19 @@ erDiagram
 | :--- | :--- | :--- |
 | **FR-EXP-06 / NFR** | Zero floating-point currency math | All monetary columns (`total_amount`, `amount_paid`, `amount_owed`, `amount`) use 64-bit `INTEGER` with `CHECK (typeof(col) = 'integer')` in SQLite (maps to `BIGINT` in PostgreSQL). |
 | **FR-AUTH-02** | Canonical email uniqueness | Repositories canonicalize (`trim().toLowerCase()`) before read/write; DB enforces `UNIQUE`, `CHECK (email = lower(trim(email)))`, and `idx_users_email_lower`. |
-| **FR-AUTH-01 / NFR** | No raw secrets at rest | `magic_links.token_hash` and `sessions.token_hash` store SHA-256 hex hashes only. `magicLinks.consume()` uses an atomic `UPDATE ... WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?` so concurrent requests can never double-consume a link. |
+| **FR-AUTH-01 / NFR** | No raw secrets at rest & DTO isolation | `users.password_hash` stores bcrypt hashes only and is exposed exclusively via auth-internal `UserAuthRecord` (`findAuthByEmail` / `findAuthById`) — never on the shared `User` DTO. `magic_links.token_hash` and `sessions.token_hash` store SHA-256 hex hashes only. `magicLinks.consume()` uses an atomic `UPDATE ... WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?` so concurrent requests can never double-consume a verification/reset/invite token. |
 | **FR-SYNC-02** | No silent concurrent overwrites | `expenses.updateWithOptimisticLock()` executes `UPDATE ... WHERE id = ? AND version = ? AND is_deleted = 0` and increments `version` atomically. On conflict, returns `{ updated: false, reason: 'VERSION_CONFLICT', currentExpense }` for HTTP `409 Conflict`. |
 | **FR-HIST-01** | Append-only audit history | `IExpenseRevisionRepository` exposes only `append()` and `listByExpenseId()`; SQLite `BEFORE UPDATE` / `BEFORE DELETE` triggers additionally abort any mutation attempt. |
 | **FR-SET-02 / FR-SET-06** | Settlement idempotency & immutability | Partial unique index `idx_settlements_group_idempotency` on `(group_id, idempotency_key) WHERE idempotency_key IS NOT NULL`. `transitionStatus()` atomically updates `WHERE id = ? AND status = 'PENDING_CONFIRMATION'`; DB triggers abort any mutation or deletion once resolved. |
 | **FR-PAY-01 / FR-PAY-04** | Single preferred method & group-peer privacy | Partial unique index `idx_payout_methods_one_preferred_per_user` guarantees at most one `is_preferred = 1` per user. `groups.usersShareActiveGroup(viewerId, targetUserId)` performs an indexed self-join on `group_members` where `left_at IS NULL` on both sides. |
 | **FR-GRP-04** | Preserve departed member audit names | `group_members.left_at` records soft departure instead of hard deletion; `getMembers(groupId, { includeDeparted: true })` retrieves historical member names for expenses and revisions. |
+
+### Versioned Schema Migrations
+
+| Version | File | Summary |
+| :--- | :--- | :--- |
+| `1` | `migrations/001_initial_schema.ts` | Initial 12-table SplitWiser schema, minor-unit integer constraints, partial unique indexes, and append-only/immutability triggers. |
+| `2` | `migrations/002_password_auth.ts` | Adds `users.password_hash` (nullable bcrypt hash) and `users.email_verified_at` (backfilled to `created_at` for existing `ACTIVE` users), and rebuilds `magic_links` in-place (preserving rows and indexes) to expand `purpose` to `'LOGIN' \| 'INVITE' \| 'EMAIL_VERIFICATION' \| 'PASSWORD_RESET'`. |
 
 ---
 

@@ -112,16 +112,33 @@ export class SqliteMagicLinkRepository implements IMagicLinkRepository {
     });
   }
 
-  async countRecentByEmail(email: string, sinceIso: string): Promise<number> {
+  async countRecentByEmail(
+    email: string,
+    sinceIso: string,
+    purpose?: MagicLinkPurpose,
+  ): Promise<number> {
     const canonicalEmail = canonicalizeEmail(email);
     return this.conn.runInConnection(() => {
-      const row = this.conn.db
-        .prepare(
-          `SELECT COUNT(*) AS cnt
-           FROM magic_links
-           WHERE email = ? AND created_at >= ?`,
-        )
-        .get(canonicalEmail, sinceIso) as unknown as { cnt: number } | undefined;
+      const row =
+        purpose !== undefined
+          ? (this.conn.db
+              .prepare(
+                `SELECT COUNT(*) AS cnt
+                 FROM magic_links
+                 WHERE email = ? AND created_at >= ? AND purpose = ?`,
+              )
+              .get(canonicalEmail, sinceIso, purpose) as unknown as
+              | { cnt: number }
+              | undefined)
+          : (this.conn.db
+              .prepare(
+                `SELECT COUNT(*) AS cnt
+                 FROM magic_links
+                 WHERE email = ? AND created_at >= ?`,
+              )
+              .get(canonicalEmail, sinceIso) as unknown as
+              | { cnt: number }
+              | undefined);
       return Number(row?.cnt ?? 0);
     });
   }

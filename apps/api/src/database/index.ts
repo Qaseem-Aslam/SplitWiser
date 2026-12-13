@@ -1,7 +1,12 @@
 export { DATABASE_CONFIG, DATABASE_PROVIDER } from './tokens.js';
 export { DatabaseModule } from './database.module.js';
 export { createDatabaseProvider, resolveDatabaseConfig } from './factory.js';
-export { seedDemoData, SEED_IDS, type SeedResult } from './seed.js';
+export {
+  DEMO_USER_PASSWORD,
+  seedDemoData,
+  SEED_IDS,
+  type SeedResult,
+} from './seed.js';
 export {
   CheckConstraintError,
   DatabaseError,
@@ -47,4 +52,5 @@ export type {
   UpdateExpenseWithLockInput,
   UpdateGroupInput,
   UpdatePayoutMethodInput,
+  UserAuthRecord,
 } from './interfaces/repositories.js';

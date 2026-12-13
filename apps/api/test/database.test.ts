@@ -4,16 +4,21 @@ import { createHash } from 'node:crypto';
 import { afterEach, describe, it } from 'node:test';
 import { NestFactory } from '@nestjs/core';
 import { Module } from '@nestjs/common';
+import { DatabaseSync } from 'node:sqlite';
+import bcrypt from 'bcryptjs';
 import { computeGroupBalances } from '@splitwiser/shared';
 import {
   createDatabaseProvider,
   DATABASE_PROVIDER,
   DatabaseModule,
+  DEMO_USER_PASSWORD,
   SEED_IDS,
   seedDemoData,
   UniqueConstraintError,
   type IDatabaseProvider,
 } from '../src/database/index.js';
+import { migration001InitialSchema } from '../src/database/adapters/sqlite/migrations/001_initial_schema.js';
+import { runSqliteMigrations } from '../src/database/adapters/sqlite/migrations/index.js';
 
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
@@ -720,5 +725,320 @@ describe('SplitWiser Persistence Layer Contract Tests', () => {
     assert.equal(activities.length, 3);
     assert.equal(activities[0]?.eventType, 'SETTLEMENT_REQUESTED');
     assert.equal(activities[0]?.actorName, 'Bilal Ahmad');
+
+    // Verify seeded ACTIVE demo users have valid bcrypt hashes matching DEMO_USER_PASSWORD
+    for (const email of [
+      'maya@splitwiser.app',
+      'bilal@splitwiser.app',
+      'sara@splitwiser.app',
+    ]) {
+      const auth = await db.repos.users.findAuthByEmail(email);
+      assert.ok(auth, `Expected auth record for ${email}`);
+      assert.equal(auth.user.status, 'ACTIVE');
+      assert.ok(auth.passwordHash, `Expected passwordHash for ${email}`);
+      assert.equal(bcrypt.compareSync(DEMO_USER_PASSWORD, auth.passwordHash), true);
+      assert.notEqual(auth.emailVerifiedAt, null);
+      assert.equal('passwordHash' in auth.user, false);
+    }
+
+    // Verify Omar (INVITED) has null passwordHash and null emailVerifiedAt
+    const omarAuth = await db.repos.users.findAuthByEmail('omar@splitwiser.app');
+    assert.ok(omarAuth);
+    assert.equal(omarAuth.user.status, 'INVITED');
+    assert.equal(omarAuth.passwordHash, null);
+    assert.equal(omarAuth.emailVerifiedAt, null);
+  });
+
+  it('supports password auth credentials, DTO isolation, verification, reset, and purpose-filtered rate limits', async () => {
+    const db = await createTestDb();
+
+    // Create INVITED user without password (e.g. invited into a group)
+    const invited = await db.repos.users.createInvited({
+      email: '  Pending.User@Example.COM ',
+      displayName: 'Pending',
+    });
+    assert.equal('passwordHash' in invited, false);
+    assert.equal('emailVerifiedAt' in invited, false);
+
+    const invitedAuth0 = await db.repos.users.findAuthByEmail('pending.user@example.com');
+    assert.ok(invitedAuth0);
+    assert.equal(invitedAuth0.passwordHash, null);
+    assert.equal(invitedAuth0.emailVerifiedAt, null);
+
+    // setInvitedCredentials stores passwordHash & updated displayName while keeping emailVerifiedAt = null
+    const hash1 = bcrypt.hashSync('firstPass123', 4);
+    const updatedInvited = await db.repos.users.setInvitedCredentials(invited.id, {
+      passwordHash: hash1,
+      displayName: 'Pending Renamed',
+    });
+    assert.ok(updatedInvited);
+    assert.equal(updatedInvited.user.status, 'INVITED');
+    assert.equal(updatedInvited.user.displayName, 'Pending Renamed');
+    assert.equal(updatedInvited.passwordHash, hash1);
+    assert.equal(updatedInvited.emailVerifiedAt, null);
+
+    // activateUser transitions INVITED -> ACTIVE, sets emailVerifiedAt, preserves existing passwordHash when omitted
+    const verifiedAt = '2026-04-01T10:00:00.000Z';
+    const activated = await db.repos.users.activateUser(invited.id, 'Verified User', {
+      verifiedAt,
+    });
+    assert.ok(activated);
+    assert.equal(activated.status, 'ACTIVE');
+    assert.equal(activated.displayName, 'Verified User');
+    assert.equal('passwordHash' in activated, false);
+
+    const activeAuth = await db.repos.users.findAuthById(invited.id);
+    assert.ok(activeAuth);
+    assert.equal(activeAuth.passwordHash, hash1);
+    assert.equal(activeAuth.emailVerifiedAt, verifiedAt);
+
+    // setInvitedCredentials must return null for already-ACTIVE users
+    const rejectedCreds = await db.repos.users.setInvitedCredentials(invited.id, {
+      passwordHash: bcrypt.hashSync('hijackAttempt', 4),
+    });
+    assert.equal(rejectedCreds, null);
+
+    // activateUser with explicit passwordHash overrides password_hash on INVITED user
+    const invited2 = await db.repos.users.createInvited({
+      email: 'invited2@example.com',
+      displayName: 'Invited Two',
+    });
+    const hash2 = bcrypt.hashSync('secondPass123', 4);
+    const activated2 = await db.repos.users.activateUser(invited2.id, 'Active Two', {
+      passwordHash: hash2,
+      verifiedAt: '2026-04-02T12:00:00.000Z',
+    });
+    assert.ok(activated2);
+    const activeAuth2 = await db.repos.users.findAuthById(invited2.id);
+    assert.equal(activeAuth2?.passwordHash, hash2);
+    assert.equal(activeAuth2?.emailVerifiedAt, '2026-04-02T12:00:00.000Z');
+
+    // resetPasswordAndVerify preserves existing emailVerifiedAt on ACTIVE users
+    const resetHash1 = bcrypt.hashSync('resetPass1', 4);
+    const afterReset1 = await db.repos.users.resetPasswordAndVerify(
+      invited.id,
+      resetHash1,
+      '2026-05-01T00:00:00.000Z',
+    );
+    assert.ok(afterReset1);
+    assert.equal('passwordHash' in afterReset1, false);
+    const authAfterReset1 = await db.repos.users.findAuthById(invited.id);
+    assert.equal(authAfterReset1?.passwordHash, resetHash1);
+    assert.equal(authAfterReset1?.emailVerifiedAt, verifiedAt); // original timestamp preserved via COALESCE
+
+    // resetPasswordAndVerify promotes INVITED user to ACTIVE and populates emailVerifiedAt
+    const invited3 = await db.repos.users.createInvited({
+      email: 'invited3@example.com',
+      displayName: 'Invited Three',
+    });
+    const resetHash3 = bcrypt.hashSync('resetPass3', 4);
+    const resetAt3 = '2026-05-02T08:30:00.000Z';
+    const afterReset3 = await db.repos.users.resetPasswordAndVerify(
+      invited3.id,
+      resetHash3,
+      resetAt3,
+    );
+    assert.equal(afterReset3?.status, 'ACTIVE');
+    const authAfterReset3 = await db.repos.users.findAuthById(invited3.id);
+    assert.equal(authAfterReset3?.passwordHash, resetHash3);
+    assert.equal(authAfterReset3?.emailVerifiedAt, resetAt3);
+
+    // EMAIL_VERIFICATION and PASSWORD_RESET tokens + purpose filter in countRecentByEmail
+    const futureIso = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+    const sinceIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const verifyHash = sha256('email-verify-token-1');
+    const resetTokenHash = sha256('password-reset-token-1');
+    const resetTokenHash2 = sha256('password-reset-token-2');
+
+    const verifyRec = await db.repos.magicLinks.create({
+      tokenHash: verifyHash,
+      email: 'Pending.User@Example.COM',
+      purpose: 'EMAIL_VERIFICATION',
+      expiresAt: futureIso,
+    });
+    assert.equal(verifyRec.purpose, 'EMAIL_VERIFICATION');
+
+    const resetRec = await db.repos.magicLinks.create({
+      tokenHash: resetTokenHash,
+      email: 'pending.user@example.com',
+      purpose: 'PASSWORD_RESET',
+      expiresAt: futureIso,
+    });
+    assert.equal(resetRec.purpose, 'PASSWORD_RESET');
+
+    await db.repos.magicLinks.create({
+      tokenHash: resetTokenHash2,
+      email: 'pending.user@example.com',
+      purpose: 'PASSWORD_RESET',
+      expiresAt: futureIso,
+    });
+
+    assert.equal(
+      await db.repos.magicLinks.countRecentByEmail('pending.user@example.com', sinceIso),
+      3,
+    );
+    assert.equal(
+      await db.repos.magicLinks.countRecentByEmail(
+        'pending.user@example.com',
+        sinceIso,
+        'EMAIL_VERIFICATION',
+      ),
+      1,
+    );
+    assert.equal(
+      await db.repos.magicLinks.countRecentByEmail(
+        'pending.user@example.com',
+        sinceIso,
+        'PASSWORD_RESET',
+      ),
+      2,
+    );
+    assert.equal(
+      await db.repos.magicLinks.countRecentByEmail(
+        'pending.user@example.com',
+        sinceIso,
+        'LOGIN',
+      ),
+      0,
+    );
+
+    assert.equal(await db.repos.magicLinks.consume(verifyHash), true);
+    assert.equal(await db.repos.magicLinks.consume(verifyHash), false);
+  });
+
+  it('upgrades a Migration 001 SQLite database cleanly through Migration 002 preserving rows & backfilling verification', async () => {
+    const rawDb = new DatabaseSync(':memory:', { enableForeignKeyConstraints: true });
+    try {
+      rawDb.exec('PRAGMA foreign_keys = ON;');
+      rawDb.exec(`
+        CREATE TABLE _schema_migrations (
+          version INTEGER PRIMARY KEY,
+          name TEXT NOT NULL,
+          applied_at TEXT NOT NULL
+        );
+      `);
+      // Apply ONLY Migration 001
+      migration001InitialSchema.up(rawDb);
+      rawDb
+        .prepare('INSERT INTO _schema_migrations (version, name, applied_at) VALUES (1, ?, ?)')
+        .run(migration001InitialSchema.name, '2026-03-01T00:00:00.000Z');
+
+      // Seed legacy Migration 001 rows: 1 ACTIVE user, 1 INVITED user, 1 existing magic link
+      rawDb
+        .prepare(
+          `INSERT INTO users (id, email, display_name, status, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          'usr_legacy_active',
+          'legacy.active@example.com',
+          'Legacy Active',
+          'ACTIVE',
+          '2026-03-01T09:00:00.000Z',
+          '2026-03-01T09:00:00.000Z',
+        );
+      rawDb
+        .prepare(
+          `INSERT INTO users (id, email, display_name, status, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          'usr_legacy_invited',
+          'legacy.invited@example.com',
+          'Legacy Invited',
+          'INVITED',
+          '2026-03-01T09:05:00.000Z',
+          '2026-03-01T09:05:00.000Z',
+        );
+      rawDb
+        .prepare(
+          `INSERT INTO magic_links (id, token_hash, email, purpose, group_id, expires_at, used_at, created_at)
+           VALUES (?, ?, ?, 'LOGIN', NULL, ?, NULL, ?)`,
+        )
+        .run(
+          'mlk_legacy_1',
+          sha256('legacy-token'),
+          'legacy.active@example.com',
+          '2026-04-01T00:00:00.000Z',
+          '2026-03-01T09:10:00.000Z',
+        );
+
+      // Run pending migrations (should apply Migration 002)
+      const applied = runSqliteMigrations(rawDb);
+      assert.deepEqual(applied, [2]);
+
+      // Idempotent second run applies nothing
+      assert.deepEqual(runSqliteMigrations(rawDb), []);
+
+      const activeRow = rawDb
+        .prepare('SELECT password_hash, email_verified_at, created_at FROM users WHERE id = ?')
+        .get('usr_legacy_active') as {
+        password_hash: string | null;
+        email_verified_at: string | null;
+        created_at: string;
+      };
+      assert.equal(activeRow.password_hash, null);
+      assert.equal(activeRow.email_verified_at, activeRow.created_at);
+
+      const invitedRow = rawDb
+        .prepare('SELECT password_hash, email_verified_at FROM users WHERE id = ?')
+        .get('usr_legacy_invited') as {
+        password_hash: string | null;
+        email_verified_at: string | null;
+      };
+      assert.equal(invitedRow.password_hash, null);
+      assert.equal(invitedRow.email_verified_at, null);
+
+      // Existing magic link row preserved
+      const preservedLink = rawDb
+        .prepare('SELECT id, purpose FROM magic_links WHERE id = ?')
+        .get('mlk_legacy_1') as { id: string; purpose: string } | undefined;
+      assert.equal(preservedLink?.id, 'mlk_legacy_1');
+      assert.equal(preservedLink?.purpose, 'LOGIN');
+
+      // New EMAIL_VERIFICATION and PASSWORD_RESET purposes accepted
+      rawDb
+        .prepare(
+          `INSERT INTO magic_links (id, token_hash, email, purpose, group_id, expires_at, used_at, created_at)
+           VALUES (?, ?, ?, 'EMAIL_VERIFICATION', NULL, ?, NULL, ?)`,
+        )
+        .run(
+          'mlk_new_verify',
+          sha256('new-verify'),
+          'legacy.invited@example.com',
+          '2026-04-01T00:00:00.000Z',
+          '2026-03-02T00:00:00.000Z',
+        );
+      rawDb
+        .prepare(
+          `INSERT INTO magic_links (id, token_hash, email, purpose, group_id, expires_at, used_at, created_at)
+           VALUES (?, ?, ?, 'PASSWORD_RESET', NULL, ?, NULL, ?)`,
+        )
+        .run(
+          'mlk_new_reset',
+          sha256('new-reset'),
+          'legacy.active@example.com',
+          '2026-04-01T00:00:00.000Z',
+          '2026-03-02T00:00:00.000Z',
+        );
+    } finally {
+      rawDb.close();
+    }
+
+    // Verify seedDemoData idempotently backfills passwordHash for existing ACTIVE demo users
+    const db = await createTestDb();
+    await db.repos.users.createActive({
+      id: SEED_IDS.users.maya,
+      email: 'maya@splitwiser.app',
+      displayName: 'Maya Lin',
+      passwordHash: null,
+      createdAt: '2026-03-01T09:00:00.000Z',
+    });
+    assert.equal((await db.repos.users.findAuthByEmail('maya@splitwiser.app'))?.passwordHash, null);
+
+    await seedDemoData(db);
+    const mayaAuthAfter = await db.repos.users.findAuthByEmail('maya@splitwiser.app');
+    assert.ok(mayaAuthAfter?.passwordHash);
+    assert.equal(bcrypt.compareSync(DEMO_USER_PASSWORD, mayaAuthAfter.passwordHash), true);
   });
 });

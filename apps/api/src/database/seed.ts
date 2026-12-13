@@ -1,9 +1,12 @@
+import bcrypt from 'bcryptjs';
 import {
   computeExpenseSplits,
   type ExpenseSnapshot,
   type FieldDiff,
 } from '@splitwiser/shared';
 import type { IDatabaseProvider } from './interfaces/repositories.js';
+
+export const DEMO_USER_PASSWORD = 'demo1234';
 
 export const SEED_IDS = {
   users: {
@@ -69,6 +72,14 @@ export async function seedDemoData(db: IDatabaseProvider): Promise<SeedResult> {
     // -------------------------------------------------------------------------
     // 1. Users
     // -------------------------------------------------------------------------
+    let cachedDemoPasswordHash: string | null = null;
+    const getDemoPasswordHash = (): string => {
+      if (cachedDemoPasswordHash === null) {
+        cachedDemoPasswordHash = bcrypt.hashSync(DEMO_USER_PASSWORD, 10);
+      }
+      return cachedDemoPasswordHash;
+    };
+
     const ensureUser = async (spec: {
       id: string;
       email: string;
@@ -76,9 +87,16 @@ export async function seedDemoData(db: IDatabaseProvider): Promise<SeedResult> {
       status: 'ACTIVE' | 'INVITED';
       createdAt: string;
     }) => {
-      const existing = await repos.users.findByEmail(spec.email);
-      if (existing) {
-        return existing;
+      const existingAuth = await repos.users.findAuthByEmail(spec.email);
+      if (existingAuth) {
+        if (
+          spec.status === 'ACTIVE' &&
+          existingAuth.user.status === 'ACTIVE' &&
+          existingAuth.passwordHash === null
+        ) {
+          await repos.users.setPasswordHash(existingAuth.user.id, getDemoPasswordHash());
+        }
+        return existingAuth.user;
       }
       usersCreated += 1;
       return spec.status === 'ACTIVE'
@@ -86,12 +104,15 @@ export async function seedDemoData(db: IDatabaseProvider): Promise<SeedResult> {
             id: spec.id,
             email: spec.email,
             displayName: spec.displayName,
+            passwordHash: getDemoPasswordHash(),
+            emailVerifiedAt: spec.createdAt,
             createdAt: spec.createdAt,
           })
         : repos.users.createInvited({
             id: spec.id,
             email: spec.email,
             displayName: spec.displayName,
+            passwordHash: null,
             createdAt: spec.createdAt,
           });
     };

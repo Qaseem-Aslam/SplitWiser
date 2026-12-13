@@ -40,10 +40,17 @@ export interface DatabaseConfig {
 // Users
 // ---------------------------------------------------------------------------
 
+export interface UserAuthRecord {
+  user: User;
+  passwordHash: string | null;
+  emailVerifiedAt: string | null;
+}
+
 export interface CreateInvitedUserInput {
   id?: string;
   email: string;
   displayName: string;
+  passwordHash?: string | null;
   createdAt?: string;
 }
 
@@ -51,6 +58,8 @@ export interface CreateActiveUserInput {
   id?: string;
   email: string;
   displayName: string;
+  passwordHash?: string | null;
+  emailVerifiedAt?: string | null;
   createdAt?: string;
 }
 
@@ -59,13 +68,42 @@ export interface IUserRepository {
   /** Lookup by canonicalized (trimmed, lowercased) email per FR-AUTH-02. */
   findByEmail(email: string): Promise<User | null>;
   findByIds(ids: string[]): Promise<User[]>;
+  /** Auth-internal lookup including bcrypt passwordHash & emailVerifiedAt (never serialize directly in API responses). */
+  findAuthByEmail(email: string): Promise<UserAuthRecord | null>;
+  /** Auth-internal lookup by id including bcrypt passwordHash & emailVerifiedAt. */
+  findAuthById(id: string): Promise<UserAuthRecord | null>;
   createInvited(input: CreateInvitedUserInput): Promise<User>;
   createActive(input: CreateActiveUserInput): Promise<User>;
+  /** Updates passwordHash for a user; returns true if the user existed. */
+  setPasswordHash(id: string, passwordHash: string): Promise<boolean>;
   /**
-   * Transitions an INVITED user to ACTIVE and updates their displayName (FR-AUTH-04).
+   * Updates passwordHash (and optional displayName) strictly when status === 'INVITED',
+   * keeping emailVerifiedAt = null until verification completes.
+   * Returns null if the user does not exist or is already ACTIVE.
+   */
+  setInvitedCredentials(
+    id: string,
+    input: { passwordHash: string; displayName?: string },
+  ): Promise<UserAuthRecord | null>;
+  /**
+   * Transitions an INVITED user to ACTIVE, updates their displayName, sets emailVerifiedAt,
+   * and updates passwordHash when provided (preserving existing passwordHash if omitted).
    * Returns null if the user does not exist or is not currently INVITED.
    */
-  activateUser(id: string, displayName: string): Promise<User | null>;
+  activateUser(
+    id: string,
+    displayName: string,
+    options?: { passwordHash?: string | null; verifiedAt?: string },
+  ): Promise<User | null>;
+  /**
+   * Updates passwordHash, sets status = 'ACTIVE', and ensures emailVerifiedAt is populated
+   * (`COALESCE(email_verified_at, verifiedAt ?? now)`).
+   */
+  resetPasswordAndVerify(
+    id: string,
+    passwordHash: string,
+    verifiedAt?: string,
+  ): Promise<User | null>;
   updateDisplayName(id: string, displayName: string): Promise<User | null>;
 }
 
@@ -73,7 +111,11 @@ export interface IUserRepository {
 // Magic Links (Single-Use, Hashed Tokens)
 // ---------------------------------------------------------------------------
 
-export type MagicLinkPurpose = 'LOGIN' | 'INVITE';
+export type MagicLinkPurpose =
+  | 'LOGIN'
+  | 'INVITE'
+  | 'EMAIL_VERIFICATION'
+  | 'PASSWORD_RESET';
 
 export interface MagicLinkRecord {
   id: string;
@@ -108,8 +150,12 @@ export interface IMagicLinkRepository {
    * Returns `true` strictly once; concurrent or repeated attempts return `false`.
    */
   consume(tokenHash: string, nowIso?: string): Promise<boolean>;
-  /** Counts links issued for a canonical email since `sinceIso` for rate limiting. */
-  countRecentByEmail(email: string, sinceIso: string): Promise<number>;
+  /** Counts links issued for a canonical email since `sinceIso` (optionally filtered by purpose) for rate limiting. */
+  countRecentByEmail(
+    email: string,
+    sinceIso: string,
+    purpose?: MagicLinkPurpose,
+  ): Promise<number>;
 }
 
 // ---------------------------------------------------------------------------
