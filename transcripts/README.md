@@ -1,13 +1,10 @@
 # AI Session Transcripts
 
-This directory holds the exported AI conversation transcript(s) for the SplitWiser build.
+This directory holds the exported AI conversation transcript for the SplitWiser build.
 
-## Expected File
+## Committed Transcript
 
-- `transcripts/session-01.md` — Exported transcript of the Google Antigravity (Gemini) session used to plan, design, build, review, test, and harden SplitWiser.
-
-## Before Committing Your Transcript
-
-1. Export the session transcript to `transcripts/session-01.md`.
-2. Scrub any secrets, personal access tokens, cookies, or private credentials (the local demo password `demo1234` and demo emails such as `maya@splitwiser.app` are non-sensitive seed fixtures and may remain).
-3. Commit `transcripts/session-01.md` to the repository.
+- [`transcripts/session-01.md`](./session-01.md) — Complete exported transcript of the **Google Antigravity** (**Gemini 4 Neon High**) session used to plan, design, build, review, test, and harden SplitWiser.
+  - **Coverage:** All **37 user turns**, **99 coordinator replies**, and all **20 sub-agent sessions** exported in full across Part 1 (main coordinator session) and Part 2 (complete sub-agent transcripts).
+  - **Activity Totals:** **2,607 raw steps** (1,111 main + 1,496 across 20 sub-agents) and **1,543 tool calls** (610 main + 933 across 20 sub-agents).
+  - **Redaction & Hygiene:** Secrets, personal access tokens, cookies, and private credentials have been scrubbed (seeded local demo fixtures such as `maya@splitwiser.app` / `demo1234` are non-sensitive sample data). Raw source-file read dumps are omitted for readability because all source files live directly in this repository.
