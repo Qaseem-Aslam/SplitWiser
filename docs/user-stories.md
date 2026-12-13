@@ -153,7 +153,7 @@ As a **Group Member**, I want live automatic updates whenever another group memb
 As a **Group Member**, I want verification links, group invites, password resets, and settlement alerts delivered directly to my real email inbox, so that everyone receives notifications in their personal email client.
 
 **Acceptance Criteria (Planned — Not implemented):**
-- Given real email delivery is enabled, when I register, invite a friend, request a password reset, or record a settlement, then a real email arrives in the recipient's inbox within seconds. *(Currently local runs provide a built-in **Dev Mail Inbox** so every email flow can be tested with zero external setup, while the hosted public demo provides ready-to-use demo accounts.)*
+- Given real email delivery is enabled, when I register, invite a friend, request a password reset, or record a settlement, then a real email arrives in the recipient's inbox within seconds. *(Currently local runs provide a built-in **Demo Inbox** so every email flow can be tested with zero external setup, while the hosted public demo provides ready-to-use demo accounts.)*
 
 ---
 

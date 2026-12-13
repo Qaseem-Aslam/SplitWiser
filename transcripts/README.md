@@ -4,7 +4,9 @@ This directory holds the exported AI conversation transcript for the SplitWiser 
 
 ## Committed Transcript
 
-- [`transcripts/session-01.md`](./session-01.md) — Complete exported transcript of the **Google Antigravity** (**Gemini 4 Neon High**) session used to plan, design, build, review, test, and harden SplitWiser.
-  - **Coverage:** All **48 user turns**, **131 coordinator replies**, and all **28 sub-agent sessions** exported in full across Part 1 (main coordinator session) and Part 2 (complete sub-agent transcripts).
-  - **Activity Totals:** **3,493 raw steps** (1,460 main + 2,033 across 28 sub-agents) and **2,093 tool calls** (797 main + 1,296 across 28 sub-agents).
-  - **Redaction & Hygiene:** Secrets, personal access tokens, cookies, and private credentials have been scrubbed (seeded local demo fixtures such as `maya@splitwiser.app` / `demo1234` are non-sensitive sample data). Raw source-file read dumps are omitted for readability because all source files live directly in this repository.
+- [`transcripts/session-01.jsonl`](./session-01.jsonl) — Complete raw export of the **Google Antigravity** (**Gemini 4 Neon High**) session used to plan, design, build, review, test, and harden SplitWiser.
+  - **Format:** JSON Lines. Line 1 is a `manifest` record (session list, totals, redaction counts); every following line is one `step` record from either the main coordinator session or a sub-agent session, identified by `session_index` and `session_kind`.
+  - **Coverage:** 29 sessions (1 main coordinator + 28 sub-agents), including all **49 user prompts** in the main session (5 of them are `/compact` commands), from 2026-12-12 14:14 UTC to 2026-12-13 21:49 UTC.
+  - **Activity Totals:** **3,539 steps** (1,506 main + 2,033 across sub-agents) and **2,123 tool calls** (827 main + 1,296 across sub-agents).
+  - **Redaction & Hygiene:** Lossless raw export; only secrets were redacted (7 session-secret values and 4 environment secret assignments). Seeded local demo fixtures such as `maya@splitwiser.app` / `demo1234` are non-sensitive sample data and are left as-is.
+  - **Reading tip:** to see just the prompts as typed, filter records where `session_kind == "main"` and `raw.type == "USER_INPUT"`.

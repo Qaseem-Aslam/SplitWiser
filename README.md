@@ -17,7 +17,7 @@ SplitWiser focuses on what persistent friend groups actually need:
 
 ## Time & Scope Note
 
-The assignment suggested spending **2 to 4 hours**. In full transparency, I got carried away and spent noticeably longer—including roughly **2 hours in manual browser testing and code review alone**, on top of AI-directed product discovery, Signal Rail UI design, full-stack NestJS/React/SQLite implementation, mutation testing, and security hardening—so that the app feels genuinely usable end-to-end rather than a thin prototype.
+The assignment suggested spending **2 to 4 hours**. In full transparency, I got carried away and spent **about 8–10 hours of hands-on work in total**—including roughly **2 hours in manual browser testing and code review alone**, on top of AI-directed product discovery, Signal Rail UI design, full-stack NestJS/React/SQLite implementation, mutation testing, and security hardening—so that the app feels genuinely usable end-to-end rather than a thin prototype.
 
 ---
 
@@ -124,7 +124,7 @@ npm run test:mutate
 - [`docs/app-roles.md`](./docs/app-roles.md) — Who uses the app (3 roles with distinct needs, equal member permissions, and strict boundaries)
 - [`docs/jobs-to-be-done.md`](./docs/jobs-to-be-done.md) — Solution-free Jobs to Be Done (`J-1`–`J-12`)
 - [`docs/user-stories.md`](./docs/user-stories.md) — Traceable User Stories (`S-1`–`S-14`) with `Given / When / Then` acceptance criteria and honest `Implemented` / `Not implemented` status
-- [`transcripts/`](./transcripts/README.md) — Exported AI session transcript directory (`transcripts/session-01.md`)
+- [`transcripts/`](./transcripts/README.md) — Exported AI session transcript directory ([`transcripts/session-01.jsonl`](./transcripts/session-01.jsonl))
 
 ### Supporting Product, Design & Engineering Docs
 - [`docs/PRD.md`](./docs/PRD.md) — Complete Product Requirements Document
