@@ -44,7 +44,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const payload: ApiErrorPayload = {
         error: {
           code: exception.code,
-          message: exception.message,
+          message: exception.errorMessage || exception.message,
           ...(exception.details !== undefined ? { details: exception.details } : {}),
         },
       };

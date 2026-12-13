@@ -9,6 +9,7 @@ export interface StructuredErrorOptions {
 
 export class AppHttpException extends HttpException {
   readonly code: string;
+  readonly errorMessage: string;
   readonly details?: unknown;
 
   constructor(status: HttpStatus, code: string, message: string, details?: unknown) {
@@ -23,6 +24,8 @@ export class AppHttpException extends HttpException {
       status,
     );
     this.code = code;
+    this.errorMessage = message;
+    this.message = message;
     this.details = details;
   }
 }

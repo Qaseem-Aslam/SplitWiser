@@ -170,6 +170,9 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     const me = await anon.get<ApiErrorPayload>('/api/auth/me');
     assert.equal(me.status, 401);
     assert.equal(me.data.error.code, 'UNAUTHORIZED');
+    assert.notEqual(me.data.error.message, 'App Http Exception');
+    assert.ok(me.data.error.message.includes('sign in'));
+    assert.equal(me.data.error.message, 'Authentication required. Please sign in.');
   });
 
   it('enforces email+password bcrypt auth, mandatory email verification gate, zero passwordHash exposure, and single-use / expired verification tokens', async () => {
