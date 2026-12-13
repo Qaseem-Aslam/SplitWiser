@@ -1843,6 +1843,26 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
       'Amount is too large. The maximum for a single entry is $10,000,000,000.00.',
     );
 
+    const bigExpenseEdit = await u1Client.patch<ApiErrorPayload>(
+      `/api/groups/${groupId}/expenses/${firstUsedId}`,
+      {
+        title: 'Too Large Edit',
+        totalAmount: tooLarge,
+        currencyCode: 'USD',
+        expenseDate: '2026-04-10',
+        splitMode: 'EQUAL',
+        payers: [{ userId: u1.id, amountPaid: tooLarge }],
+        participants,
+        expectedVersion: 1,
+      },
+    );
+    assert.equal(bigExpenseEdit.status, 400);
+    assert.equal(bigExpenseEdit.data.error.code, 'AMOUNT_TOO_LARGE');
+    assert.equal(
+      bigExpenseEdit.data.error.message,
+      'Amount is too large. The maximum for a single entry is $10,000,000,000.00.',
+    );
+
     const bigSettlement = await u2Client.post<ApiErrorPayload>(`/api/groups/${groupId}/settlements`, {
       fromUserId: u2.id,
       toUserId: u1.id,
@@ -1852,6 +1872,10 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     });
     assert.equal(bigSettlement.status, 400);
     assert.equal(bigSettlement.data.error.code, 'AMOUNT_TOO_LARGE');
+    assert.equal(
+      bigSettlement.data.error.message,
+      'Amount is too large. The maximum for a single entry is $10,000,000,000.00.',
+    );
   });
 
   it('isolates corrupted currency ledger faults so healthy currencies keep loading across /groups, /groups/:id, and /groups/:id/balances (FR-BAL-01)', async () => {

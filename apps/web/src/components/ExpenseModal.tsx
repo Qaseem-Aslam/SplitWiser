@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   CURATED_CURRENCIES,
+  MAX_AMOUNT_MINOR,
+  amountTooLargeMessage,
   computeExpenseSplits,
   formatMinorUnits,
   generateExpenseId,
@@ -201,12 +203,21 @@ export function ExpenseModal({
   }, [open, onClose]);
 
   const currencyInfo = getCurrency(currencyCode);
+  const currencyPlaceholder =
+    currencyInfo?.exponent === 0
+      ? '0'
+      : currencyInfo?.exponent === 3
+        ? '0.000'
+        : '0.00';
 
   const parsedTotal = useMemo(() => {
     if (!amountInput.trim()) return { value: 0, error: null as string | null };
     try {
       const minor = parseToMinorUnits(amountInput, currencyCode);
       if (minor <= 0) return { value: 0, error: 'Amount must be greater than zero.' };
+      if (minor > MAX_AMOUNT_MINOR) {
+        return { value: 0, error: amountTooLargeMessage(currencyCode) };
+      }
       return { value: minor, error: null as string | null };
     } catch (err) {
       return {
@@ -224,38 +235,83 @@ export function ExpenseModal({
             ? [{ userId: singlePayerId, amountPaid: parsedTotal.value }]
             : [],
         sum: parsedTotal.value,
+        sumSafe: true,
+        sumExceedsMax: false,
         remaining: 0,
-        valid: parsedTotal.value > 0,
+        valid: parsedTotal.value > 0 && parsedTotal.value <= MAX_AMOUNT_MINOR,
         error: null as string | null,
+        fieldErrors: {} as Record<string, string>,
       };
     }
 
     const payers: Array<{ userId: string; amountPaid: number }> = [];
+    const fieldErrors: Record<string, string> = {};
+    let firstFieldError: string | null = null;
     let sum = 0;
+    let sumSafe = true;
+    let sumExceedsMax = false;
+
     for (const m of eligibleMembers) {
       const raw = (multiPayerInputs[m.userId] ?? '').trim();
       if (!raw) continue;
       try {
         const minor = parseToMinorUnits(raw, currencyCode);
-        if (minor > 0) {
-          payers.push({ userId: m.userId, amountPaid: minor });
-          sum += minor;
+        if (minor <= 0) {
+          const msg = 'Amount must be greater than zero.';
+          fieldErrors[m.userId] = msg;
+          if (!firstFieldError) firstFieldError = `${m.displayName}: ${msg}`;
+          continue;
+        }
+        payers.push({ userId: m.userId, amountPaid: minor });
+        const nextSum = sum + minor;
+        if (!Number.isSafeInteger(nextSum)) {
+          sumSafe = false;
+          sumExceedsMax = true;
+        } else {
+          sum = nextSum;
+          if (sum > MAX_AMOUNT_MINOR) {
+            sumExceedsMax = true;
+          }
         }
       } catch (err) {
-        return {
-          payers: [],
-          sum: 0,
-          remaining: parsedTotal.value,
-          valid: false,
-          error: `${m.displayName}: ${err instanceof Error ? err.message : 'Invalid amount'}`,
-        };
+        const msg = err instanceof Error ? err.message : 'Invalid monetary amount.';
+        fieldErrors[m.userId] = msg;
+        if (!firstFieldError) firstFieldError = `${m.displayName}: ${msg}`;
       }
+    }
+
+    if (firstFieldError) {
+      return {
+        payers: [],
+        sum,
+        sumSafe,
+        sumExceedsMax,
+        remaining: parsedTotal.value,
+        valid: false,
+        error: firstFieldError,
+        fieldErrors,
+      };
+    }
+
+    if (sumExceedsMax || !sumSafe) {
+      return {
+        payers: [],
+        sum,
+        sumSafe,
+        sumExceedsMax: true,
+        remaining: 0,
+        valid: false,
+        error: amountTooLargeMessage(currencyCode),
+        fieldErrors,
+      };
     }
 
     const remaining = parsedTotal.value - sum;
     return {
       payers,
       sum,
+      sumSafe: true,
+      sumExceedsMax: false,
       remaining,
       valid: parsedTotal.value > 0 && payers.length > 0 && remaining === 0,
       error:
@@ -264,6 +320,7 @@ export function ExpenseModal({
             ? `Payers are short by ${formatMinorUnits(remaining, currencyCode)}`
             : `Payers exceed total by ${formatMinorUnits(Math.abs(remaining), currencyCode)}`
           : null,
+      fieldErrors,
     };
   }, [multiPayerOpen, singlePayerId, parsedTotal.value, eligibleMembers, multiPayerInputs, currencyCode]);
 
@@ -276,6 +333,8 @@ export function ExpenseModal({
       return {
         participants: [] as SplitParticipantInput[],
         preview: [] as Array<{ userId: string; amountOwed: number }>,
+        fieldErrors: {} as Record<string, string>,
+        sumExceedsMax: false,
         statusText: 'Select at least one participant',
         statusTone: 'danger' as 'neutral' | 'success' | 'warning' | 'danger',
         valid: false,
@@ -283,9 +342,11 @@ export function ExpenseModal({
     }
 
     const participants: SplitParticipantInput[] = [];
+    const fieldErrors: Record<string, string> = {};
+    let sumExceedsMax = false;
     let statusText = '';
     let statusTone: 'neutral' | 'success' | 'warning' | 'danger' = 'neutral';
-    let valid = parsedTotal.value > 0;
+    let valid = parsedTotal.value > 0 && parsedTotal.value <= MAX_AMOUNT_MINOR;
 
     if (splitMode === 'EQUAL') {
       for (const userId of activeIds) {
@@ -295,6 +356,8 @@ export function ExpenseModal({
       statusTone = 'neutral';
     } else if (splitMode === 'EXACT') {
       let sum = 0;
+      let sumSafe = true;
+      let firstFieldError: string | null = null;
       for (const userId of activeIds) {
         const raw = (exactInputs[userId] ?? '').trim();
         if (!raw) {
@@ -303,23 +366,52 @@ export function ExpenseModal({
         }
         try {
           const minor = parseToMinorUnits(raw, currencyCode);
-          sum += minor;
+          const nextSum = sum + minor;
+          if (!Number.isSafeInteger(nextSum)) {
+            sumSafe = false;
+            sumExceedsMax = true;
+          } else {
+            sum = nextSum;
+            if (sum > MAX_AMOUNT_MINOR) {
+              sumExceedsMax = true;
+            }
+          }
           participants.push({ userId, inputValue: minor });
         } catch (err) {
           const memberLabel =
             eligibleMembers.find((m) => m.userId === userId)?.displayName ?? 'member';
-          return {
-            participants: [],
-            preview: [],
-            statusText:
-              err instanceof Error && raw.includes(',')
-                ? `${memberLabel}: ${err.message}`
-                : `Invalid exact amount for ${memberLabel}`,
-            statusTone: 'danger' as const,
-            valid: false,
-          };
+          const msg = err instanceof Error ? err.message : 'Invalid monetary amount.';
+          fieldErrors[userId] = msg;
+          if (!firstFieldError) {
+            firstFieldError = `${memberLabel}: ${msg}`;
+          }
         }
       }
+
+      if (firstFieldError) {
+        return {
+          participants: [],
+          preview: [],
+          fieldErrors,
+          sumExceedsMax,
+          statusText: firstFieldError,
+          statusTone: 'danger' as const,
+          valid: false,
+        };
+      }
+
+      if (sumExceedsMax || !sumSafe) {
+        return {
+          participants: [],
+          preview: [],
+          fieldErrors,
+          sumExceedsMax: true,
+          statusText: amountTooLargeMessage(currencyCode),
+          statusTone: 'danger' as const,
+          valid: false,
+        };
+      }
+
       const diff = parsedTotal.value - sum;
       valid = parsedTotal.value > 0 && diff === 0;
       if (parsedTotal.value === 0) {
@@ -340,12 +432,16 @@ export function ExpenseModal({
       }
     } else if (splitMode === 'PERCENTAGE') {
       let bpsSum = 0;
+      let bpsOverflow = false;
       for (const userId of activeIds) {
         const raw = (percentInputs[userId] ?? '').trim();
         if (raw.includes(',')) {
+          fieldErrors[userId] = 'Commas are not supported — use a dot (.) for decimals';
           return {
             participants: [],
             preview: [],
+            fieldErrors,
+            sumExceedsMax: false,
             statusText: 'Commas are not supported — use a dot (.) for decimals',
             statusTone: 'danger' as const,
             valid: false,
@@ -353,16 +449,35 @@ export function ExpenseModal({
         }
         const bps = parseDecimalToScaledInt(raw, 100);
         if (bps === null) {
+          fieldErrors[userId] = 'Percentages support up to 2 decimal places';
           return {
             participants: [],
             preview: [],
+            fieldErrors,
+            sumExceedsMax: false,
             statusText: 'Percentages support up to 2 decimal places',
             statusTone: 'danger' as const,
             valid: false,
           };
         }
-        bpsSum += bps;
+        const nextBpsSum = bpsSum + bps;
+        if (!Number.isSafeInteger(nextBpsSum)) {
+          bpsOverflow = true;
+        } else {
+          bpsSum = nextBpsSum;
+        }
         participants.push({ userId, inputValue: bps });
+      }
+      if (bpsOverflow) {
+        return {
+          participants: [],
+          preview: [],
+          fieldErrors,
+          sumExceedsMax: true,
+          statusText: 'Percentages exceed maximum allowed value',
+          statusTone: 'danger' as const,
+          valid: false,
+        };
       }
       const diffBps = 10000 - bpsSum;
       valid = parsedTotal.value > 0 && diffBps === 0;
@@ -378,12 +493,16 @@ export function ExpenseModal({
       }
     } else if (splitMode === 'SHARES') {
       let totalShares = 0;
+      let sharesOverflow = false;
       for (const userId of activeIds) {
         const raw = (shareInputs[userId] ?? '').trim();
         if (raw.includes(',')) {
+          fieldErrors[userId] = 'Commas are not supported — use a dot (.) for decimals';
           return {
             participants: [],
             preview: [],
+            fieldErrors,
+            sumExceedsMax: false,
             statusText: 'Commas are not supported — use a dot (.) for decimals',
             statusTone: 'danger' as const,
             valid: false,
@@ -391,16 +510,35 @@ export function ExpenseModal({
         }
         const weight = parseDecimalToScaledInt(raw, 100);
         if (weight === null) {
+          fieldErrors[userId] = 'Shares support up to 2 decimal places (e.g., 1, 1.5, 2)';
           return {
             participants: [],
             preview: [],
+            fieldErrors,
+            sumExceedsMax: false,
             statusText: 'Shares support up to 2 decimal places (e.g., 1, 1.5, 2)',
             statusTone: 'danger' as const,
             valid: false,
           };
         }
-        totalShares += weight;
+        const nextShares = totalShares + weight;
+        if (!Number.isSafeInteger(nextShares)) {
+          sharesOverflow = true;
+        } else {
+          totalShares = nextShares;
+        }
         participants.push({ userId, inputValue: weight });
+      }
+      if (sharesOverflow) {
+        return {
+          participants: [],
+          preview: [],
+          fieldErrors,
+          sumExceedsMax: true,
+          statusText: 'Share weights exceed maximum allowed value',
+          statusTone: 'danger' as const,
+          valid: false,
+        };
       }
       valid = parsedTotal.value > 0 && totalShares > 0;
       statusText =
@@ -425,7 +563,7 @@ export function ExpenseModal({
       }
     }
 
-    return { participants, preview, statusText, statusTone, valid };
+    return { participants, preview, fieldErrors, sumExceedsMax, statusText, statusTone, valid };
   }, [
     eligibleMembers,
     selectedParticipants,
@@ -477,7 +615,7 @@ export function ExpenseModal({
       setError('Please enter a description for this expense.');
       return;
     }
-    if (parsedTotal.error || parsedTotal.value <= 0) {
+    if (parsedTotal.error || parsedTotal.value <= 0 || parsedTotal.value > MAX_AMOUNT_MINOR) {
       setError(parsedTotal.error ?? 'Please enter a valid positive amount.');
       return;
     }
@@ -614,7 +752,10 @@ export function ExpenseModal({
               <select
                 id="exp-currency"
                 value={currencyCode}
-                onChange={(e) => setCurrencyCode(e.target.value)}
+                onChange={(e) => {
+                  setCurrencyCode(e.target.value);
+                  setError(null);
+                }}
                 className="field-select tabular"
               >
                 {CURATED_CURRENCIES.map((c) => (
@@ -641,19 +782,24 @@ export function ExpenseModal({
                 onKeyDown={(e) => {
                   if (e.key === ',') e.preventDefault();
                 }}
-                onChange={(e) => setAmountInput(e.target.value)}
-                placeholder={
-                  currencyInfo?.exponent === 0
-                    ? '0'
-                    : currencyInfo?.exponent === 3
-                      ? '0.000'
-                      : '0.00'
-                }
+                onChange={(e) => {
+                  setAmountInput(e.target.value);
+                  setError(null);
+                }}
+                placeholder={currencyPlaceholder}
+                aria-invalid={Boolean(parsedTotal.error)}
+                aria-describedby={parsedTotal.error ? 'exp-amount-error' : undefined}
                 className="field-input tabular text-[16px] font-semibold"
                 autoFocus
               />
               {parsedTotal.error && (
-                <p className="text-[12px] text-[var(--status-danger-fg)] mt-1">{parsedTotal.error}</p>
+                <p
+                  id="exp-amount-error"
+                  role="alert"
+                  className="text-[12px] text-[var(--status-danger-fg)] mt-1"
+                >
+                  {parsedTotal.error}
+                </p>
               )}
             </div>
           </div>
@@ -728,39 +874,53 @@ export function ExpenseModal({
               </select>
             ) : (
               <div className="space-y-2">
-                {eligibleMembers.map((m) => (
-                  <div
-                    key={m.userId}
-                    className="grid grid-cols-[minmax(0,1fr)_130px] items-center gap-2"
-                  >
-                    <span className="text-[13px] text-[var(--text-secondary)] truncate">
-                      {m.displayName}
-                      {m.userId === currentUserId ? ' (You)' : ''}
-                    </span>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={multiPayerInputs[m.userId] ?? ''}
-                      onKeyDown={(e) => {
-                        if (e.key === ',') e.preventDefault();
-                      }}
-                      onChange={(e) =>
-                        setMultiPayerInputs((prev) => ({
-                          ...prev,
-                          [m.userId]: e.target.value,
-                        }))
-                      }
-                      placeholder="0.00"
-                      className="field-input tabular text-right"
-                      aria-label={`Amount paid by ${m.displayName}`}
-                    />
-                  </div>
-                ))}
-                <div className="pt-1.5 border-t border-[var(--border)] flex items-center justify-between text-[12px] tabular">
+                {eligibleMembers.map((m) => {
+                  const hasPayerError =
+                    Boolean(payerValidation.fieldErrors[m.userId]) ||
+                    (payerValidation.sumExceedsMax &&
+                      Boolean((multiPayerInputs[m.userId] ?? '').trim()));
+                  return (
+                    <div
+                      key={m.userId}
+                      className="grid grid-cols-[minmax(0,1fr)_130px] items-center gap-2"
+                    >
+                      <span className="text-[13px] text-[var(--text-secondary)] truncate">
+                        {m.displayName}
+                        {m.userId === currentUserId ? ' (You)' : ''}
+                      </span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={multiPayerInputs[m.userId] ?? ''}
+                        onKeyDown={(e) => {
+                          if (e.key === ',') e.preventDefault();
+                        }}
+                        onChange={(e) => {
+                          setMultiPayerInputs((prev) => ({
+                            ...prev,
+                            [m.userId]: e.target.value,
+                          }));
+                          setError(null);
+                        }}
+                        placeholder={currencyPlaceholder}
+                        aria-invalid={hasPayerError}
+                        aria-describedby={payerValidation.error ? 'exp-payers-status' : undefined}
+                        className="field-input tabular text-right"
+                        aria-label={`Amount paid by ${m.displayName}`}
+                      />
+                    </div>
+                  );
+                })}
+                <div className="pt-1.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12px] tabular">
                   <span className="text-[var(--text-muted)]">
-                    Paid sum: {formatMinorUnits(payerValidation.sum, currencyCode)}
+                    Paid sum:{' '}
+                    {payerValidation.sumSafe
+                      ? formatMinorUnits(payerValidation.sum, currencyCode)
+                      : `>${formatMinorUnits(MAX_AMOUNT_MINOR, currencyCode)}`}
                   </span>
                   <span
+                    id="exp-payers-status"
+                    role={payerValidation.error ? 'alert' : undefined}
                     className={`font-medium ${
                       payerValidation.valid
                         ? 'text-[var(--status-success-fg)]'
@@ -783,6 +943,8 @@ export function ExpenseModal({
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[13px] font-semibold text-[var(--text)]">Split</span>
               <span
+                id="exp-split-status"
+                role={splitValidation.statusTone === 'danger' ? 'alert' : undefined}
                 className={`text-[12px] tabular font-medium ${
                   splitValidation.statusTone === 'success'
                     ? 'text-[var(--status-success-fg)]'
@@ -857,10 +1019,22 @@ export function ExpenseModal({
                         onKeyDown={(e) => {
                           if (e.key === ',') e.preventDefault();
                         }}
-                        onChange={(e) =>
-                          setExactInputs((prev) => ({ ...prev, [m.userId]: e.target.value }))
+                        onChange={(e) => {
+                          setExactInputs((prev) => ({ ...prev, [m.userId]: e.target.value }));
+                          setError(null);
+                        }}
+                        placeholder={currencyPlaceholder}
+                        aria-invalid={
+                          checked &&
+                          (Boolean(splitValidation.fieldErrors[m.userId]) ||
+                            (splitValidation.sumExceedsMax &&
+                              Boolean((exactInputs[m.userId] ?? '').trim())))
                         }
-                        placeholder="0.00"
+                        aria-describedby={
+                          checked && splitValidation.statusTone === 'danger'
+                            ? 'exp-split-status'
+                            : undefined
+                        }
                         className="field-input tabular text-right w-[124px] shrink-0 disabled:opacity-40"
                         aria-label={`Exact share for ${m.displayName}`}
                       />
@@ -876,10 +1050,17 @@ export function ExpenseModal({
                           onKeyDown={(e) => {
                             if (e.key === ',') e.preventDefault();
                           }}
-                          onChange={(e) =>
-                            setPercentInputs((prev) => ({ ...prev, [m.userId]: e.target.value }))
-                          }
+                          onChange={(e) => {
+                            setPercentInputs((prev) => ({ ...prev, [m.userId]: e.target.value }));
+                            setError(null);
+                          }}
                           placeholder="0"
+                          aria-invalid={checked && Boolean(splitValidation.fieldErrors[m.userId])}
+                          aria-describedby={
+                            checked && splitValidation.statusTone === 'danger'
+                              ? 'exp-split-status'
+                              : undefined
+                          }
                           className="field-input tabular text-right w-[86px] disabled:opacity-40"
                           aria-label={`Percentage share for ${m.displayName}`}
                         />
@@ -902,10 +1083,17 @@ export function ExpenseModal({
                           onKeyDown={(e) => {
                             if (e.key === ',') e.preventDefault();
                           }}
-                          onChange={(e) =>
-                            setShareInputs((prev) => ({ ...prev, [m.userId]: e.target.value }))
-                          }
+                          onChange={(e) => {
+                            setShareInputs((prev) => ({ ...prev, [m.userId]: e.target.value }));
+                            setError(null);
+                          }}
                           placeholder="1"
+                          aria-invalid={checked && Boolean(splitValidation.fieldErrors[m.userId])}
+                          aria-describedby={
+                            checked && splitValidation.statusTone === 'danger'
+                              ? 'exp-split-status'
+                              : undefined
+                          }
                           className="field-input tabular text-right w-[76px] disabled:opacity-40"
                           aria-label={`Share weight for ${m.displayName}`}
                         />
@@ -954,7 +1142,14 @@ export function ExpenseModal({
             </button>
             <button
               type="submit"
-              disabled={submitting || !parsedTotal.value || !payerValidation.valid || !splitValidation.valid}
+              disabled={
+                submitting ||
+                Boolean(parsedTotal.error) ||
+                parsedTotal.value <= 0 ||
+                parsedTotal.value > MAX_AMOUNT_MINOR ||
+                !payerValidation.valid ||
+                !splitValidation.valid
+              }
               className="btn btn-primary"
             >
               <Check className="w-4 h-4" />

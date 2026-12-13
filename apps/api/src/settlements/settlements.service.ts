@@ -1,7 +1,9 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
+  amountTooLargeMessage,
   formatMinorUnits,
   isSupportedCurrency,
+  MAX_AMOUNT_MINOR,
   type Settlement,
   type SettlementPaymentMethod,
   type User,
@@ -134,7 +136,7 @@ export class SettlementsService {
 
     if (
       typeof payload.amount !== 'number' ||
-      !Number.isSafeInteger(payload.amount) ||
+      !Number.isInteger(payload.amount) ||
       payload.amount <= 0
     ) {
       throw new AppHttpException(
@@ -155,6 +157,14 @@ export class SettlementsService {
       );
     }
     const currencyCode = payload.currencyCode.toUpperCase();
+
+    if (payload.amount > MAX_AMOUNT_MINOR) {
+      throw new AppHttpException(
+        HttpStatus.BAD_REQUEST,
+        'AMOUNT_TOO_LARGE',
+        amountTooLargeMessage(currencyCode),
+      );
+    }
 
     if (
       typeof payload.paymentMethod !== 'string' ||

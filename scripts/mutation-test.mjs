@@ -388,6 +388,16 @@ const MUTANTS = [
     replace: '  if (false && (providedBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(providedBuf, expectedBuf))) {',
     testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
   },
+  {
+    id: 'M31',
+    prd: 'FR-EXP-06 / PRD Sec 7',
+    layer: 'api',
+    description: 'Bypass MAX_AMOUNT_MINOR single-entry upper bound in ExpensesService.validateAndComputeExpense()',
+    file: 'apps/api/src/expenses/expenses.service.ts',
+    find: '    if (payload.totalAmount > MAX_AMOUNT_MINOR) {',
+    replace: '    if (false && payload.totalAmount > MAX_AMOUNT_MINOR) {',
+    testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
+  },
 ];
 
 function runCommand(args) {

@@ -49,6 +49,20 @@ export function isSupportedCurrency(code: string): boolean {
 }
 
 /**
+ * Maximum allowed amount in minor units for any single expense or settlement entry
+ * (e.g. $10,000,000,000.00, ¥1,000,000,000,000, KD 1,000,000,000.000).
+ * Keeps every entry well within Number.MAX_SAFE_INTEGER and yields a human-readable limit.
+ */
+export const MAX_AMOUNT_MINOR = 1_000_000_000_000;
+
+export function amountTooLargeMessage(currencyCode: string): string {
+  return `Amount is too large. The maximum for a single entry is ${formatMinorUnits(
+    MAX_AMOUNT_MINOR,
+    currencyCode,
+  )}.`;
+}
+
+/**
  * Formats integer minor units into a clean human-readable currency string
  * using pure integer division/modulo (zero IEEE-754 float arithmetic).
  */
@@ -101,6 +115,9 @@ export function parseToMinorUnits(input: string, currencyCode: string): number {
   if (trimmed.includes(',')) {
     throw new Error('Commas are not supported. Use a dot (.) for decimals, e.g., 4.05.');
   }
+  if (/^-\d+(\.\d+)?$/.test(trimmed)) {
+    throw new Error('Amount must be greater than zero.');
+  }
   if (!/^\d+(\.\d+)?$/.test(trimmed)) {
     throw new Error(`Invalid monetary amount: "${input}"`);
   }
@@ -112,8 +129,8 @@ export function parseToMinorUnits(input: string, currencyCode: string): number {
   }
   const paddedFrac = fracStr.padEnd(currency.exponent, '0');
   const combined = Number(majorStr) * Math.pow(10, currency.exponent) + (paddedFrac ? Number(paddedFrac) : 0);
-  if (!Number.isSafeInteger(combined)) {
-    throw new Error(`Monetary amount exceeds safe integer bounds: "${input}"`);
+  if (!Number.isSafeInteger(combined) || combined > MAX_AMOUNT_MINOR) {
+    throw new Error(amountTooLargeMessage(currency.code));
   }
   return combined;
 }

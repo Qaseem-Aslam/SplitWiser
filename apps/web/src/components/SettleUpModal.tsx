@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   CURATED_CURRENCIES,
+  MAX_AMOUNT_MINOR,
   PAYOUT_METHOD_LABELS,
+  amountTooLargeMessage,
   formatMinorUnits,
+  getCurrency,
   parseToMinorUnits,
   type CurrencyBalanceBreakdown,
   type GroupMember,
@@ -255,11 +258,22 @@ export function SettleUpModal({
     [pendingSettlements, currencyCode, fromUserId, toUserId],
   );
 
+  const currencyInfo = getCurrency(currencyCode);
+  const currencyPlaceholder =
+    currencyInfo?.exponent === 0
+      ? '0'
+      : currencyInfo?.exponent === 3
+        ? '0.000'
+        : '0.00';
+
   const parsedAmount = useMemo(() => {
     if (!amountInput.trim()) return { value: 0, error: null as string | null };
     try {
       const minor = parseToMinorUnits(amountInput, currencyCode);
       if (minor <= 0) return { value: 0, error: 'Amount must be greater than zero.' };
+      if (minor > MAX_AMOUNT_MINOR) {
+        return { value: 0, error: amountTooLargeMessage(currencyCode) };
+      }
       return { value: minor, error: null as string | null };
     } catch (err) {
       return {
@@ -299,6 +313,7 @@ export function SettleUpModal({
     setDirection(nextDir);
     setCounterpartyId(nextCounterparty);
     setCurrencyCode(nextCurrency);
+    setError(null);
     const fId = nextDir === 'PAY' ? currentUserId : nextCounterparty;
     const tId = nextDir === 'PAY' ? nextCounterparty : currentUserId;
     const suggested = findSuggestedAmount(balances, fId, tId, nextCurrency);
@@ -313,7 +328,7 @@ export function SettleUpModal({
       setError('Please select a group member.');
       return;
     }
-    if (parsedAmount.error || parsedAmount.value <= 0) {
+    if (parsedAmount.error || parsedAmount.value <= 0 || parsedAmount.value > MAX_AMOUNT_MINOR) {
       setError(parsedAmount.error ?? 'Please enter a valid settlement amount.');
       return;
     }
@@ -546,8 +561,13 @@ export function SettleUpModal({
                     onKeyDown={(e) => {
                       if (e.key === ',') e.preventDefault();
                     }}
-                    onChange={(e) => setAmountInput(e.target.value)}
-                    placeholder="0.00"
+                    onChange={(e) => {
+                      setAmountInput(e.target.value);
+                      setError(null);
+                    }}
+                    placeholder={currencyPlaceholder}
+                    aria-invalid={Boolean(parsedAmount.error)}
+                    aria-describedby={parsedAmount.error ? 'settle-amount-error' : undefined}
                     className="field-input tabular text-[16px] font-semibold flex-1"
                   />
                   {parsedAmount.value > 0 && (
@@ -578,7 +598,13 @@ export function SettleUpModal({
                 </div>
 
                 {parsedAmount.error && (
-                  <p className="text-[12px] text-[var(--status-danger-fg)] mt-1">{parsedAmount.error}</p>
+                  <p
+                    id="settle-amount-error"
+                    role="alert"
+                    className="text-[12px] text-[var(--status-danger-fg)] mt-1"
+                  >
+                    {parsedAmount.error}
+                  </p>
                 )}
 
                 {suggestedMinor > 0 && parsedAmount.value > suggestedMinor && (
@@ -755,7 +781,13 @@ export function SettleUpModal({
                   </button>
                   <button
                     type="submit"
-                    disabled={submitting || !parsedAmount.value}
+                    disabled={
+                      submitting ||
+                      !counterpartyId ||
+                      Boolean(parsedAmount.error) ||
+                      parsedAmount.value <= 0 ||
+                      parsedAmount.value > MAX_AMOUNT_MINOR
+                    }
                     className="btn btn-primary"
                   >
                     {submitting ? 'Recording...' : 'Record settlement'}

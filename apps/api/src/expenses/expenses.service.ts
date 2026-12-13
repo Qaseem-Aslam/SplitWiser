@@ -1,9 +1,11 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
+  amountTooLargeMessage,
   computeExpenseSplits,
   formatMinorUnits,
   isSupportedCurrency,
   isValidExpenseId,
+  MAX_AMOUNT_MINOR,
   validatePayers,
   type Expense,
   type ExpensePayer,
@@ -541,7 +543,7 @@ export class ExpensesService {
 
     if (
       typeof payload.totalAmount !== 'number' ||
-      !Number.isSafeInteger(payload.totalAmount) ||
+      !Number.isInteger(payload.totalAmount) ||
       payload.totalAmount <= 0
     ) {
       throw new AppHttpException(
@@ -562,6 +564,14 @@ export class ExpensesService {
       );
     }
     const currencyCode = payload.currencyCode.toUpperCase();
+
+    if (payload.totalAmount > MAX_AMOUNT_MINOR) {
+      throw new AppHttpException(
+        HttpStatus.BAD_REQUEST,
+        'AMOUNT_TOO_LARGE',
+        amountTooLargeMessage(currencyCode),
+      );
+    }
 
     let expenseDate: string;
     if (payload.expenseDate === undefined || payload.expenseDate === null || payload.expenseDate === '') {

@@ -8,6 +8,7 @@ import {
   formatMinorUnits,
   generateExpenseId,
   isValidExpenseId,
+  MAX_AMOUNT_MINOR,
   parseToMinorUnits,
   simplifyDebtsForCurrency,
   validatePayers,
@@ -35,6 +36,24 @@ test('currency formatting and parsing obey ISO minor-unit exponents without floa
   assert.throws(() => parseToMinorUnits('1,000', 'USD'), /comma/i);
   assert.throws(() => parseToMinorUnits('1,000.50', 'USD'), /comma/i);
   assert.throws(() => parseToMinorUnits(',50', 'USD'), /comma/i);
+
+  // Reject negative values and enforce single-entry MAX_AMOUNT_MINOR with human-readable currency limit
+  assert.throws(() => parseToMinorUnits('-10', 'USD'), {
+    message: 'Amount must be greater than zero.',
+  });
+  assert.equal(parseToMinorUnits('10000000000', 'USD'), MAX_AMOUNT_MINOR);
+  assert.throws(() => parseToMinorUnits('10000000000.01', 'USD'), {
+    message: 'Amount is too large. The maximum for a single entry is $10,000,000,000.00.',
+  });
+  assert.throws(() => parseToMinorUnits('1000000000001', 'JPY'), {
+    message: 'Amount is too large. The maximum for a single entry is ¥1,000,000,000,000.',
+  });
+  assert.throws(() => parseToMinorUnits('99999999999999999999', 'JPY'), {
+    message: 'Amount is too large. The maximum for a single entry is ¥1,000,000,000,000.',
+  });
+  assert.throws(() => parseToMinorUnits('1000000000.001', 'KWD'), {
+    message: 'Amount is too large. The maximum for a single entry is KD 1,000,000,000.000.',
+  });
 });
 
 test('Equal split of $10.00 / 3 distributes extra penny deterministically (FR-EXP-06)', () => {

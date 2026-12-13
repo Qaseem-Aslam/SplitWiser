@@ -471,6 +471,13 @@ a:focus-visible,
   outline: none;
   box-shadow: 0 0 0 2px var(--accent-tint);
 }
+.field-input[aria-invalid="true"] {
+  border-color: var(--status-danger-fg);
+}
+.field-input[aria-invalid="true"]:focus {
+  border-color: var(--status-danger-fg);
+  box-shadow: 0 0 0 2px var(--status-danger-bg);
+}
 
 /* Underlined Tabs */
 .tab-bar {
