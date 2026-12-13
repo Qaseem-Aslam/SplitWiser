@@ -8,17 +8,17 @@ Every user story below serves a specific job in [`docs/jobs-to-be-done.md`](./jo
 | :--- | :--- | :--- | :--- |
 | **S-1** | Group Organizer | J-1 | Implemented |
 | **S-2** | Group Organizer | J-2 | Implemented |
-| **S-3** | Accepted Group Member | J-3 | Implemented |
-| **S-4** | Accepted Group Member | J-4 | Implemented |
-| **S-5** | Accepted Group Member | J-5 | Implemented |
-| **S-6** | Accepted Group Member | J-6 | Implemented |
-| **S-7** | Pending Group Invitee | J-7 | Implemented |
-| **S-8** | Invited Non-User (Unregistered Friend) | J-8 | Implemented |
+| **S-3** | Group Member | J-3 | Implemented |
+| **S-4** | Group Member | J-4 | Implemented |
+| **S-5** | Group Member | J-5 | Implemented |
+| **S-6** | Group Member | J-6 | Implemented |
+| **S-7** | Invited Friend | J-7 | Implemented |
+| **S-8** | Invited Friend | J-8 | Implemented |
 | **S-9** | Group Organizer | J-9 | Implemented |
-| **S-10** | Accepted Group Member | J-10 | Not implemented |
+| **S-10** | Group Member | J-10 | Not implemented |
 | **S-11** | Group Organizer | J-11 | Not implemented |
-| **S-12** | Accepted Group Member | J-12 | Not implemented |
-| **S-13** | Accepted Group Member | J-12 | Not implemented |
+| **S-12** | Group Member | J-12 | Not implemented |
+| **S-13** | Group Member | J-12 | Not implemented |
 | **S-14** | Group Organizer | J-12 | Not implemented |
 
 ---
@@ -50,7 +50,7 @@ As a **Group Organizer**, I want to log single-payer and multi-payer expenses ac
 ---
 
 ### User Story S-3 (serves J-3, Implemented)
-As an **Accepted Group Member**, I want to edit, delete, and restore shared expenses with a permanent field-level Edit History and protection against simultaneous overwrites, so that every change is transparent and teammates never silently erase each other's edits.
+As a **Group Member**, I want to edit, delete, and restore shared expenses with a permanent field-level Edit History and protection against simultaneous overwrites, so that every change is transparent and teammates never silently erase each other's edits.
 
 **Acceptance Criteria:**
 - **Normal flow (editing & viewing field-level Edit History):** Given an existing expense of `€100.00`, when I edit the total to `€105.00` and update a payer's contribution, then the expense displays an `"Edited"` badge on the group feed and records a permanent **Edit History** entry directly on the Transaction Details screen showing my name, when I made the change, and the exact before → after changes for every modified field.
@@ -60,7 +60,7 @@ As an **Accepted Group Member**, I want to edit, delete, and restore shared expe
 ---
 
 ### User Story S-4 (serves J-4, Implemented)
-As an **Accepted Group Member**, I want to view separate per-currency net balances, switch between Simplified Debts and Pairwise balances, expand "How is this calculated?", and keep healthy currencies usable even if a single currency or screen encounters a problem, so that I always know the exact repayments needed.
+As a **Group Member**, I want to view separate per-currency net balances, switch between Simplified Debts and Pairwise balances, expand "How is this calculated?", and keep healthy currencies usable even if a single currency or screen encounters a problem, so that I always know the exact repayments needed.
 
 **Acceptance Criteria:**
 - **Normal flow (separate currencies & explainable simplification):** Given a group has active `USD` and `EUR` expenses, when I open the **Balances** tab, then `USD` and `EUR` balances are calculated and displayed completely separately (never converted into another currency), each currency's member balances net to exact zero, and every simplified repayment includes an expandable **"How is this calculated?"** breakdown of each person's net balance.
@@ -72,7 +72,7 @@ As an **Accepted Group Member**, I want to view separate per-currency net balanc
 ---
 
 ### User Story S-5 (serves J-5, Implemented)
-As an **Accepted Group Member**, I want to store receive-only payout methods, copy an accepted group peer's payout details in one tap inside Settle Up, and complete two-sided manual settlements safely, so that repayments are accurate and mutually confirmed.
+As a **Group Member**, I want to store receive-only payout methods, copy an accepted group peer's payout details in one tap inside Settle Up, and complete two-sided manual settlements safely, so that repayments are accurate and mutually confirmed.
 
 **Acceptance Criteria:**
 - **Normal flow (saving & copying payout details):** Given I open **Profile → Payout Methods**, when I add a Bank/IBAN or mobile wallet receiving method (under the persistent receive-only safety warning against entering card numbers, CVVs, or PINs) and star it as **Preferred**, then any accepted peer in a shared group sees it first inside **Settle Up** and can copy the account identifier in one tap with `"Copied"` feedback.
@@ -83,7 +83,7 @@ As an **Accepted Group Member**, I want to store receive-only payout methods, co
 ---
 
 ### User Story S-6 (serves J-6, Implemented)
-As an **Accepted Group Member**, I want to sign up and sign in with an email and password after verifying my email address, recover a forgotten password safely, and stay protected against guessing attacks, so that I can access my ledgers from any browser, phone, or incognito window securely.
+As a **Group Member**, I want to sign up and sign in with an email and password after verifying my email address, recover a forgotten password safely, and stay protected against guessing attacks, so that I can access my ledgers from any browser, phone, or incognito window securely.
 
 **Acceptance Criteria:**
 - **Invalid input (short password):** Given I am registering or resetting my password, when I enter a password shorter than 8 characters, then the app rejects it with a clear validation message and does not create an account or change my password.
@@ -95,7 +95,7 @@ As an **Accepted Group Member**, I want to sign up and sign in with an email and
 ---
 
 ### User Story S-7 (serves J-7, Implemented)
-As a **Pending Group Invitee**, I want to review incoming group invitations and accept or decline them before sharing my payout details or being included in expenses, so that unsolicited group invites can never expose my bank details or trap me in shared debts.
+As an **Invited Friend**, I want to review incoming group invitations and accept or decline them before sharing my payout details or being included in expenses, so that unsolicited group invites can never expose my bank details or trap me in shared debts.
 
 **Acceptance Criteria:**
 - **Normal flow (reviewing an incoming invitation):** Given I already have a verified SplitWiser account with saved payout methods and another user adds my email to a new or existing group, when the invite is sent, then I am not enrolled automatically—the invitation appears in my **Group Invitations** panel showing the group name and who invited me.
@@ -105,7 +105,7 @@ As a **Pending Group Invitee**, I want to review incoming group invitations and 
 ---
 
 ### User Story S-8 (serves J-8, Implemented)
-As an **Invited Non-User (Unregistered Friend)**, I want my pre-existing groups, expenses, balances, and pending settlements tied to my email address to appear automatically once I verify that the email is mine, so that I pick up right where my friends started without manual claiming.
+As an **Invited Friend**, I want my pre-existing groups, expenses, balances, and pending settlements tied to my email address to appear automatically once I verify that the email is mine, so that I pick up right where my friends started without manual claiming.
 
 **Acceptance Criteria:**
 - **Normal flow (inheriting groups via invite link or independent signup):** Given Maya invited `sam@example.com` to Group A and Omar invited `sam@example.com` to Group B (without showing either group to the other), when Sam either opens a 7-day **Accept Invite & Set Password** link and sets a password OR registers independently with `sam@example.com` and clicks his 24-hour verification link, then Sam confirms his display name and immediately sees both Group A and Group B with all expenses, balances, and pending settlements intact.
@@ -126,7 +126,7 @@ As a **Group Organizer**, I want to archive completed groups as read-only and pr
 ## Not Implemented Stories (Future Roadmap)
 
 ### User Story S-10 (serves J-10, Not implemented)
-As an **Accepted Group Member**, I want to convert multi-currency group balances into a single settlement currency using an agreed or live exchange rate, so that I can pay back a multi-country trip in one transfer.
+As a **Group Member**, I want to convert multi-currency group balances into a single settlement currency using an agreed or live exchange rate, so that I can pay back a multi-country trip in one transfer.
 
 **Acceptance Criteria (Planned — Not implemented):**
 - Given a group has non-zero `USD` and `EUR` balances, when I select a target settlement currency and confirm an exchange rate, then the app calculates a clear converted repayment amount without overwriting the original expense currencies. *(Currently each currency is kept strictly separate.)*
@@ -142,7 +142,7 @@ As a **Group Organizer**, I want to upload a photo of a restaurant or grocery re
 ---
 
 ### User Story S-12 (serves J-12, Not implemented)
-As an **Accepted Group Member**, I want live automatic updates whenever another group member adds an expense or confirms a settlement, so that my group view updates instantaneously without manual refresh.
+As a **Group Member**, I want live automatic updates whenever another group member adds an expense or confirms a settlement, so that my group view updates instantaneously without manual refresh.
 
 **Acceptance Criteria (Planned — Not implemented):**
 - Given two members have the same group open simultaneously, when Member A logs an expense or confirms a settlement, then Member B's screen updates within 2 seconds without tapping Refresh. *(Currently the app refreshes on tab focus, via the Refresh button, and before opening Settle Up, while protecting edits from silent overwrites.)*
@@ -150,7 +150,7 @@ As an **Accepted Group Member**, I want live automatic updates whenever another 
 ---
 
 ### User Story S-13 (serves J-12, Not implemented)
-As an **Accepted Group Member**, I want verification links, group invites, password resets, and settlement alerts delivered directly to my real email inbox, so that everyone receives notifications in their personal email client.
+As a **Group Member**, I want verification links, group invites, password resets, and settlement alerts delivered directly to my real email inbox, so that everyone receives notifications in their personal email client.
 
 **Acceptance Criteria (Planned — Not implemented):**
 - Given real email delivery is enabled, when I register, invite a friend, request a password reset, or record a settlement, then a real email arrives in the recipient's inbox within seconds. *(Currently local runs provide a built-in **Dev Mail Inbox** so every email flow can be tested with zero external setup, while the hosted public demo provides ready-to-use demo accounts.)*

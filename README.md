@@ -32,8 +32,8 @@ A hosted preview is available at:
 > | Email | Password | Seeded Role & Groups |
 > | :--- | :--- | :--- |
 > | `maya@splitwiser.app` | `demo1234` | Group Organizer (`Lisbon Trip`, `Flat 4B Utilities`) |
-> | `bilal@splitwiser.app` | `demo1234` | Accepted Group Member (`Lisbon Trip`, `Flat 4B Utilities`, `Friday Dinner Club`) |
-> | `sara@splitwiser.app` | `demo1234` | Accepted Group Member (`Lisbon Trip`, `Friday Dinner Club`) |
+> | `bilal@splitwiser.app` | `demo1234` | Group Member (`Lisbon Trip`, `Flat 4B Utilities`, `Friday Dinner Club`) |
+> | `sara@splitwiser.app` | `demo1234` | Group Member (`Lisbon Trip`, `Friday Dinner Club`) |
 
 ---
 
@@ -117,7 +117,7 @@ npm run test:mutate
 ## Documentation & Repository Layout
 
 ### Assignment Deliverables
-- [`docs/app-roles.md`](./docs/app-roles.md) — Who uses the app (4 roles with capabilities and strict boundaries)
+- [`docs/app-roles.md`](./docs/app-roles.md) — Who uses the app (3 roles with distinct needs, equal member permissions, and strict boundaries)
 - [`docs/jobs-to-be-done.md`](./docs/jobs-to-be-done.md) — Solution-free Jobs to Be Done (`J-1`–`J-12`)
 - [`docs/user-stories.md`](./docs/user-stories.md) — Traceable User Stories (`S-1`–`S-14`) with `Given / When / Then` acceptance criteria and honest `Implemented` / `Not implemented` status
 - [`transcripts/`](./transcripts/README.md) — Exported AI session transcript directory (`transcripts/session-01.md`)
