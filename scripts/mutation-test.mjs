@@ -245,6 +245,16 @@ const MUTANTS = [
       if (subsetSum[sub] === 0 && dp[sub]! > 0 && dp[mask ^ sub]! > 0) {`,
     testCmd: ['npm', 'run', 'test', '--workspace=@splitwiser/shared'],
   },
+  {
+    id: 'M19',
+    prd: 'FR-EXP-06',
+    layer: 'api',
+    description: 'Ignore client-supplied expenseId in createExpense() (breaks preview-to-save rounding parity)',
+    file: 'apps/api/src/expenses/expenses.service.ts',
+    find: 'expenseId = payload.id;',
+    replace: "expenseId = generateEntityId('exp');",
+    testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
+  },
 ];
 
 function runCommand(args) {

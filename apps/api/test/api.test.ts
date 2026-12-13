@@ -3,18 +3,20 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import type { INestApplication } from '@nestjs/common';
 import type { AddressInfo } from 'node:net';
-import type {
-  ApiErrorPayload,
-  CurrencyBalanceBreakdown,
-  DevEmailMessage,
-  Expense,
-  ExpenseRevision,
-  Group,
-  GroupMember,
-  GroupSummary,
-  PayoutMethod,
-  Settlement,
-  User,
+import {
+  computeExpenseSplits,
+  generateExpenseId,
+  type ApiErrorPayload,
+  type CurrencyBalanceBreakdown,
+  type DevEmailMessage,
+  type Expense,
+  type ExpenseRevision,
+  type Group,
+  type GroupMember,
+  type GroupSummary,
+  type PayoutMethod,
+  type Settlement,
+  type User,
 } from '@splitwiser/shared';
 import { createApp } from '../src/app.factory.js';
 import { hashToken } from '../src/common/constants.js';
@@ -901,5 +903,114 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     } finally {
       await seededApp.close();
     }
+  });
+
+  it('preserves client-supplied expense id for preview-to-save Largest Remainder parity and rejects invalid or duplicate ids (FR-EXP-06)', async () => {
+    const u1Client = new HttpClient(baseUrl);
+    const u2Client = new HttpClient(baseUrl);
+    const u3Client = new HttpClient(baseUrl);
+
+    const u1 = (await signInViaMagicLink(u1Client, 'parity.a@example.com', 'Parity A')).user;
+    const u2 = (await signInViaMagicLink(u2Client, 'parity.b@example.com', 'Parity B')).user;
+    const u3 = (await signInViaMagicLink(u3Client, 'parity.c@example.com', 'Parity C')).user;
+
+    const grp = await u1Client.post<{ group: Group }>('/api/groups', {
+      name: 'Rounding Parity Test',
+      defaultCurrency: 'USD',
+      initialMembers: [{ email: u2.email }, { email: u3.email }],
+    });
+    assert.equal(grp.status, 201);
+    const groupId = grp.data.group.id;
+    const participants = [{ userId: u1.id }, { userId: u2.id }, { userId: u3.id }];
+
+    // Discover 3 valid client-generated expense IDs that award the extra cent ($10.00 / 3)
+    // to each of the 3 distinct participants (u1, u2, u3) respectively.
+    const idByWinner = new Map<string, string>();
+    for (let attempt = 0; attempt < 500 && idByWinner.size < 3; attempt++) {
+      const candidateId = generateExpenseId();
+      const preview = computeExpenseSplits({
+        expenseId: candidateId,
+        totalAmount: 1000,
+        splitMode: 'EQUAL',
+        participants,
+      });
+      const winner = preview.find((s) => s.amountOwed === 334);
+      if (winner && !idByWinner.has(winner.userId)) {
+        idByWinner.set(winner.userId, candidateId);
+      }
+    }
+    assert.equal(
+      idByWinner.size,
+      3,
+      'Expected to find client expense IDs awarding the extra cent to each of the 3 members',
+    );
+
+    const sortSplits = (splits: Array<{ userId: string; amountOwed: number; inputValue: number | null }>) =>
+      [...splits].sort((a, b) => a.userId.localeCompare(b.userId));
+
+    let firstUsedId = '';
+    for (const [expectedWinnerId, clientId] of idByWinner.entries()) {
+      if (!firstUsedId) firstUsedId = clientId;
+
+      const clientPreviewSplits = computeExpenseSplits({
+        expenseId: clientId,
+        totalAmount: 1000,
+        splitMode: 'EQUAL',
+        participants,
+      });
+
+      const createRes = await u1Client.post<{ expense: Expense }>(
+        `/api/groups/${groupId}/expenses`,
+        {
+          id: clientId,
+          title: `Parity Coffee (${expectedWinnerId})`,
+          totalAmount: 1000,
+          currencyCode: 'USD',
+          expenseDate: '2026-04-10',
+          splitMode: 'EQUAL',
+          payers: [{ userId: u1.id, amountPaid: 1000 }],
+          participants,
+        },
+      );
+      assert.equal(createRes.status, 201);
+      assert.equal(createRes.data.expense.id, clientId);
+      assert.deepEqual(
+        sortSplits(createRes.data.expense.splits),
+        sortSplits(clientPreviewSplits),
+        `Server splits must match client preview bit-for-bit for ${clientId}`,
+      );
+      const savedWinner = createRes.data.expense.splits.find((s) => s.amountOwed === 334);
+      assert.equal(savedWinner?.userId, expectedWinnerId);
+    }
+
+    // Invalid client-supplied IDs must return 400 VALIDATION_ERROR
+    for (const badId of ['preview', '../bad', 'exp_short', `exp_${'A'.repeat(24)}`]) {
+      const badRes = await u1Client.post<ApiErrorPayload>(`/api/groups/${groupId}/expenses`, {
+        id: badId,
+        title: 'Invalid ID Expense',
+        totalAmount: 1000,
+        currencyCode: 'USD',
+        expenseDate: '2026-04-10',
+        splitMode: 'EQUAL',
+        payers: [{ userId: u1.id, amountPaid: 1000 }],
+        participants,
+      });
+      assert.equal(badRes.status, 400, `Expected 400 for invalid id "${badId}"`);
+      assert.equal(badRes.data.error.code, 'VALIDATION_ERROR');
+    }
+
+    // Reusing an already-existing expense ID must return 409 EXPENSE_ID_CONFLICT
+    const dupRes = await u1Client.post<ApiErrorPayload>(`/api/groups/${groupId}/expenses`, {
+      id: firstUsedId,
+      title: 'Duplicate ID Expense',
+      totalAmount: 1000,
+      currencyCode: 'USD',
+      expenseDate: '2026-04-10',
+      splitMode: 'EQUAL',
+      payers: [{ userId: u1.id, amountPaid: 1000 }],
+      participants,
+    });
+    assert.equal(dupRes.status, 409);
+    assert.equal(dupRes.data.error.code, 'EXPENSE_ID_CONFLICT');
   });
 });

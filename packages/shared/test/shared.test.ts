@@ -4,7 +4,10 @@ import {
   canonicalizeEmail,
   computeExpenseSplits,
   computeGroupBalances,
+  EXPENSE_ID_REGEX,
   formatMinorUnits,
+  generateExpenseId,
+  isValidExpenseId,
   parseToMinorUnits,
   simplifyDebtsForCurrency,
   validatePayers,
@@ -348,4 +351,24 @@ test('Debt simplification handles 64-bit minor units above Int32 max without ove
   assert.equal(transfers.length, 2);
   const totalOut = transfers.reduce((s, t) => s + t.amount, 0);
   assert.equal(totalOut, twoPow31 * 2);
+});
+
+test('generateExpenseId and isValidExpenseId produce and validate canonical exp_<24 hex> IDs (FR-EXP-06)', () => {
+  const seen = new Set<string>();
+  for (let i = 0; i < 20; i++) {
+    const id = generateExpenseId();
+    assert.match(id, EXPENSE_ID_REGEX);
+    assert.equal(isValidExpenseId(id), true);
+    assert.equal(seen.has(id), false, 'Generated expense IDs must be unique');
+    seen.add(id);
+  }
+
+  assert.equal(isValidExpenseId('exp_0123456789abcdef01234567'), true);
+  assert.equal(isValidExpenseId('preview'), false);
+  assert.equal(isValidExpenseId('exp_short'), false);
+  assert.equal(isValidExpenseId('../bad'), false);
+  assert.equal(isValidExpenseId(`exp_${'A'.repeat(24)}`), false);
+  assert.equal(isValidExpenseId(`grp_${'0'.repeat(24)}`), false);
+  assert.equal(isValidExpenseId(`exp_${'0'.repeat(25)}`), false);
+  assert.equal(isValidExpenseId(''), false);
 });

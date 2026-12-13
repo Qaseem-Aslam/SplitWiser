@@ -78,6 +78,7 @@ export interface UpdateGroupRequest {
 }
 
 export interface ExpenseWriteRequest {
+  id?: string;
   title: string;
   totalAmount: number;
   currencyCode: string;

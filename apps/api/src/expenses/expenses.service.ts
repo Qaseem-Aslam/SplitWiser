@@ -3,6 +3,7 @@ import {
   computeExpenseSplits,
   formatMinorUnits,
   isSupportedCurrency,
+  isValidExpenseId,
   validatePayers,
   type Expense,
   type ExpensePayer,
@@ -22,6 +23,7 @@ const VALID_SPLIT_MODES = new Set<SplitMode>(['EQUAL', 'EXACT', 'PERCENTAGE', 'S
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface ExpenseWritePayload {
+  id?: unknown;
   title?: unknown;
   totalAmount?: unknown;
   currencyCode?: unknown;
@@ -67,10 +69,33 @@ export class ExpensesService {
     });
     const allowedUserIds = new Set(activeMembers.map((m) => m.userId));
 
-    const expenseId = generateEntityId('exp');
+    const hasClientId = payload.id !== undefined && payload.id !== null;
+    let expenseId: string;
+    if (hasClientId) {
+      if (typeof payload.id !== 'string' || !isValidExpenseId(payload.id)) {
+        throw new AppHttpException(
+          HttpStatus.BAD_REQUEST,
+          'VALIDATION_ERROR',
+          'Expense id must match exp_<24 hex chars>.',
+        );
+      }
+      expenseId = payload.id;
+    } else {
+      expenseId = generateEntityId('exp');
+    }
+
     const validated = this.validateAndComputeExpense(expenseId, payload, allowedUserIds);
 
     const expense = await this.db.transaction(async (repos) => {
+      const existing = await repos.expenses.findById(expenseId);
+      if (existing) {
+        throw new AppHttpException(
+          HttpStatus.CONFLICT,
+          'EXPENSE_ID_CONFLICT',
+          'An expense with this id already exists.',
+        );
+      }
+
       const created = await repos.expenses.create({
         id: expenseId,
         groupId,

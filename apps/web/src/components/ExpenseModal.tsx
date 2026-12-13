@@ -3,6 +3,7 @@ import {
   CURATED_CURRENCIES,
   computeExpenseSplits,
   formatMinorUnits,
+  generateExpenseId,
   getCurrency,
   parseToMinorUnits,
   type Expense,
@@ -77,6 +78,7 @@ export function ExpenseModal({
     return Array.from(map.values());
   }, [members, departedMembers, editingExpense]);
 
+  const [draftExpenseId, setDraftExpenseId] = useState<string>(() => generateExpenseId());
   const [title, setTitle] = useState('');
   const [amountInput, setAmountInput] = useState('');
   const [currencyCode, setCurrencyCode] = useState(defaultCurrency);
@@ -106,6 +108,7 @@ export function ExpenseModal({
     setError(null);
 
     if (!exp) {
+      setDraftExpenseId(generateExpenseId());
       setTitle('');
       setAmountInput('');
       setCurrencyCode(defaultCurrency);
@@ -366,7 +369,7 @@ export function ExpenseModal({
     if (valid && parsedTotal.value > 0) {
       try {
         preview = computeExpenseSplits({
-          expenseId: editingExpense?.id ?? 'preview',
+          expenseId: editingExpense?.id ?? draftExpenseId,
           totalAmount: parsedTotal.value,
           splitMode,
           participants,
@@ -387,6 +390,7 @@ export function ExpenseModal({
     parsedTotal.value,
     currencyCode,
     editingExpense?.id,
+    draftExpenseId,
   ]);
 
   if (!open) return null;
@@ -461,6 +465,7 @@ export function ExpenseModal({
         saved = res.expense;
       } else {
         const res = await api.createExpense(groupId, {
+          id: draftExpenseId,
           title: trimmedTitle,
           totalAmount: parsedTotal.value,
           currencyCode,
