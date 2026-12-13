@@ -736,9 +736,10 @@ a:focus-visible,
   .app-shell,
   .app-shell.has-inspector {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 54px minmax(0, 1fr) 62px;
+    grid-template-rows: 54px minmax(0, 1fr) auto;
   }
   .mobile-topbar {
+    grid-row: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -748,7 +749,13 @@ a:focus-visible,
     border-bottom: 1px solid var(--rail-border);
     z-index: 35;
   }
+  .workspace-col {
+    grid-row: 2;
+    min-height: 0;
+  }
   .mobile-bottombar {
+    grid-row: 3;
+    min-height: calc(62px + env(safe-area-inset-bottom, 0px));
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
