@@ -63,16 +63,21 @@ export class AuthGuard implements CanActivate {
       );
     }
 
-    const user = await this.db.repos.users.findById(session.userId);
-    if (!user || user.status !== 'ACTIVE') {
+    const authRecord = await this.db.repos.users.findAuthById(session.userId);
+    if (
+      !authRecord ||
+      authRecord.user.status !== 'ACTIVE' ||
+      authRecord.emailVerifiedAt === null
+    ) {
       throw new AppHttpException(
         HttpStatus.UNAUTHORIZED,
         'UNAUTHORIZED',
-        'Account is not active.',
+        'Account is not active or email is not verified.',
       );
     }
 
-    req.user = user;
+    // Attach sanitized User object only — never expose passwordHash
+    req.user = authRecord.user;
     req.sessionTokenHash = tokenHash;
     return true;
   }

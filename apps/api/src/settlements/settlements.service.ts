@@ -269,7 +269,7 @@ export class SettlementsService {
       await this.emailProvider.sendEmail({
         to: counterparty.email,
         subject: `${actor.displayName} recorded a ${formattedAmount} settlement with you in "${group.name}"`,
-        body: `${actor.displayName} recorded a ${formattedAmount} ${methodLabel} settlement with you in "${group.name}".\n\nSign in via the Magic Link below to confirm or reject this settlement. Balances update only after your confirmation.\n\n${inviteActionUrl}`,
+        body: `${actor.displayName} recorded a ${formattedAmount} ${methodLabel} settlement with you in "${group.name}".\n\nOpen the invite link below to set your password and confirm or reject this settlement (or register with ${counterparty.email}). Balances update only after your confirmation.\n\n${inviteActionUrl}`,
         actionUrl: inviteActionUrl,
         token: inviteRawToken,
       });

@@ -7,6 +7,7 @@ import {
   Inject,
   Patch,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -18,39 +19,95 @@ import { SESSION_COOKIE_NAME, SESSION_TTL_MS } from '../common/constants.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { AuthService } from './auth.service.js';
 
+function resolveClientIp(req: Request): string {
+  return (
+    (typeof req.headers['x-forwarded-for'] === 'string'
+      ? req.headers['x-forwarded-for'].split(',')[0]?.trim()
+      : undefined) ||
+    req.ip ||
+    req.socket?.remoteAddress ||
+    'unknown'
+  );
+}
+
+function setSessionCookie(res: Response, rawSessionToken: string): void {
+  res.cookie(SESSION_COOKIE_NAME, rawSessionToken, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: SESSION_TTL_MS,
+  });
+}
+
+function clearSessionCookie(res: Response): void {
+  res.clearCookie(SESSION_COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+  });
+}
+
 @Controller('auth')
 export class AuthController {
   constructor(@Inject(AuthService) private readonly authService: AuthService) {}
 
-  @Post('magic-link')
-  @HttpCode(HttpStatus.OK)
-  async requestMagicLink(@Body() body: { email?: unknown }, @Req() req: Request) {
-    const clientIp =
-      (typeof req.headers['x-forwarded-for'] === 'string'
-        ? req.headers['x-forwarded-for'].split(',')[0]?.trim()
-        : undefined) ||
-      req.ip ||
-      req.socket?.remoteAddress ||
-      'unknown';
-    return this.authService.requestMagicLink(body?.email, clientIp);
+  @Post('register')
+  @HttpCode(HttpStatus.CREATED)
+  async register(
+    @Body() body: { email?: unknown; password?: unknown; displayName?: unknown },
+    @Req() req: Request,
+  ) {
+    return this.authService.register(body ?? {}, resolveClientIp(req));
   }
 
-  @Post('verify')
+  @Post('login')
   @HttpCode(HttpStatus.OK)
-  async verifyMagicLink(
+  async login(
+    @Body() body: { email?: unknown; password?: unknown },
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.login(body ?? {}, resolveClientIp(req));
+    setSessionCookie(res, result.rawSessionToken);
+    return { user: result.user };
+  }
+
+  @Post('verify-email')
+  @HttpCode(HttpStatus.OK)
+  async verifyEmail(
     @Body() body: { token?: unknown },
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.verifyMagicLink(body?.token);
+    const result = await this.authService.verifyEmail(body?.token);
+    setSessionCookie(res, result.rawSessionToken);
+    return {
+      verified: true,
+      user: result.user,
+      isNewUser: result.isNewUser,
+    };
+  }
 
-    res.cookie(SESSION_COOKIE_NAME, result.rawSessionToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: SESSION_TTL_MS,
-    });
+  @Post('resend-verification')
+  @HttpCode(HttpStatus.OK)
+  async resendVerification(@Body() body: { email?: unknown }, @Req() req: Request) {
+    return this.authService.resendVerification(body?.email, resolveClientIp(req));
+  }
 
+  @Get('invite-preview')
+  async previewInvite(@Query('token') token?: string) {
+    return this.authService.previewInvite(token);
+  }
+
+  @Post('accept-invite')
+  @HttpCode(HttpStatus.OK)
+  async acceptInvite(
+    @Body() body: { token?: unknown; password?: unknown; displayName?: unknown },
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.acceptInvite(body ?? {});
+    setSessionCookie(res, result.rawSessionToken);
     return {
       user: result.user,
       isNewUser: result.isNewUser,
@@ -58,17 +115,29 @@ export class AuthController {
     };
   }
 
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  async forgotPassword(@Body() body: { email?: unknown }, @Req() req: Request) {
+    return this.authService.forgotPassword(body?.email, resolveClientIp(req));
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(
+    @Body() body: { token?: unknown; newPassword?: unknown },
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.resetPassword(body ?? {});
+    clearSessionCookie(res);
+    return result;
+  }
+
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const rawToken = extractSessionToken(req);
     await this.authService.logout(rawToken);
-    res.clearCookie(SESSION_COOKIE_NAME, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-    });
+    clearSessionCookie(res);
     return { loggedOut: true };
   }
 

@@ -2,12 +2,16 @@ import crypto from 'node:crypto';
 
 export const SESSION_COOKIE_NAME = 'sw_session';
 
+export const BCRYPT_COST_ROUNDS = 10;
+
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
-export const LOGIN_MAGIC_LINK_TTL_MS = 15 * 60 * 1000; // 15 minutes
 export const INVITE_MAGIC_LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+export const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+export const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 export const MAGIC_LINK_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 export const MAGIC_LINK_MAX_PER_WINDOW = 5;
+export const LOGIN_MAX_ATTEMPTS_PER_WINDOW = 10;
 
 export function getWebOrigin(): string {
   return (process.env.WEB_ORIGIN ?? 'http://localhost:5173').replace(/\/+$/, '');

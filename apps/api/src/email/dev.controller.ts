@@ -81,7 +81,7 @@ export class DevController {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'USER_NOT_ACTIVE',
-        `User ${canonical} is INVITED — verify via Magic Link to activate and inherit ledgers.`,
+        `User ${canonical} is INVITED — accept the invite link or register & verify email to activate and inherit ledgers.`,
       );
     }
 

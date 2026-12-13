@@ -564,6 +564,7 @@ export class GroupsService {
     const recentCount = await this.db.repos.magicLinks.countRecentByEmail(
       membership.email,
       sinceIso,
+      'INVITE',
     );
     if (recentCount >= MAGIC_LINK_MAX_PER_WINDOW) {
       throw new RateLimitException(
@@ -707,7 +708,7 @@ export class GroupsService {
     await this.emailProvider.sendEmail({
       to: input.to,
       subject: `${input.inviterName} added you to "${input.groupName}" on SplitWiser`,
-      body: `${input.inviterName} added you to "${input.groupName}" on SplitWiser.\n\nClick the Magic Link below to sign in and automatically see all your shared expenses and balances. This invite link expires in 7 days.\n\n${input.actionUrl}`,
+      body: `${input.inviterName} added you to "${input.groupName}" on SplitWiser.\n\nOpen the invite link below to set your password and automatically see all your shared expenses and balances (or register with ${input.to}). This invite link expires in 7 days.\n\n${input.actionUrl}`,
       actionUrl: input.actionUrl,
       token: input.token,
     });

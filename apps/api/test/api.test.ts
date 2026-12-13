@@ -88,36 +88,38 @@ class HttpClient {
   }
 }
 
-async function signInViaMagicLink(
+async function registerAndVerify(
   client: HttpClient,
   email: string,
   displayName?: string,
-): Promise<{ user: User; isNewUser: boolean; groupId?: string }> {
-  const reqRes = await client.post<{ sent: true; email: string }>('/api/auth/magic-link', {
-    email,
-  });
-  assert.equal(reqRes.status, 200, `Expected 200 requesting magic link for ${email}`);
+  password = 'Password123!',
+): Promise<{ user: User; isNewUser: boolean }> {
+  const regRes = await client.post<{ requiresVerification: true; email: string }>(
+    '/api/auth/register',
+    {
+      email,
+      password,
+      ...(displayName ? { displayName } : {}),
+    },
+  );
+  assert.equal(regRes.status, 201, `Expected 201 registering ${email}`);
+  assert.equal(regRes.data.requiresVerification, true);
 
   const inboxRes = await client.get<{ messages: DevEmailMessage[] }>(
-    `/api/dev/inbox?email=${encodeURIComponent(reqRes.data.email)}`,
+    `/api/dev/inbox?email=${encodeURIComponent(regRes.data.email)}`,
   );
   assert.equal(inboxRes.status, 200);
   const latest = inboxRes.data.messages[0];
-  assert.ok(latest?.token, 'Expected magic link token in dev inbox');
+  assert.ok(latest?.token, `Expected email verification token in dev inbox for ${email}`);
 
-  const verifyRes = await client.post<{ user: User; isNewUser: boolean; groupId?: string }>(
-    '/api/auth/verify',
+  const verifyRes = await client.post<{ verified: true; user: User; isNewUser: boolean }>(
+    '/api/auth/verify-email',
     { token: latest.token },
   );
-  assert.equal(verifyRes.status, 200, `Expected 200 verifying magic link for ${email}`);
+  assert.equal(verifyRes.status, 200, `Expected 200 verifying email for ${email}`);
+  assert.equal(verifyRes.data.verified, true);
 
-  if (displayName) {
-    const patchRes = await client.patch<{ user: User }>('/api/auth/me', { displayName });
-    assert.equal(patchRes.status, 200);
-    return { ...verifyRes.data, user: patchRes.data.user };
-  }
-
-  return verifyRes.data;
+  return { user: verifyRes.data.user, isNewUser: verifyRes.data.isNewUser };
 }
 
 describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
@@ -163,70 +165,170 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     assert.equal(me.data.error.code, 'UNAUTHORIZED');
   });
 
-  it('supports canonical Magic Link auth, single-use tokens, expired-link recovery, rate limiting, and zero-leakage INVITED -> ACTIVE inheritance across multiple groups', async () => {
+  it('enforces email+password bcrypt auth, mandatory email verification gate, zero passwordHash exposure, and single-use / expired verification tokens', async () => {
     const mayaClient = new HttpClient(baseUrl);
-    const omarClient = new HttpClient(baseUrl);
-    const samClient = new HttpClient(baseUrl);
+    const password = 'MayaSecretPassword!99';
 
-    // 1. Maya signs in with mixed case + whitespace email
-    const mayaAuth = await signInViaMagicLink(mayaClient, '  Maya.Lin@Example.COM  ', 'Maya Lin');
-    assert.equal(mayaAuth.user.email, 'maya.lin@example.com');
-    assert.equal(mayaAuth.user.status, 'ACTIVE');
-    assert.equal(mayaAuth.isNewUser, true);
+    // 1. Register with mixed-case email -> creates unverified account, issues NO session cookie
+    const regRes = await mayaClient.post<{ requiresVerification: true; email: string }>(
+      '/api/auth/register',
+      {
+        email: '  Maya.Lin@Example.COM  ',
+        password,
+        displayName: 'Maya Lin',
+      },
+    );
+    assert.equal(regRes.status, 201);
+    assert.equal(regRes.data.requiresVerification, true);
+    assert.equal(regRes.data.email, 'maya.lin@example.com');
 
-    // 2. Replaying Maya's used Magic Link token fails cleanly
-    const mayaInbox = await mayaClient.get<{ messages: DevEmailMessage[] }>(
+    // No session cookie granted on registration
+    assert.equal((await mayaClient.get('/api/groups')).status, 401);
+    assert.equal((await mayaClient.get('/api/auth/me')).status, 401);
+
+    // DB stores real bcrypt hash ($2a$/$2b$) and emailVerifiedAt is null until verified
+    const authBeforeVerify = await db.repos.users.findAuthByEmail('maya.lin@example.com');
+    assert.ok(authBeforeVerify?.passwordHash, 'Expected bcrypt passwordHash in DB');
+    assert.match(authBeforeVerify.passwordHash, /^\$2[ab]\$10\$/);
+    assert.equal(authBeforeVerify.user.status, 'INVITED');
+    assert.equal(authBeforeVerify.emailVerifiedAt, null);
+
+    // 2. Login with correct password BEFORE verifying email MUST fail with 403 EMAIL_NOT_VERIFIED (no session!)
+    const unverifiedLogin = await new HttpClient(baseUrl).post<ApiErrorPayload>(
+      '/api/auth/login',
+      { email: 'MAYA.LIN@EXAMPLE.COM', password },
+    );
+    assert.equal(unverifiedLogin.status, 403);
+    assert.equal(unverifiedLogin.data.error.code, 'EMAIL_NOT_VERIFIED');
+    assert.deepEqual(unverifiedLogin.data.error.details, { email: 'maya.lin@example.com' });
+
+    // Wrong password returns 401 INVALID_CREDENTIALS
+    const badPwLogin = await new HttpClient(baseUrl).post<ApiErrorPayload>('/api/auth/login', {
+      email: 'maya.lin@example.com',
+      password: 'WrongPassword123',
+    });
+    assert.equal(badPwLogin.status, 401);
+    assert.equal(badPwLogin.data.error.code, 'INVALID_CREDENTIALS');
+
+    // 3. Verify email via token from Dev Inbox -> activates account & establishes session
+    const inboxRes = await mayaClient.get<{ messages: DevEmailMessage[] }>(
       '/api/dev/inbox?email=maya.lin@example.com',
     );
-    const usedToken = mayaInbox.data.messages[0]!.token!;
-    const replayRes = await new HttpClient(baseUrl).post<ApiErrorPayload>('/api/auth/verify', {
-      token: usedToken,
-    });
-    assert.equal(replayRes.status, 400);
-    assert.equal(replayRes.data.error.code, 'MAGIC_LINK_USED');
+    const verifyToken = inboxRes.data.messages[0]?.token;
+    assert.ok(verifyToken, 'Expected verification token in Dev Inbox');
+    assert.ok(inboxRes.data.messages[0]?.actionUrl?.includes('?verifyToken='));
 
-    // 3. Expired Magic Link returns MAGIC_LINK_EXPIRED with email for 1-tap recovery (FR-AUTH-06)
-    const expiredRawToken = 'expired_test_token_1234567890abcdef';
+    const verifyRes = await mayaClient.post<{
+      verified: true;
+      user: User;
+      isNewUser: boolean;
+    }>('/api/auth/verify-email', { token: verifyToken });
+    assert.equal(verifyRes.status, 200);
+    assert.equal(verifyRes.data.verified, true);
+    assert.equal(verifyRes.data.user.email, 'maya.lin@example.com');
+    assert.equal(verifyRes.data.user.status, 'ACTIVE');
+    assert.equal(verifyRes.data.isNewUser, true);
+    // Ensure passwordHash is NEVER leaked in API JSON
+    assert.equal('passwordHash' in (verifyRes.data.user as unknown as Record<string, unknown>), false);
+
+    // Duplicate registration for active email fails with 409 EMAIL_ALREADY_REGISTERED
+    const dupReg = await new HttpClient(baseUrl).post<ApiErrorPayload>('/api/auth/register', {
+      email: 'maya.lin@example.com',
+      password: 'AnotherPassword123',
+    });
+    assert.equal(dupReg.status, 409);
+    assert.equal(dupReg.data.error.code, 'EMAIL_ALREADY_REGISTERED');
+
+    // 4. Replaying used verification token fails cleanly
+    const replayRes = await new HttpClient(baseUrl).post<ApiErrorPayload>(
+      '/api/auth/verify-email',
+      { token: verifyToken },
+    );
+    assert.equal(replayRes.status, 400);
+    assert.equal(replayRes.data.error.code, 'VERIFICATION_TOKEN_USED');
+
+    // 5. Cross-browser login with canonical email + password succeeds in a brand-new HttpClient
+    const secondBrowser = new HttpClient(baseUrl);
+    const loginRes = await secondBrowser.post<{ user: User }>('/api/auth/login', {
+      email: '  MAYA.LIN@example.com ',
+      password,
+    });
+    assert.equal(loginRes.status, 200);
+    assert.equal(loginRes.data.user.id, verifyRes.data.user.id);
+    assert.equal('passwordHash' in (loginRes.data.user as unknown as Record<string, unknown>), false);
+
+    const meRes = await secondBrowser.get<{ user: User }>('/api/auth/me');
+    assert.equal(meRes.status, 200);
+    assert.equal(meRes.data.user.email, 'maya.lin@example.com');
+    assert.equal('passwordHash' in (meRes.data.user as unknown as Record<string, unknown>), false);
+
+    // 6. Expired verification token returns VERIFICATION_TOKEN_EXPIRED with email
+    const expiredVerifyRaw = 'expired_verify_token_1234567890abcdef';
     await db.repos.magicLinks.create({
-      tokenHash: hashToken(expiredRawToken),
-      email: 'expired.user@example.com',
-      purpose: 'INVITE',
+      tokenHash: hashToken(expiredVerifyRaw),
+      email: 'expired.verify@example.com',
+      purpose: 'EMAIL_VERIFICATION',
       expiresAt: '2020-01-01T00:00:00.000Z',
     });
-    const expiredRes = await new HttpClient(baseUrl).post<ApiErrorPayload>('/api/auth/verify', {
-      token: expiredRawToken,
-    });
+    const expiredRes = await new HttpClient(baseUrl).post<ApiErrorPayload>(
+      '/api/auth/verify-email',
+      { token: expiredVerifyRaw },
+    );
     assert.equal(expiredRes.status, 400);
-    assert.equal(expiredRes.data.error.code, 'MAGIC_LINK_EXPIRED');
-    assert.deepEqual(expiredRes.data.error.details, { email: 'expired.user@example.com' });
+    assert.equal(expiredRes.data.error.code, 'VERIFICATION_TOKEN_EXPIRED');
+    assert.deepEqual(expiredRes.data.error.details, { email: 'expired.verify@example.com' });
 
-    // 4. Rate limiting on magic-link requests (max 5 per 15 min)
+    // 7. Resend verification works & rate limits after 5 emails in 15 min (429 RATE_LIMITED)
     const rateClient = new HttpClient(baseUrl);
-    for (let i = 0; i < 5; i++) {
-      const r = await rateClient.post('/api/auth/magic-link', {
-        email: 'ratelimit@example.com',
+    const firstReg = await rateClient.post('/api/auth/register', {
+      email: 'ratelimit.verify@example.com',
+      password: 'Password123!',
+    });
+    assert.equal(firstReg.status, 201);
+    for (let i = 0; i < 4; i++) {
+      const r = await rateClient.post('/api/auth/resend-verification', {
+        email: 'ratelimit.verify@example.com',
       });
       assert.equal(r.status, 200);
     }
-    const blockedRate = await rateClient.post<ApiErrorPayload>('/api/auth/magic-link', {
-      email: 'ratelimit@example.com',
-    });
+    const blockedRate = await rateClient.post<ApiErrorPayload>(
+      '/api/auth/resend-verification',
+      { email: 'ratelimit.verify@example.com' },
+    );
     assert.equal(blockedRate.status, 429);
     assert.equal(blockedRate.data.error.code, 'RATE_LIMITED');
 
-    // 5. Maya creates Group A inviting Sam (unregistered INVITED) with mixed case
+    // Logout destroys session cleanly
+    const logoutRes = await secondBrowser.post('/api/auth/logout');
+    assert.equal(logoutRes.status, 200);
+    assert.equal((await secondBrowser.get('/api/auth/me')).status, 401);
+  });
+
+  it('supports zero-leakage INVITED -> ACTIVE inheritance via both register+verify-email and accept-invite with password', async () => {
+    const mayaClient = new HttpClient(baseUrl);
+    const omarClient = new HttpClient(baseUrl);
+
+    const maya = (await registerAndVerify(mayaClient, 'inherit.maya@example.com', 'Maya')).user;
+    const omar = (await registerAndVerify(omarClient, 'inherit.omar@example.com', 'Omar')).user;
+
+    // 1. Maya creates Group A inviting Sam (unregistered INVITED) with mixed case
     const groupARes = await mayaClient.post<{ group: Group; members: GroupMember[] }>(
       '/api/groups',
       {
         name: 'Lisbon Trip',
         defaultCurrency: 'EUR',
-        initialMembers: [{ email: '  Sam.K@Example.COM ', displayName: 'Sam' }],
+        initialMembers: [
+          { email: '  Sam.K@Example.COM ', displayName: 'Sam' },
+          { email: 'zara.invite@example.com', displayName: 'Zara' },
+        ],
       },
     );
     assert.equal(groupARes.status, 201);
     const groupA = groupARes.data.group;
     const samInA = groupARes.data.members.find((m) => m.email === 'sam.k@example.com')!;
+    const zaraInA = groupARes.data.members.find((m) => m.email === 'zara.invite@example.com')!;
     assert.equal(samInA.status, 'INVITED');
+    assert.equal(zaraInA.status, 'INVITED');
 
     // Maya logs €30.00 expense split equally with INVITED Sam
     const expARes = await mayaClient.post<{ expense: Expense }>(
@@ -237,14 +339,13 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
         currencyCode: 'EUR',
         expenseDate: '2026-04-01',
         splitMode: 'EQUAL',
-        payers: [{ userId: mayaAuth.user.id, amountPaid: 3000 }],
-        participants: [{ userId: mayaAuth.user.id }, { userId: samInA.userId }],
+        payers: [{ userId: maya.id, amountPaid: 3000 }],
+        participants: [{ userId: maya.id }, { userId: samInA.userId }],
       },
     );
     assert.equal(expARes.status, 201);
 
-    // 6. Omar creates Group B and invites the SAME sam.k@example.com — zero cross-group leakage
-    const omarAuth = await signInViaMagicLink(omarClient, 'omar@example.com', 'Omar');
+    // 2. Omar creates Group B and invites the SAME sam.k@example.com — zero cross-group leakage
     const groupBRes = await omarClient.post<{ group: Group; members: GroupMember[] }>(
       '/api/groups',
       {
@@ -271,31 +372,227 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
         currencyCode: 'USD',
         expenseDate: '2026-04-02',
         splitMode: 'EQUAL',
-        payers: [{ userId: omarAuth.user.id, amountPaid: 4000 }],
-        participants: [{ userId: omarAuth.user.id }, { userId: samInB.userId }],
+        payers: [{ userId: omar.id, amountPaid: 4000 }],
+        participants: [{ userId: omar.id }, { userId: samInB.userId }],
       },
     );
     assert.equal(expBRes.status, 201);
 
-    // 7. Sam signs in via Magic Link -> automatically transitions INVITED -> ACTIVE & inherits BOTH groups!
-    const samAuth = await signInViaMagicLink(samClient, 'SAM.K@EXAMPLE.COM', 'Sam Khan');
-    assert.equal(samAuth.user.id, samInA.userId);
-    assert.equal(samAuth.user.status, 'ACTIVE');
-    assert.equal(samAuth.isNewUser, true);
+    // 3. Flow A: Unverified signup for Sam's INVITED email CANNOT access groups until email verified!
+    const samClient = new HttpClient(baseUrl);
+    const samReg = await samClient.post<{ requiresVerification: true; email: string }>(
+      '/api/auth/register',
+      {
+        email: 'SAM.K@EXAMPLE.COM',
+        password: 'SamPassword123!',
+        displayName: 'Sam Khan',
+      },
+    );
+    assert.equal(samReg.status, 201);
+    assert.equal(samReg.data.requiresVerification, true);
+
+    const samBlockedLogin = await samClient.post<ApiErrorPayload>('/api/auth/login', {
+      email: 'sam.k@example.com',
+      password: 'SamPassword123!',
+    });
+    assert.equal(samBlockedLogin.status, 403);
+    assert.equal(samBlockedLogin.data.error.code, 'EMAIL_NOT_VERIFIED');
+    assert.equal((await samClient.get('/api/groups')).status, 401);
+
+    // Once Sam verifies email -> transitions INVITED -> ACTIVE & auto-inherits BOTH groups!
+    const samInbox = await samClient.get<{ messages: DevEmailMessage[] }>(
+      '/api/dev/inbox?email=sam.k@example.com',
+    );
+    const samVerifyToken = samInbox.data.messages.find((m) =>
+      m.actionUrl?.includes('?verifyToken='),
+    )?.token;
+    assert.ok(samVerifyToken, 'Expected verifyToken email for Sam');
+
+    const samVerify = await samClient.post<{ verified: true; user: User; isNewUser: boolean }>(
+      '/api/auth/verify-email',
+      { token: samVerifyToken },
+    );
+    assert.equal(samVerify.status, 200);
+    assert.equal(samVerify.data.user.id, samInA.userId);
+    assert.equal(samVerify.data.user.status, 'ACTIVE');
+    assert.equal(samVerify.data.isNewUser, true);
 
     const samGroups = await samClient.get<{ groups: GroupSummary[] }>('/api/groups');
     assert.equal(samGroups.status, 200);
     assert.equal(samGroups.data.groups.length, 2);
+    assert.deepEqual(
+      samGroups.data.groups.find((g) => g.id === groupA.id)!.myBalances,
+      [{ currencyCode: 'EUR', netMinor: -1500 }],
+    );
+    assert.deepEqual(
+      samGroups.data.groups.find((g) => g.id === groupB.id)!.myBalances,
+      [{ currencyCode: 'USD', netMinor: -2000 }],
+    );
 
-    const summaryA = samGroups.data.groups.find((g) => g.id === groupA.id)!;
-    const summaryB = samGroups.data.groups.find((g) => g.id === groupB.id)!;
-    assert.deepEqual(summaryA.myBalances, [{ currencyCode: 'EUR', netMinor: -1500 }]);
-    assert.deepEqual(summaryB.myBalances, [{ currencyCode: 'USD', netMinor: -2000 }]);
+    // 4. Flow B: Zara accepts her group invite via /invite-preview + /accept-invite with password
+    const zaraInbox = await mayaClient.get<{ messages: DevEmailMessage[] }>(
+      '/api/dev/inbox?email=zara.invite@example.com',
+    );
+    const zaraInviteMsg = zaraInbox.data.messages.find((m) =>
+      m.actionUrl?.includes('?inviteToken='),
+    );
+    assert.ok(zaraInviteMsg?.token, 'Expected inviteToken link for Zara');
 
-    // Logout destroys session cleanly
-    const logoutRes = await omarClient.post('/api/auth/logout');
-    assert.equal(logoutRes.status, 200);
-    assert.equal((await omarClient.get('/api/auth/me')).status, 401);
+    const zaraClient = new HttpClient(baseUrl);
+    const previewRes = await zaraClient.get<{
+      email: string;
+      displayName: string;
+      groupName: string;
+      groupId: string;
+      alreadyActive: boolean;
+    }>(`/api/auth/invite-preview?token=${encodeURIComponent(zaraInviteMsg.token)}`);
+    assert.equal(previewRes.status, 200);
+    assert.equal(previewRes.data.email, 'zara.invite@example.com');
+    assert.equal(previewRes.data.displayName, 'Zara');
+    assert.equal(previewRes.data.groupName, 'Lisbon Trip');
+    assert.equal(previewRes.data.groupId, groupA.id);
+    assert.equal(previewRes.data.alreadyActive, false);
+
+    const acceptRes = await zaraClient.post<{
+      user: User;
+      isNewUser: boolean;
+      groupId?: string;
+    }>('/api/auth/accept-invite', {
+      token: zaraInviteMsg.token,
+      password: 'ZaraPassword123!',
+      displayName: 'Zara Malik',
+    });
+    assert.equal(acceptRes.status, 200);
+    assert.equal(acceptRes.data.user.id, zaraInA.userId);
+    assert.equal(acceptRes.data.user.status, 'ACTIVE');
+    assert.equal(acceptRes.data.user.displayName, 'Zara Malik');
+    assert.equal(acceptRes.data.groupId, groupA.id);
+
+    // Zara can immediately access Group A AND log in with her new password in another browser
+    assert.equal((await zaraClient.get(`/api/groups/${groupA.id}`)).status, 200);
+    const zaraBrowser2 = new HttpClient(baseUrl);
+    const zaraLogin2 = await zaraBrowser2.post<{ user: User }>('/api/auth/login', {
+      email: 'zara.invite@example.com',
+      password: 'ZaraPassword123!',
+    });
+    assert.equal(zaraLogin2.status, 200);
+    assert.equal(zaraLogin2.data.user.id, zaraInA.userId);
+  });
+
+  it('supports forgot-password (zero enumeration), reset-password with full session revocation, and login rate limiting', async () => {
+    const browser1 = new HttpClient(baseUrl);
+    const browser2 = new HttpClient(baseUrl);
+    const oldPassword = 'OldPassword123!';
+    const newPassword = 'NewPassword456!';
+
+    const { user } = await registerAndVerify(
+      browser1,
+      'reset.user@example.com',
+      'Reset User',
+      oldPassword,
+    );
+
+    // Establish a second active session in browser2
+    const login2 = await browser2.post<{ user: User }>('/api/auth/login', {
+      email: user.email,
+      password: oldPassword,
+    });
+    assert.equal(login2.status, 200);
+
+    // Forgot password on unknown email returns 200 { sent: true } without sending any email (zero enumeration)
+    await browser1.delete('/api/dev/inbox');
+    const unknownForgot = await new HttpClient(baseUrl).post<{ sent: true; email: string }>(
+      '/api/auth/forgot-password',
+      { email: 'nonexistent.person@example.com' },
+    );
+    assert.equal(unknownForgot.status, 200);
+    assert.equal(unknownForgot.data.sent, true);
+    const unknownInbox = await browser1.get<{ messages: DevEmailMessage[] }>(
+      '/api/dev/inbox?email=nonexistent.person@example.com',
+    );
+    assert.equal(unknownInbox.data.messages.length, 0);
+
+    // Forgot password on existing user sends 15m reset link
+    const forgotRes = await new HttpClient(baseUrl).post<{ sent: true; email: string }>(
+      '/api/auth/forgot-password',
+      { email: 'RESET.USER@EXAMPLE.COM' },
+    );
+    assert.equal(forgotRes.status, 200);
+
+    const resetInbox = await browser1.get<{ messages: DevEmailMessage[] }>(
+      '/api/dev/inbox?email=reset.user@example.com',
+    );
+    const resetToken = resetInbox.data.messages[0]?.token;
+    assert.ok(resetToken, 'Expected password reset token in Dev Inbox');
+    assert.ok(resetInbox.data.messages[0]?.actionUrl?.includes('?resetToken='));
+
+    // Reset password -> revokes ALL existing sessions!
+    const resetRes = await new HttpClient(baseUrl).post<{ reset: true; email: string }>(
+      '/api/auth/reset-password',
+      { token: resetToken, newPassword },
+    );
+    assert.equal(resetRes.status, 200);
+    assert.equal(resetRes.data.reset, true);
+
+    // Both browser1 and browser2 sessions MUST be immediately revoked (401)
+    assert.equal((await browser1.get('/api/auth/me')).status, 401);
+    assert.equal((await browser2.get('/api/auth/me')).status, 401);
+
+    // Replaying reset token fails (400 RESET_TOKEN_USED)
+    const replayReset = await new HttpClient(baseUrl).post<ApiErrorPayload>(
+      '/api/auth/reset-password',
+      { token: resetToken, newPassword: 'AnotherPassword789!' },
+    );
+    assert.equal(replayReset.status, 400);
+    assert.equal(replayReset.data.error.code, 'RESET_TOKEN_USED');
+
+    // Expired reset token returns 400 RESET_TOKEN_EXPIRED with details.email
+    const expiredResetRaw = 'expired_reset_token_1234567890abcdef';
+    await db.repos.magicLinks.create({
+      tokenHash: hashToken(expiredResetRaw),
+      email: 'reset.user@example.com',
+      purpose: 'PASSWORD_RESET',
+      expiresAt: '2020-01-01T00:00:00.000Z',
+    });
+    const expiredReset = await new HttpClient(baseUrl).post<ApiErrorPayload>(
+      '/api/auth/reset-password',
+      { token: expiredResetRaw, newPassword: 'AnotherPassword789!' },
+    );
+    assert.equal(expiredReset.status, 400);
+    assert.equal(expiredReset.data.error.code, 'RESET_TOKEN_EXPIRED');
+    assert.deepEqual(expiredReset.data.error.details, { email: 'reset.user@example.com' });
+
+    // Old password fails (401 INVALID_CREDENTIALS); new password succeeds (200)
+    const oldPwRes = await new HttpClient(baseUrl).post<ApiErrorPayload>('/api/auth/login', {
+      email: user.email,
+      password: oldPassword,
+    });
+    assert.equal(oldPwRes.status, 401);
+    assert.equal(oldPwRes.data.error.code, 'INVALID_CREDENTIALS');
+
+    const newPwClient = new HttpClient(baseUrl);
+    const newPwRes = await newPwClient.post<{ user: User }>('/api/auth/login', {
+      email: user.email,
+      password: newPassword,
+    });
+    assert.equal(newPwRes.status, 200);
+    assert.equal(newPwRes.data.user.id, user.id);
+
+    // Login rate limit: 11th login attempt within 15 min for an email returns 429 RATE_LIMITED
+    const rlClient = new HttpClient(baseUrl);
+    for (let i = 0; i < 10; i++) {
+      const r = await rlClient.post('/api/auth/login', {
+        email: 'login.ratelimit@example.com',
+        password: 'WrongPassword123',
+      });
+      assert.equal(r.status, 401);
+    }
+    const rlBlocked = await rlClient.post<ApiErrorPayload>('/api/auth/login', {
+      email: 'login.ratelimit@example.com',
+      password: 'WrongPassword123',
+    });
+    assert.equal(rlBlocked.status, 429);
+    assert.equal(rlBlocked.data.error.code, 'RATE_LIMITED');
   });
 
   it('supports all 4 split modes, penny rounding, multi-payer where payer owes 0, Edit History diffs, 409 optimistic lock conflict, and soft-delete + restore', async () => {
@@ -303,9 +600,9 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     const bilalClient = new HttpClient(baseUrl);
     const aliceClient = new HttpClient(baseUrl);
 
-    const sara = (await signInViaMagicLink(saraClient, 'sara.exp@example.com', 'Sara Costa')).user;
-    const bilal = (await signInViaMagicLink(bilalClient, 'bilal.exp@example.com', 'Bilal Ahmad')).user;
-    const alice = (await signInViaMagicLink(aliceClient, 'alice.exp@example.com', 'Alice Wu')).user;
+    const sara = (await registerAndVerify(saraClient, 'sara.exp@example.com', 'Sara Costa')).user;
+    const bilal = (await registerAndVerify(bilalClient, 'bilal.exp@example.com', 'Bilal Ahmad')).user;
+    const alice = (await registerAndVerify(aliceClient, 'alice.exp@example.com', 'Alice Wu')).user;
 
     const grpRes = await saraClient.post<{ group: Group }>('/api/groups', {
       name: 'Euro Roadtrip',
@@ -518,9 +815,9 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     const peerClient = new HttpClient(baseUrl);
     const outsiderClient = new HttpClient(baseUrl);
 
-    const owner = (await signInViaMagicLink(ownerClient, 'payout.owner@example.com', 'Owner')).user;
-    const peer = (await signInViaMagicLink(peerClient, 'payout.peer@example.com', 'Peer')).user;
-    await signInViaMagicLink(outsiderClient, 'payout.outsider@example.com', 'Outsider');
+    const owner = (await registerAndVerify(ownerClient, 'payout.owner@example.com', 'Owner')).user;
+    const peer = (await registerAndVerify(peerClient, 'payout.peer@example.com', 'Peer')).user;
+    await registerAndVerify(outsiderClient, 'payout.outsider@example.com', 'Outsider');
 
     // Owner creates 2 payout methods (second set as preferred)
     const p1 = await ownerClient.post<{ payoutMethod: PayoutMethod }>('/api/payout-methods', {
@@ -586,8 +883,8 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     const mayaClient = new HttpClient(baseUrl);
     const bilalClient = new HttpClient(baseUrl);
 
-    const maya = (await signInViaMagicLink(mayaClient, 'settle.maya@example.com', 'Maya')).user;
-    const bilal = (await signInViaMagicLink(bilalClient, 'settle.bilal@example.com', 'Bilal')).user;
+    const maya = (await registerAndVerify(mayaClient, 'settle.maya@example.com', 'Maya')).user;
+    const bilal = (await registerAndVerify(bilalClient, 'settle.bilal@example.com', 'Bilal')).user;
 
     const grpRes = await mayaClient.post<{ group: Group; members: GroupMember[] }>(
       '/api/groups',
@@ -772,9 +1069,9 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     const bClient = new HttpClient(baseUrl);
     const cClient = new HttpClient(baseUrl);
 
-    const userA = (await signInViaMagicLink(aClient, 'chain.a@example.com', 'User A')).user;
-    const userB = (await signInViaMagicLink(bClient, 'chain.b@example.com', 'User B')).user;
-    const userC = (await signInViaMagicLink(cClient, 'chain.c@example.com', 'User C')).user;
+    const userA = (await registerAndVerify(aClient, 'chain.a@example.com', 'User A')).user;
+    const userB = (await registerAndVerify(bClient, 'chain.b@example.com', 'User B')).user;
+    const userC = (await registerAndVerify(cClient, 'chain.c@example.com', 'User C')).user;
 
     const grp = await aClient.post<{ group: Group }>('/api/groups', {
       name: 'Debt Chain',
@@ -905,6 +1202,15 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
       assert.ok(lisbon, 'Expected seeded Lisbon Trip group');
       assert.equal(lisbon.pendingConfirmationsForMe, 1);
 
+      // Verify seeded demo account can also sign in with password via /api/auth/login
+      const pwClient = new HttpClient(seededUrl);
+      const pwLogin = await pwClient.post<{ user: User }>('/api/auth/login', {
+        email: 'maya@splitwiser.app',
+        password: 'demo1234',
+      });
+      assert.equal(pwLogin.status, 200);
+      assert.equal(pwLogin.data.user.displayName, 'Maya Lin');
+
       // Verify INVITED user (Omar) cannot use demo-login directly
       const omarDemo = await new HttpClient(seededUrl).post<ApiErrorPayload>(
         '/api/dev/demo-login',
@@ -922,9 +1228,9 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     const u2Client = new HttpClient(baseUrl);
     const u3Client = new HttpClient(baseUrl);
 
-    const u1 = (await signInViaMagicLink(u1Client, 'parity.a@example.com', 'Parity A')).user;
-    const u2 = (await signInViaMagicLink(u2Client, 'parity.b@example.com', 'Parity B')).user;
-    const u3 = (await signInViaMagicLink(u3Client, 'parity.c@example.com', 'Parity C')).user;
+    const u1 = (await registerAndVerify(u1Client, 'parity.a@example.com', 'Parity A')).user;
+    const u2 = (await registerAndVerify(u2Client, 'parity.b@example.com', 'Parity B')).user;
+    const u3 = (await registerAndVerify(u3Client, 'parity.c@example.com', 'Parity C')).user;
 
     const grp = await u1Client.post<{ group: Group }>('/api/groups', {
       name: 'Rounding Parity Test',
@@ -1030,8 +1336,8 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     const mayaClient = new HttpClient(baseUrl);
     const bilalClient = new HttpClient(baseUrl);
 
-    const maya = (await signInViaMagicLink(mayaClient, 'resilience.maya@example.com', 'Maya R')).user;
-    const bilal = (await signInViaMagicLink(bilalClient, 'resilience.bilal@example.com', 'Bilal R')).user;
+    const maya = (await registerAndVerify(mayaClient, 'resilience.maya@example.com', 'Maya R')).user;
+    const bilal = (await registerAndVerify(bilalClient, 'resilience.bilal@example.com', 'Bilal R')).user;
 
     const grp = await mayaClient.post<{ group: Group }>('/api/groups', {
       name: 'Resilience Test Group',
