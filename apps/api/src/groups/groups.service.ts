@@ -11,6 +11,7 @@ import {
   type Expense,
   type Group,
   type GroupActivity,
+  type GroupInvitation,
   type GroupMember,
   type GroupSummary,
   type Settlement,
@@ -18,6 +19,7 @@ import {
 } from '@splitwiser/shared';
 import { AuthService } from '../auth/auth.service.js';
 import {
+  getWebOrigin,
   MAGIC_LINK_MAX_PER_WINDOW,
   MAGIC_LINK_RATE_LIMIT_WINDOW_MS,
 } from '../common/constants.js';
@@ -50,6 +52,7 @@ export interface AddGroupMemberPayload {
 export interface GroupDetailPayload {
   group: Group;
   members: GroupMember[];
+  pendingMembers: GroupMember[];
   departedMembers: GroupMember[];
   balances: CurrencyBalanceBreakdown[];
   expenses: Expense[];
@@ -63,7 +66,8 @@ interface QueuedInviteEmail {
   inviterName: string;
   groupName: string;
   actionUrl: string;
-  token: string;
+  token?: string;
+  isExistingActiveUser: boolean;
 }
 
 @Injectable()
@@ -110,16 +114,20 @@ export class GroupsService {
   async listGroupsForUser(
     userId: string,
     includeArchived = false,
-  ): Promise<{ groups: GroupSummary[]; serverTime: string }> {
-    const groups = await this.db.repos.groups.listForUser(userId, { includeArchived });
+  ): Promise<{ groups: GroupSummary[]; invitations: GroupInvitation[]; serverTime: string }> {
+    const [groups, invitations] = await Promise.all([
+      this.db.repos.groups.listForUser(userId, { includeArchived }),
+      this.db.repos.groups.listPendingInvitationsForUser(userId),
+    ]);
 
     const summaries: GroupSummary[] = [];
     for (const group of groups) {
-      const [members, expenses, settlements] = await Promise.all([
+      const [allNonDeparted, expenses, settlements] = await Promise.all([
         this.db.repos.groups.getMembers(group.id, { includeDeparted: false }),
         this.db.repos.expenses.listByGroup(group.id, { includeDeleted: false }),
         this.db.repos.settlements.listByGroup(group.id),
       ]);
+      const acceptedMembers = allNonDeparted.filter((m) => m.inviteStatus === 'ACCEPTED');
 
       const breakdowns = computeGroupBalances({
         expenses,
@@ -154,7 +162,7 @@ export class GroupsService {
 
       summaries.push({
         ...group,
-        memberCount: members.length,
+        memberCount: acceptedMembers.length,
         pendingConfirmationsForMe,
         pendingTotalCount,
         myBalances,
@@ -164,6 +172,17 @@ export class GroupsService {
 
     return {
       groups: summaries,
+      invitations,
+      serverTime: new Date().toISOString(),
+    };
+  }
+
+  async listInvitationsForUser(
+    userId: string,
+  ): Promise<{ invitations: GroupInvitation[]; serverTime: string }> {
+    const invitations = await this.db.repos.groups.listPendingInvitationsForUser(userId);
+    return {
+      invitations,
       serverTime: new Date().toISOString(),
     };
   }
@@ -171,7 +190,7 @@ export class GroupsService {
   async createGroup(
     actor: User,
     payload: CreateGroupPayload,
-  ): Promise<{ group: Group; members: GroupMember[] }> {
+  ): Promise<{ group: Group; members: GroupMember[]; pendingMembers: GroupMember[] }> {
     const name = this.validateGroupName(payload.name);
     const defaultCurrency = this.validateCurrency(payload.defaultCurrency);
     const simplifyDebts =
@@ -245,7 +264,10 @@ export class GroupsService {
         createdBy: actor.id,
       });
 
-      await repos.groups.addMember(group.id, actor.id);
+      await repos.groups.addMember(group.id, actor.id, {
+        inviteStatus: 'ACCEPTED',
+        invitedBy: null,
+      });
 
       await repos.activities.append({
         groupId: group.id,
@@ -257,27 +279,49 @@ export class GroupsService {
 
       for (const memberSpec of parsedInitialMembers) {
         let user = await repos.users.findByEmail(memberSpec.email);
-        if (!user) {
-          user = await repos.users.createInvited({
-            email: memberSpec.email,
-            displayName: memberSpec.displayName ?? deriveDisplayNameFromEmail(memberSpec.email),
+        if (user && user.status === 'ACTIVE') {
+          // Consent-based invite: existing ACTIVE users must accept before sharing payout details or expenses
+          await repos.groups.addMember(group.id, user.id, {
+            inviteStatus: 'PENDING',
+            invitedBy: actor.id,
           });
-        }
 
-        await repos.groups.addMember(group.id, user.id);
+          await repos.activities.append({
+            groupId: group.id,
+            eventType: 'MEMBER_ADDED',
+            actorUserId: actor.id,
+            summary: `${actor.displayName} invited ${user.displayName} (${user.email}) to join the group`,
+            metadata: { memberUserId: user.id, status: user.status, inviteStatus: 'PENDING' },
+          });
 
-        await repos.activities.append({
-          groupId: group.id,
-          eventType: 'MEMBER_ADDED',
-          actorUserId: actor.id,
-          summary:
-            user.status === 'INVITED'
-              ? `${actor.displayName} invited ${user.displayName} (${user.email})`
-              : `${actor.displayName} added ${user.displayName} to the group`,
-          metadata: { memberUserId: user.id, status: user.status },
-        });
+          queuedEmails.push({
+            to: user.email,
+            inviterName: actor.displayName,
+            groupName: group.name,
+            actionUrl: getWebOrigin(),
+            isExistingActiveUser: true,
+          });
+        } else {
+          if (!user) {
+            user = await repos.users.createInvited({
+              email: memberSpec.email,
+              displayName: memberSpec.displayName ?? deriveDisplayNameFromEmail(memberSpec.email),
+            });
+          }
 
-        if (user.status === 'INVITED') {
+          await repos.groups.addMember(group.id, user.id, {
+            inviteStatus: 'ACCEPTED',
+            invitedBy: actor.id,
+          });
+
+          await repos.activities.append({
+            groupId: group.id,
+            eventType: 'MEMBER_ADDED',
+            actorUserId: actor.id,
+            summary: `${actor.displayName} invited ${user.displayName} (${user.email})`,
+            metadata: { memberUserId: user.id, status: user.status, inviteStatus: 'ACCEPTED' },
+          });
+
           const invite = await this.authService.issueInviteMagicLink(repos, user.email, group.id);
           queuedEmails.push({
             to: user.email,
@@ -285,12 +329,15 @@ export class GroupsService {
             groupName: group.name,
             actionUrl: invite.actionUrl,
             token: invite.rawToken,
+            isExistingActiveUser: false,
           });
         }
       }
 
-      const members = await repos.groups.getMembers(group.id, { includeDeparted: false });
-      return { group, members };
+      const allNonDeparted = await repos.groups.getMembers(group.id, { includeDeparted: false });
+      const members = allNonDeparted.filter((m) => m.inviteStatus === 'ACCEPTED');
+      const pendingMembers = allNonDeparted.filter((m) => m.inviteStatus === 'PENDING');
+      return { group, members, pendingMembers };
     });
 
     for (const email of queuedEmails) {
@@ -314,7 +361,12 @@ export class GroupsService {
       this.db.repos.activities.listByGroup(groupId, { limit: 100 }),
     ]);
 
-    const members = allMembers.filter((m) => m.leftAt === null);
+    const members = allMembers.filter(
+      (m) => m.leftAt === null && m.inviteStatus === 'ACCEPTED',
+    );
+    const pendingMembers = allMembers.filter(
+      (m) => m.leftAt === null && m.inviteStatus === 'PENDING',
+    );
     const departedMembers = allMembers.filter((m) => m.leftAt !== null);
 
     // computeGroupBalances automatically skips isDeleted expenses
@@ -335,6 +387,7 @@ export class GroupsService {
     return {
       group,
       members,
+      pendingMembers,
       departedMembers,
       balances,
       expenses,
@@ -445,7 +498,7 @@ export class GroupsService {
     actor: User,
     groupId: string,
     payload: AddGroupMemberPayload,
-  ): Promise<{ member: GroupMember; invited: boolean }> {
+  ): Promise<{ member: GroupMember; invited: boolean; pendingAcceptance: boolean }> {
     const group = await this.requireActiveGroupMember(groupId, actor.id);
     this.requireWritableGroup(group);
 
@@ -486,46 +539,79 @@ export class GroupsService {
     const result = await this.db.transaction(async (repos) => {
       let target = await repos.users.findByEmail(canonical);
       if (target) {
-        const alreadyActive = await repos.groups.isActiveMember(groupId, target.id);
-        if (alreadyActive) {
+        const existingMembership = await repos.groups.getActiveMembership(groupId, target.id);
+        if (existingMembership) {
+          if (existingMembership.inviteStatus === 'ACCEPTED') {
+            throw new AppHttpException(
+              HttpStatus.CONFLICT,
+              'MEMBER_ALREADY_IN_GROUP',
+              `${canonical} is already an active member of this group.`,
+            );
+          }
           throw new AppHttpException(
             HttpStatus.CONFLICT,
-            'MEMBER_ALREADY_IN_GROUP',
-            `${canonical} is already an active member of this group.`,
+            'MEMBER_INVITE_ALREADY_PENDING',
+            `${canonical} already has a pending invitation to this group.`,
           );
         }
-      } else {
+      }
+
+      if (target && target.status === 'ACTIVE') {
+        const member = await repos.groups.addMember(groupId, target.id, {
+          inviteStatus: 'PENDING',
+          invitedBy: actor.id,
+        });
+
+        await repos.activities.append({
+          groupId,
+          eventType: 'MEMBER_ADDED',
+          actorUserId: actor.id,
+          summary: `${actor.displayName} invited ${target.displayName} (${target.email}) to join the group`,
+          metadata: { memberUserId: target.id, status: target.status, inviteStatus: 'PENDING' },
+        });
+
+        queuedEmail = {
+          to: target.email,
+          inviterName: actor.displayName,
+          groupName: group.name,
+          actionUrl: getWebOrigin(),
+          isExistingActiveUser: true,
+        };
+
+        return { member, invited: true, pendingAcceptance: true };
+      }
+
+      if (!target) {
         target = await repos.users.createInvited({
           email: canonical,
           displayName: customDisplayName ?? deriveDisplayNameFromEmail(canonical),
         });
       }
 
-      const member = await repos.groups.addMember(groupId, target.id);
+      const member = await repos.groups.addMember(groupId, target.id, {
+        inviteStatus: 'ACCEPTED',
+        invitedBy: actor.id,
+      });
 
       await repos.activities.append({
         groupId,
         eventType: 'MEMBER_ADDED',
         actorUserId: actor.id,
-        summary:
-          target.status === 'INVITED'
-            ? `${actor.displayName} invited ${target.displayName} (${target.email})`
-            : `${actor.displayName} added ${target.displayName} to the group`,
-        metadata: { memberUserId: target.id, status: target.status },
+        summary: `${actor.displayName} invited ${target.displayName} (${target.email})`,
+        metadata: { memberUserId: target.id, status: target.status, inviteStatus: 'ACCEPTED' },
       });
 
-      if (target.status === 'INVITED') {
-        const invite = await this.authService.issueInviteMagicLink(repos, target.email, groupId);
-        queuedEmail = {
-          to: target.email,
-          inviterName: actor.displayName,
-          groupName: group.name,
-          actionUrl: invite.actionUrl,
-          token: invite.rawToken,
-        };
-      }
+      const invite = await this.authService.issueInviteMagicLink(repos, target.email, groupId);
+      queuedEmail = {
+        to: target.email,
+        inviterName: actor.displayName,
+        groupName: group.name,
+        actionUrl: invite.actionUrl,
+        token: invite.rawToken,
+        isExistingActiveUser: false,
+      };
 
-      return { member, invited: target.status === 'INVITED' };
+      return { member, invited: true, pendingAcceptance: false };
     });
 
     if (queuedEmail) {
@@ -533,6 +619,69 @@ export class GroupsService {
     }
 
     return result;
+  }
+
+  async acceptInvitation(
+    actor: User,
+    groupId: string,
+  ): Promise<{ group: Group; member: GroupMember }> {
+    const group = await this.db.repos.groups.findById(groupId);
+    if (!group) {
+      throw new AppHttpException(HttpStatus.NOT_FOUND, 'GROUP_NOT_FOUND', 'Group not found.');
+    }
+    this.requireWritableGroup(group);
+
+    return this.db.transaction(async (repos) => {
+      const member = await repos.groups.acceptInvitation(groupId, actor.id);
+      if (!member) {
+        throw new AppHttpException(
+          HttpStatus.NOT_FOUND,
+          'INVITATION_NOT_FOUND',
+          'No pending invitation found for this group.',
+        );
+      }
+
+      await repos.activities.append({
+        groupId,
+        eventType: 'MEMBER_INVITE_ACCEPTED',
+        actorUserId: actor.id,
+        summary: `${actor.displayName} accepted the group invitation`,
+        metadata: { userId: actor.id },
+      });
+
+      return { group, member };
+    });
+  }
+
+  async declineInvitation(
+    actor: User,
+    groupId: string,
+  ): Promise<{ declined: true; groupId: string }> {
+    const group = await this.db.repos.groups.findById(groupId);
+    if (!group) {
+      throw new AppHttpException(HttpStatus.NOT_FOUND, 'GROUP_NOT_FOUND', 'Group not found.');
+    }
+
+    return this.db.transaction(async (repos) => {
+      const declined = await repos.groups.declineInvitation(groupId, actor.id);
+      if (!declined) {
+        throw new AppHttpException(
+          HttpStatus.NOT_FOUND,
+          'INVITATION_NOT_FOUND',
+          'No pending invitation found for this group.',
+        );
+      }
+
+      await repos.activities.append({
+        groupId,
+        eventType: 'MEMBER_INVITE_DECLINED',
+        actorUserId: actor.id,
+        summary: `${actor.displayName} declined the group invitation`,
+        metadata: { userId: actor.id },
+      });
+
+      return { declined: true, groupId };
+    });
   }
 
   async resendInvite(
@@ -584,6 +733,7 @@ export class GroupsService {
       groupName: group.name,
       actionUrl: invite.actionUrl,
       token: invite.rawToken,
+      isExistingActiveUser: false,
     });
 
     return { sent: true, email: membership.email };
@@ -607,6 +757,22 @@ export class GroupsService {
         'MEMBER_NOT_FOUND',
         'Member is not currently active in this group.',
       );
+    }
+
+    // Any accepted group member can cancel a pending invitation cleanly with zero balance checks
+    if (targetMembership.inviteStatus === 'PENDING') {
+      await this.db.transaction(async (repos) => {
+        await repos.groups.declineInvitation(groupId, targetUserId);
+        await repos.activities.append({
+          groupId,
+          eventType: 'MEMBER_REMOVED',
+          actorUserId: actor.id,
+          summary: `${actor.displayName} cancelled the invitation for ${targetMembership.displayName}`,
+          metadata: { removedUserId: targetUserId, cancelledPendingInvite: true },
+        });
+      });
+
+      return { removed: true, userId: targetUserId };
     }
 
     // FR-GRP-04: Enforce zero confirmed net balance across ALL currencies AND zero pending settlements
@@ -705,6 +871,16 @@ export class GroupsService {
   }
 
   private async sendGroupInviteEmail(input: QueuedInviteEmail): Promise<void> {
+    if (input.isExistingActiveUser) {
+      await this.emailProvider.sendEmail({
+        to: input.to,
+        subject: `${input.inviterName} invited you to join "${input.groupName}" on SplitWiser`,
+        body: `${input.inviterName} invited you to join "${input.groupName}" on SplitWiser.\n\nSign in to accept or decline the invitation — your payout details remain hidden until you accept.\n\n${input.actionUrl}`,
+        actionUrl: input.actionUrl,
+      });
+      return;
+    }
+
     await this.emailProvider.sendEmail({
       to: input.to,
       subject: `${input.inviterName} added you to "${input.groupName}" on SplitWiser`,

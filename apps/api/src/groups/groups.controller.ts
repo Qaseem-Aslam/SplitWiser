@@ -35,6 +35,11 @@ export class GroupsController {
     return this.groupsService.listGroupsForUser(user.id, includeArchived === 'true');
   }
 
+  @Get('invitations')
+  async listInvitations(@CurrentUser() user: User) {
+    return this.groupsService.listInvitationsForUser(user.id);
+  }
+
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async createGroup(@CurrentUser() user: User, @Body() body: CreateGroupPayload) {
@@ -69,6 +74,24 @@ export class GroupsController {
   @HttpCode(HttpStatus.OK)
   async unarchiveGroup(@CurrentUser() user: User, @Param('groupId') groupId: string) {
     return this.groupsService.setGroupArchived(user, groupId, false);
+  }
+
+  @Post(':groupId/invitations/accept')
+  @HttpCode(HttpStatus.OK)
+  async acceptInvitation(
+    @CurrentUser() user: User,
+    @Param('groupId') groupId: string,
+  ) {
+    return this.groupsService.acceptInvitation(user, groupId);
+  }
+
+  @Post(':groupId/invitations/decline')
+  @HttpCode(HttpStatus.OK)
+  async declineInvitation(
+    @CurrentUser() user: User,
+    @Param('groupId') groupId: string,
+  ) {
+    return this.groupsService.declineInvitation(user, groupId);
   }
 
   @Post(':groupId/members')

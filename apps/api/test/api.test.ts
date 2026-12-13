@@ -12,6 +12,7 @@ import {
   type Expense,
   type ExpenseRevision,
   type Group,
+  type GroupInvitation,
   type GroupMember,
   type GroupSummary,
   type PayoutMethod,
@@ -121,6 +122,11 @@ async function registerAndVerify(
   assert.equal(verifyRes.data.verified, true);
 
   return { user: verifyRes.data.user, isNewUser: verifyRes.data.isNewUser };
+}
+
+async function acceptGroupInvite(client: HttpClient, groupId: string): Promise<void> {
+  const res = await client.post(`/api/groups/${groupId}/invitations/accept`);
+  assert.equal(res.status, 200, `Expected 200 accepting invite for group ${groupId}`);
 }
 
 describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
@@ -698,6 +704,8 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     });
     assert.equal(grpRes.status, 201);
     const groupId = grpRes.data.group.id;
+    await acceptGroupInvite(bilalClient, groupId);
+    await acceptGroupInvite(aliceClient, groupId);
 
     // 1. EQUAL split with penny rounding ($10.00 / 3 = 334 + 333 + 333)
     const equalRes = await saraClient.post<{ expense: Expense }>(
@@ -938,7 +946,7 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
       403,
     );
 
-    // Owner creates group with Peer
+    // Owner creates group inviting Peer (ACTIVE user -> PENDING until Peer accepts)
     const grp = await ownerClient.post<{ group: Group }>('/api/groups', {
       name: 'Payout Privacy Test',
       defaultCurrency: 'USD',
@@ -946,7 +954,15 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     });
     const groupId = grp.data.group.id;
 
-    // Shared-group Peer -> 200 OK with Preferred method first!
+    // While invitation is PENDING, Peer STILL cannot view Owner's payout details (403)
+    assert.equal(
+      (await peerClient.get(`/api/users/${owner.id}/payout-methods`)).status,
+      403,
+    );
+
+    // Peer accepts invitation -> Shared-group Peer now gets 200 OK with Preferred method first!
+    await acceptGroupInvite(peerClient, groupId);
+
     const peerAllowed = await peerClient.get<{ payoutMethods: PayoutMethod[] }>(
       `/api/users/${owner.id}/payout-methods`,
     );
@@ -964,6 +980,226 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     );
     assert.equal(peerRevoked.status, 403);
     assert.equal(peerRevoked.data.error.code, 'FORBIDDEN_PAYOUT');
+  });
+
+  it('requires explicit consent before ACTIVE users join a group, blocking payout harvesting, expenses, and settlements while PENDING (FR-PAY-04)', async () => {
+    const attackerClient = new HttpClient(baseUrl);
+    const mayaClient = new HttpClient(baseUrl);
+
+    const attacker = (
+      await registerAndVerify(attackerClient, 'consent.attacker@example.com', 'Attacker')
+    ).user;
+    const maya = (await registerAndVerify(mayaClient, 'consent.maya@example.com', 'Maya Consent'))
+      .user;
+
+    // Maya saves her payout details
+    const payoutRes = await mayaClient.post<{ payoutMethod: PayoutMethod }>('/api/payout-methods', {
+      methodType: 'BANK_IBAN',
+      accountHolderName: 'Maya Consent',
+      accountIdentifier: 'BE68 9670 1234 5678',
+      institutionName: 'Wise Europe',
+      isPreferred: true,
+    });
+    assert.equal(payoutRes.status, 201);
+
+    // 1. Attacker creates a group inviting ACTIVE Maya -> Maya is PENDING (NOT ACCEPTED)
+    await attackerClient.delete('/api/dev/inbox');
+    const createRes = await attackerClient.post<{
+      group: Group;
+      members: GroupMember[];
+      pendingMembers: GroupMember[];
+    }>('/api/groups', {
+      name: 'Suspicious Group',
+      defaultCurrency: 'EUR',
+      initialMembers: [{ email: maya.email }],
+    });
+    assert.equal(createRes.status, 201);
+    const groupId = createRes.data.group.id;
+    assert.equal(
+      createRes.data.members.some((m) => m.userId === maya.id),
+      false,
+      'Pending invitee must NOT appear in accepted members',
+    );
+    assert.equal(
+      createRes.data.pendingMembers.some(
+        (m) => m.userId === maya.id && m.inviteStatus === 'PENDING',
+      ),
+      true,
+      'Pending invitee must appear in pendingMembers',
+    );
+
+    // Verify invite notification email was sent to Maya
+    const mayaInbox = await mayaClient.get<{ messages: DevEmailMessage[] }>(
+      `/api/dev/inbox?email=${encodeURIComponent(maya.email)}`,
+    );
+    assert.equal(mayaInbox.data.messages.length, 1);
+
+    // 2a. Attacker calling GET /api/users/:mayaId/payout-methods gets 403 FORBIDDEN_PAYOUT (zero payout leakage!)
+    const harvestAttempt = await attackerClient.get<ApiErrorPayload>(
+      `/api/users/${maya.id}/payout-methods`,
+    );
+    assert.equal(harvestAttempt.status, 403);
+    assert.equal(harvestAttempt.data.error.code, 'FORBIDDEN_PAYOUT');
+
+    // 2b. Attacker trying to include PENDING Maya in an expense gets 400 MEMBER_INVITE_PENDING
+    const pendingExpRes = await attackerClient.post<ApiErrorPayload>(
+      `/api/groups/${groupId}/expenses`,
+      {
+        title: 'Fake Bill',
+        totalAmount: 5000,
+        currencyCode: 'EUR',
+        expenseDate: '2026-04-12',
+        splitMode: 'EQUAL',
+        payers: [{ userId: attacker.id, amountPaid: 5000 }],
+        participants: [{ userId: attacker.id }, { userId: maya.id }],
+      },
+    );
+    assert.equal(pendingExpRes.status, 400);
+    assert.equal(pendingExpRes.data.error.code, 'MEMBER_INVITE_PENDING');
+
+    // 2c. Attacker trying to record a settlement with PENDING Maya gets 400 MEMBER_INVITE_PENDING
+    const pendingSettleRes = await attackerClient.post<ApiErrorPayload>(
+      `/api/groups/${groupId}/settlements`,
+      {
+        fromUserId: maya.id,
+        toUserId: attacker.id,
+        amount: 1000,
+        currencyCode: 'EUR',
+        paymentMethod: 'CASH',
+      },
+    );
+    assert.equal(pendingSettleRes.status, 400);
+    assert.equal(pendingSettleRes.data.error.code, 'MEMBER_INVITE_PENDING');
+
+    // 2d. Maya sees the invite in GET /api/groups/invitations AND GET /api/groups (invitations), NOT in groups
+    const invEndpoint = await mayaClient.get<{ invitations: GroupInvitation[] }>(
+      '/api/groups/invitations',
+    );
+    assert.equal(invEndpoint.status, 200);
+    assert.equal(invEndpoint.data.invitations.length, 1);
+    assert.equal(invEndpoint.data.invitations[0]!.groupId, groupId);
+    assert.equal(invEndpoint.data.invitations[0]!.groupName, 'Suspicious Group');
+
+    const mayaGroupsList = await mayaClient.get<{
+      groups: GroupSummary[];
+      invitations: GroupInvitation[];
+    }>('/api/groups');
+    assert.equal(mayaGroupsList.status, 200);
+    assert.equal(
+      mayaGroupsList.data.groups.some((g) => g.id === groupId),
+      false,
+    );
+    assert.equal(mayaGroupsList.data.invitations.length, 1);
+
+    // Maya cannot load full group detail before accepting
+    assert.equal((await mayaClient.get(`/api/groups/${groupId}`)).status, 403);
+
+    // 2e. Re-inviting Maya while already pending returns 409 MEMBER_INVITE_ALREADY_PENDING
+    const dupInvite = await attackerClient.post<ApiErrorPayload>(
+      `/api/groups/${groupId}/members`,
+      { email: maya.email },
+    );
+    assert.equal(dupInvite.status, 409);
+    assert.equal(dupInvite.data.error.code, 'MEMBER_INVITE_ALREADY_PENDING');
+
+    // 3. Decline flow: Maya declines -> invite gone, attacker STILL gets 403 on payout details
+    const declineRes = await mayaClient.post<{ declined: true; groupId: string }>(
+      `/api/groups/${groupId}/invitations/decline`,
+    );
+    assert.equal(declineRes.status, 200);
+    assert.equal(declineRes.data.declined, true);
+
+    const invAfterDecline = await mayaClient.get<{ invitations: GroupInvitation[] }>(
+      '/api/groups/invitations',
+    );
+    assert.equal(invAfterDecline.data.invitations.length, 0);
+    assert.equal(
+      (await attackerClient.get<ApiErrorPayload>(`/api/users/${maya.id}/payout-methods`)).status,
+      403,
+    );
+
+    // 4. Cancel invite flow: Attacker re-invites Maya -> cancels via DELETE /members/:userId -> invite cleared, still 403
+    const reInvite1 = await attackerClient.post<{
+      member: GroupMember;
+      invited: boolean;
+      pendingAcceptance: boolean;
+    }>(`/api/groups/${groupId}/members`, { email: maya.email });
+    assert.equal(reInvite1.status, 201);
+    assert.equal(reInvite1.data.pendingAcceptance, true);
+    assert.equal(reInvite1.data.member.inviteStatus, 'PENDING');
+
+    const cancelInvRes = await attackerClient.delete<{ removed: true; userId: string }>(
+      `/api/groups/${groupId}/members/${maya.id}`,
+    );
+    assert.equal(cancelInvRes.status, 200);
+    assert.equal(cancelInvRes.data.removed, true);
+
+    const invAfterCancel = await mayaClient.get<{ invitations: GroupInvitation[] }>(
+      '/api/groups/invitations',
+    );
+    assert.equal(invAfterCancel.data.invitations.length, 0);
+    assert.equal(
+      (await attackerClient.get<ApiErrorPayload>(`/api/users/${maya.id}/payout-methods`)).status,
+      403,
+    );
+
+    // 5. Accept flow: Attacker invites Maya again -> Maya accepts -> full access, expenses, settlements, payout visibility!
+    const reInvite2 = await attackerClient.post(`/api/groups/${groupId}/members`, {
+      email: maya.email,
+    });
+    assert.equal(reInvite2.status, 201);
+
+    const acceptRes = await mayaClient.post<{ group: Group; member: GroupMember }>(
+      `/api/groups/${groupId}/invitations/accept`,
+    );
+    assert.equal(acceptRes.status, 200);
+    assert.equal(acceptRes.data.member.inviteStatus, 'ACCEPTED');
+
+    const mayaGroupsAfterAccept = await mayaClient.get<{
+      groups: GroupSummary[];
+      invitations: GroupInvitation[];
+    }>('/api/groups');
+    assert.equal(
+      mayaGroupsAfterAccept.data.groups.some((g) => g.id === groupId),
+      true,
+    );
+    assert.equal(mayaGroupsAfterAccept.data.invitations.length, 0);
+
+    // Maya can now view group detail
+    const detailAfterAccept = await mayaClient.get<{
+      members: GroupMember[];
+      pendingMembers: GroupMember[];
+    }>(`/api/groups/${groupId}`);
+    assert.equal(detailAfterAccept.status, 200);
+    assert.equal(detailAfterAccept.data.members.length, 2);
+    assert.equal(detailAfterAccept.data.pendingMembers.length, 0);
+
+    // Expenses, settlements, and payout details now all succeed (200/201)
+    const allowedExp = await attackerClient.post(`/api/groups/${groupId}/expenses`, {
+      title: 'Agreed Lunch',
+      totalAmount: 2000,
+      currencyCode: 'EUR',
+      expenseDate: '2026-04-12',
+      splitMode: 'EQUAL',
+      payers: [{ userId: attacker.id, amountPaid: 2000 }],
+      participants: [{ userId: attacker.id }, { userId: maya.id }],
+    });
+    assert.equal(allowedExp.status, 201);
+
+    const allowedSettle = await attackerClient.post(`/api/groups/${groupId}/settlements`, {
+      fromUserId: maya.id,
+      toUserId: attacker.id,
+      amount: 1000,
+      currencyCode: 'EUR',
+      paymentMethod: 'CASH',
+    });
+    assert.equal(allowedSettle.status, 201);
+
+    const allowedPayout = await attackerClient.get<{ payoutMethods: PayoutMethod[] }>(
+      `/api/users/${maya.id}/payout-methods`,
+    );
+    assert.equal(allowedPayout.status, 200);
+    assert.equal(allowedPayout.data.payoutMethods.length, 1);
   });
 
   it('enforces two-sided settlement state machine, blocks self-confirmation, handles idempotency, INVITED settlement emails, and FR-GRP-04 leave-group guardrails', async () => {
@@ -985,6 +1221,7 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
       },
     );
     const groupId = grpRes.data.group.id;
+    await acceptGroupInvite(bilalClient, groupId);
     const invitedMember = grpRes.data.members.find(
       (m) => m.email === 'settle.invited@example.com',
     )!;
@@ -1170,6 +1407,8 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     });
     assert.equal(grp.status, 201);
     const groupId = grp.data.group.id;
+    await acceptGroupInvite(bilalClient, groupId);
+    await acceptGroupInvite(saraClient, groupId);
 
     const basePayload = {
       fromUserId: bilal.id,
@@ -1314,6 +1553,8 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
       initialMembers: [{ email: userB.email }, { email: userC.email }],
     });
     const groupId = grp.data.group.id;
+    await acceptGroupInvite(bClient, groupId);
+    await acceptGroupInvite(cClient, groupId);
 
     // B pays €20 solely for A -> A owes B €20
     await bClient.post(`/api/groups/${groupId}/expenses`, {
@@ -1473,6 +1714,8 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     });
     assert.equal(grp.status, 201);
     const groupId = grp.data.group.id;
+    await acceptGroupInvite(u2Client, groupId);
+    await acceptGroupInvite(u3Client, groupId);
     const participants = [{ userId: u1.id }, { userId: u2.id }, { userId: u3.id }];
 
     // Discover 3 valid client-generated expense IDs that award the extra cent ($10.00 / 3)
@@ -1580,6 +1823,7 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     });
     assert.equal(grp.status, 201);
     const groupId = grp.data.group.id;
+    await acceptGroupInvite(bilalClient, groupId);
 
     // 1. Create a healthy USD expense ($40.00 paid by Maya, split equally -> Bilal owes $20.00)
     const usdRes = await mayaClient.post<{ expense: Expense }>(

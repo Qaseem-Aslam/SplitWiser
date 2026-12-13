@@ -240,6 +240,21 @@ export class SettlementsService {
       );
     }
 
+    if (fromMember.inviteStatus === 'PENDING') {
+      throw new AppHttpException(
+        HttpStatus.BAD_REQUEST,
+        'MEMBER_INVITE_PENDING',
+        `Cannot record a settlement with ${fromMember.displayName} until they accept the group invitation.`,
+      );
+    }
+    if (toMember.inviteStatus === 'PENDING') {
+      throw new AppHttpException(
+        HttpStatus.BAD_REQUEST,
+        'MEMBER_INVITE_PENDING',
+        `Cannot record a settlement with ${toMember.displayName} until they accept the group invitation.`,
+      );
+    }
+
     const expectedPayload: ExpectedSettlementPayload = {
       initiatedBy: actor.id,
       fromUserId,

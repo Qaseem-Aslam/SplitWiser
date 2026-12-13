@@ -9,6 +9,7 @@ import {
   type ExpensePayer,
   type ExpenseRevision,
   type ExpenseSplit,
+  type GroupMember,
   type SplitMode,
   type SplitParticipantInput,
   type User,
@@ -64,10 +65,19 @@ export class ExpensesService {
     const group = await this.groupsService.requireActiveGroupMember(groupId, actor.id);
     this.groupsService.requireWritableGroup(group);
 
-    const activeMembers = await this.db.repos.groups.getMembers(groupId, {
+    const nonDepartedMembers = await this.db.repos.groups.getMembers(groupId, {
       includeDeparted: false,
     });
-    const allowedUserIds = new Set(activeMembers.map((m) => m.userId));
+    const pendingUserMap = new Map(
+      nonDepartedMembers
+        .filter((m) => m.inviteStatus === 'PENDING')
+        .map((m) => [m.userId, m]),
+    );
+    const allowedUserIds = new Set(
+      nonDepartedMembers
+        .filter((m) => m.inviteStatus === 'ACCEPTED')
+        .map((m) => m.userId),
+    );
 
     const hasClientId = payload.id !== undefined && payload.id !== null;
     let expenseId: string;
@@ -84,7 +94,12 @@ export class ExpensesService {
       expenseId = generateEntityId('exp');
     }
 
-    const validated = this.validateAndComputeExpense(expenseId, payload, allowedUserIds);
+    const validated = this.validateAndComputeExpense(
+      expenseId,
+      payload,
+      allowedUserIds,
+      pendingUserMap,
+    );
 
     const expense = await this.db.transaction(async (repos) => {
       const existing = await repos.expenses.findById(expenseId);
@@ -202,15 +217,27 @@ export class ExpensesService {
         );
       }
 
-      // Allow all active group members, plus any departed member already referenced on this expense
+      // Allow all accepted active group members, plus any departed member already referenced on this expense
       const allMembers = await repos.groups.getMembers(groupId, { includeDeparted: true });
+      const pendingUserMap = new Map(
+        allMembers
+          .filter((m) => m.leftAt === null && m.inviteStatus === 'PENDING')
+          .map((m) => [m.userId, m]),
+      );
       const activeUserIds = new Set(
-        allMembers.filter((m) => m.leftAt === null).map((m) => m.userId),
+        allMembers
+          .filter((m) => m.leftAt === null && m.inviteStatus === 'ACCEPTED')
+          .map((m) => m.userId),
       );
       for (const p of prior.payers) activeUserIds.add(p.userId);
       for (const s of prior.splits) activeUserIds.add(s.userId);
 
-      const validated = this.validateAndComputeExpense(expenseId, payload, activeUserIds);
+      const validated = this.validateAndComputeExpense(
+        expenseId,
+        payload,
+        activeUserIds,
+        pendingUserMap,
+      );
 
       const lockResult = await repos.expenses.updateWithOptimisticLock({
         id: expenseId,
@@ -494,6 +521,7 @@ export class ExpensesService {
     expenseId: string,
     payload: ExpenseWritePayload,
     allowedUserIds: Set<string>,
+    pendingUserMap: Map<string, GroupMember>,
   ): ValidatedExpenseInput {
     if (typeof payload.title !== 'string') {
       throw new AppHttpException(
@@ -605,6 +633,14 @@ export class ExpensesService {
       }
       const p = item as { userId?: unknown; amountPaid?: unknown };
       if (typeof p.userId !== 'string' || !allowedUserIds.has(p.userId)) {
+        const pending = typeof p.userId === 'string' ? pendingUserMap.get(p.userId) : undefined;
+        if (pending) {
+          throw new AppHttpException(
+            HttpStatus.BAD_REQUEST,
+            'MEMBER_INVITE_PENDING',
+            `Cannot include ${pending.displayName} in an expense until they accept the group invitation.`,
+          );
+        }
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'INVALID_MEMBER',
@@ -637,6 +673,14 @@ export class ExpensesService {
       }
       const s = item as { userId?: unknown; inputValue?: unknown; amountOwed?: unknown };
       if (typeof s.userId !== 'string' || !allowedUserIds.has(s.userId)) {
+        const pending = typeof s.userId === 'string' ? pendingUserMap.get(s.userId) : undefined;
+        if (pending) {
+          throw new AppHttpException(
+            HttpStatus.BAD_REQUEST,
+            'MEMBER_INVITE_PENDING',
+            `Cannot include ${pending.displayName} in an expense until they accept the group invitation.`,
+          );
+        }
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'INVALID_MEMBER',

@@ -350,6 +350,34 @@ const MUTANTS = [
         max: Number.MAX_SAFE_INTEGER,`,
     testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
   },
+  {
+    id: 'M28',
+    prd: 'FR-PAY-04',
+    layer: 'database',
+    description: 'Bypass invite_status = ACCEPTED check in SqliteGroupRepository.usersShareActiveGroup() (leaks payout details before consent)',
+    file: 'apps/api/src/database/adapters/sqlite/repositories/group.repository.ts',
+    find: `             AND m1.invite_status = 'ACCEPTED'
+             AND m2.invite_status = 'ACCEPTED'`,
+    replace: `             AND (m1.invite_status = 'ACCEPTED' OR 1 = 1)
+             AND (m2.invite_status = 'ACCEPTED' OR 1 = 1)`,
+    testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
+  },
+  {
+    id: 'M29',
+    prd: 'FR-PAY-04 / FR-GRP-03',
+    layer: 'api',
+    description: 'Allow PENDING group invitees into ExpensesService.createExpense() before they accept',
+    file: 'apps/api/src/expenses/expenses.service.ts',
+    find: `    const allowedUserIds = new Set(
+      nonDepartedMembers
+        .filter((m) => m.inviteStatus === 'ACCEPTED')
+        .map((m) => m.userId),
+    );`,
+    replace: `    const allowedUserIds = new Set(
+      nonDepartedMembers.map((m) => m.userId),
+    );`,
+    testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
+  },
 ];
 
 function runCommand(args) {
