@@ -186,8 +186,9 @@ export function simplifyDebtsForCurrency(
 
 /**
  * Computes direct pairwise obligations per currency (FR-BAL-04) when simplifyDebts = OFF.
- * For multi-payer expenses, attributes each participant's owed share proportionally across payers
- * using exact integer largest-remainder allocation so pairwise nets strictly equal member nets.
+ * For multi-payer expenses, computes each participant's single-expense net delta (paid - owed)
+ * and deterministically matches single-expense net debtors to net creditors so exact minor-unit
+ * net parity is preserved without splitting debtors into unnecessary micro-transfers.
  */
 export function computePairwiseTransfersForCurrency(
   currencyCode: string,
