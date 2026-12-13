@@ -830,6 +830,18 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     }>(`/api/groups/${groupId}/balances`);
     assert.equal(pairwise.data.simplifyDebts, false);
     assert.equal(pairwise.data.balances[0]!.activeTransfers.length, 2);
+    const sortTransfers = (transfers: CurrencyBalanceBreakdown['activeTransfers']) =>
+      [...transfers].sort(
+        (a, b) =>
+          a.fromUserId.localeCompare(b.fromUserId) || a.toUserId.localeCompare(b.toUserId),
+      );
+    assert.deepEqual(
+      sortTransfers(pairwise.data.balances[0]!.activeTransfers),
+      sortTransfers([
+        { fromUserId: userA.id, toUserId: userB.id, amount: 2000, currencyCode: 'EUR' },
+        { fromUserId: userB.id, toUserId: userC.id, amount: 2000, currencyCode: 'EUR' },
+      ]),
+    );
     assert.deepEqual(
       pairwise.data.balances[0]!.memberBalances,
       simplified.data.balances[0]!.memberBalances,

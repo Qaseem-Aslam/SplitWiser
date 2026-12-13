@@ -293,8 +293,8 @@ test('computeGroupBalances isolates currencies and ignores pending settlements &
   assert.equal(usd.memberBalances.find((m) => m.userId === 'maya')?.netMinor, -3000);
 });
 
-test('Pairwise mode preserves exact minor-unit net parity on uneven multi-payer splits (FR-BAL-04)', () => {
-  // Regression test for PM Audit Defect #1: P1=50, P2=50; A=33, B=33, C=34
+test('Pairwise mode preserves exact minor-unit net parity and deterministic transfers on multi-payer splits (FR-BAL-04)', () => {
+  // Case 1: Regression test for PM Audit Defect #1: P1=50, P2=50; A=33, B=33, C=34
   const multiPayerExpense: Expense = {
     id: 'e-mp-parity',
     groupId: 'g1',
@@ -327,6 +327,16 @@ test('Pairwise mode preserves exact minor-unit net parity on uneven multi-payer 
   });
   assert.ok(usd);
 
+  const expectedUnevenTransfers = [
+    { fromUserId: 'C', toUserId: 'P1', amount: 34, currencyCode: 'USD' },
+    { fromUserId: 'B', toUserId: 'P2', amount: 33, currencyCode: 'USD' },
+    { fromUserId: 'A', toUserId: 'P2', amount: 17, currencyCode: 'USD' },
+    { fromUserId: 'A', toUserId: 'P1', amount: 16, currencyCode: 'USD' },
+  ];
+  assert.equal(usd.pairwiseTransfers.length, 4);
+  assert.deepEqual(usd.pairwiseTransfers, expectedUnevenTransfers);
+  assert.deepEqual(usd.activeTransfers, expectedUnevenTransfers);
+
   // Verify pairwise transfers reconstruct EVERY member's exact netMinor
   const reconstructedNet = new Map<string, number>();
   for (const t of usd.pairwiseTransfers) {
@@ -338,6 +348,75 @@ test('Pairwise mode preserves exact minor-unit net parity on uneven multi-payer 
       reconstructedNet.get(member.userId) ?? 0,
       member.netMinor,
       `Pairwise net mismatch for ${member.userId}`,
+    );
+  }
+
+  // Case 2: PRD FR-BAL-04 5-person multi-payer ($100.00 equal split; A pays $60, B pays $40)
+  // Proves deterministic 3-transfer matching (no 6-transfer $12/$8 proportional micro-splitting)
+  const fivePersonDinner: Expense = {
+    id: 'e-mp-5way',
+    groupId: 'g1',
+    title: '5-Person Dinner',
+    totalAmount: 10000,
+    currencyCode: 'USD',
+    expenseDate: '2026-12-13',
+    notes: '',
+    splitMode: 'EQUAL',
+    version: 1,
+    isDeleted: false,
+    createdBy: 'A',
+    createdAt: '2026-12-13T18:00:00Z',
+    updatedAt: '2026-12-13T18:00:00Z',
+    payers: [
+      { userId: 'A', amountPaid: 6000 },
+      { userId: 'B', amountPaid: 4000 },
+    ],
+    splits: [
+      { userId: 'A', amountOwed: 2000, inputValue: null },
+      { userId: 'B', amountOwed: 2000, inputValue: null },
+      { userId: 'C', amountOwed: 2000, inputValue: null },
+      { userId: 'D', amountOwed: 2000, inputValue: null },
+      { userId: 'E', amountOwed: 2000, inputValue: null },
+    ],
+  };
+
+  const [fiveWay] = computeGroupBalances({
+    expenses: [fivePersonDinner],
+    settlements: [],
+    simplifyDebts: false,
+  });
+  assert.ok(fiveWay);
+
+  assert.deepEqual(fiveWay.memberBalances, [
+    { userId: 'A', netMinor: 4000 },
+    { userId: 'B', netMinor: 2000 },
+    { userId: 'C', netMinor: -2000 },
+    { userId: 'D', netMinor: -2000 },
+    { userId: 'E', netMinor: -2000 },
+  ]);
+
+  const expectedFiveWayTransfers = [
+    { fromUserId: 'C', toUserId: 'A', amount: 2000, currencyCode: 'USD' },
+    { fromUserId: 'D', toUserId: 'A', amount: 2000, currencyCode: 'USD' },
+    { fromUserId: 'E', toUserId: 'B', amount: 2000, currencyCode: 'USD' },
+  ];
+  assert.equal(fiveWay.pairwiseTransfers.length, 3);
+  assert.deepEqual(fiveWay.pairwiseTransfers, expectedFiveWayTransfers);
+  assert.deepEqual(fiveWay.activeTransfers, expectedFiveWayTransfers);
+
+  const reconstructedFiveWay = new Map<string, number>();
+  for (const t of fiveWay.pairwiseTransfers) {
+    reconstructedFiveWay.set(
+      t.fromUserId,
+      (reconstructedFiveWay.get(t.fromUserId) ?? 0) - t.amount,
+    );
+    reconstructedFiveWay.set(t.toUserId, (reconstructedFiveWay.get(t.toUserId) ?? 0) + t.amount);
+  }
+  for (const member of fiveWay.memberBalances) {
+    assert.equal(
+      reconstructedFiveWay.get(member.userId) ?? 0,
+      member.netMinor,
+      `5-way pairwise net mismatch for ${member.userId}`,
     );
   }
 });

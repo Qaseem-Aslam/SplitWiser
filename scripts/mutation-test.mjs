@@ -278,6 +278,22 @@ const MUTANTS = [
     replace: '      throw err;',
     testCmd: ['npm', 'run', 'test', '--workspace=@splitwiser/shared'],
   },
+  {
+    id: 'M22',
+    prd: 'FR-BAL-04',
+    layer: 'shared',
+    description: 'Flip deterministic multi-payer debtor tie-breaking sort order in computePairwiseTransfersForCurrency()',
+    file: 'packages/shared/src/balances.ts',
+    find: `      const expDebtors = Array.from(expDelta.entries())
+        .filter(([, net]) => net < 0)
+        .map(([userId, net]) => ({ userId, remaining: -net }))
+        .sort((a, b) => b.remaining - a.remaining || a.userId.localeCompare(b.userId));`,
+    replace: `      const expDebtors = Array.from(expDelta.entries())
+        .filter(([, net]) => net < 0)
+        .map(([userId, net]) => ({ userId, remaining: -net }))
+        .sort((a, b) => b.remaining - a.remaining || b.userId.localeCompare(a.userId));`,
+    testCmd: ['npm', 'run', 'test', '--workspace=@splitwiser/shared'],
+  },
 ];
 
 function runCommand(args) {
