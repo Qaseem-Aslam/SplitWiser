@@ -45,11 +45,11 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
         aria-labelledby="onboarding-title"
         className="modal-panel modal-panel-sm"
       >
-        <div className="px-5 py-4 border-b border-[#E3E8EF]">
-          <h2 id="onboarding-title" className="text-[16px] font-semibold text-[#0F172A]">
+        <div className="px-5 py-4 border-b border-[var(--border)]">
+          <h2 id="onboarding-title" className="text-[16px] font-semibold text-[var(--text)]">
             Welcome to SplitWiser
           </h2>
-          <p className="text-[13px] text-[#526277] mt-1">
+          <p className="text-[13px] text-[var(--text-muted)] mt-1">
             Confirm how your name appears to group members on expenses and balances.
           </p>
         </div>
@@ -58,7 +58,7 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
           <div>
             <label
               htmlFor="onboarding-display-name"
-              className="block text-[13px] font-medium text-[#334155] mb-1.5"
+              className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
             >
               Display name
             </label>
@@ -72,7 +72,7 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
               className="field-input"
               autoFocus
             />
-            <p className="text-[12px] text-[#526277] mt-1">
+            <p className="text-[12px] text-[var(--text-muted)] mt-1">
               Signed in as {user.email}
             </p>
           </div>

@@ -28,11 +28,11 @@ export function ToastHost({ toast }: ToastHostProps) {
         }}
       >
         {toast.tone === 'success' ? (
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--rail-success)]" />
         ) : toast.tone === 'error' ? (
-          <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+          <AlertCircle className="w-4 h-4 shrink-0 text-[var(--rail-danger)]" />
         ) : (
-          <Info className="w-4 h-4 shrink-0 text-blue-400" />
+          <Info className="w-4 h-4 shrink-0 text-[var(--rail-info)]" />
         )}
         <span>{toast.message}</span>
       </div>

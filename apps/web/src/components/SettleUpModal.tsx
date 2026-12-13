@@ -353,12 +353,12 @@ export function SettleUpModal({
         className="modal-panel"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-[#E3E8EF] flex items-center justify-between gap-2 shrink-0">
+        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
           <div>
-            <h2 id="settle-modal-title" className="text-[16px] font-semibold text-[#0F172A]">
+            <h2 id="settle-modal-title" className="text-[16px] font-semibold text-[var(--text)]">
               Settle up
             </h2>
-            <p className="text-[12px] text-[#526277] mt-0.5">
+            <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
               Balances update once {counterpartyMember?.displayName ?? 'the other person'} confirms
             </p>
           </div>
@@ -387,13 +387,13 @@ export function SettleUpModal({
           )}
 
           {selectedBreakdown?.integrityError && (
-            <div className="notice-pending p-3 text-[12px] flex items-start gap-2" role="alert">
-              <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+            <div className="notice-danger p-3 text-[12px] flex items-start gap-2" role="alert">
+              <AlertTriangle className="w-4 h-4 text-[var(--status-danger-fg)] shrink-0 mt-0.5" />
               <div className="space-y-0.5">
-                <div className="font-semibold text-[#78350F]">
+                <div className="font-semibold text-[var(--status-danger-text)]">
                   Suggested balances for {currencyCode} are unavailable
                 </div>
-                <p className="text-[#78350F] leading-relaxed">
+                <p className="text-[var(--status-danger-text)] leading-relaxed">
                   {selectedBreakdown.integrityError} Other currencies in this group are unaffected.
                 </p>
               </div>
@@ -401,8 +401,8 @@ export function SettleUpModal({
           )}
 
           {duplicatePending.length > 0 && (
-            <div className="notice-pending p-3 text-[12px] flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+            <div className="notice-warning p-3 text-[12px] flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-[var(--status-warning-icon)] shrink-0 mt-0.5" />
               <div>
                 <strong>Pending settlement already exists</strong> between you and{' '}
                 {counterpartyMember?.displayName ?? 'this member'} in {currencyCode} (
@@ -449,7 +449,7 @@ export function SettleUpModal({
                 <div>
                   <label
                     htmlFor="settle-counterparty"
-                    className="block text-[12px] font-medium text-[#334155] mb-1"
+                    className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1"
                   >
                     {direction === 'PAY' ? 'Recipient' : 'Payer'}
                   </label>
@@ -473,7 +473,7 @@ export function SettleUpModal({
                 <div>
                   <label
                     htmlFor="settle-currency"
-                    className="block text-[12px] font-medium text-[#334155] mb-1"
+                    className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1"
                   >
                     Currency
                   </label>
@@ -499,7 +499,7 @@ export function SettleUpModal({
                 <div className="flex items-center justify-between mb-1">
                   <label
                     htmlFor="settle-amount"
-                    className="text-[12px] font-medium text-[#334155]"
+                    className="text-[12px] font-medium text-[var(--text-secondary)]"
                   >
                     Amount ({currencyCode})
                   </label>
@@ -511,7 +511,7 @@ export function SettleUpModal({
                           formatMinorUnits(suggestedMinor, currencyCode, { plainNumber: true }),
                         )
                       }
-                      className="text-[12px] font-medium text-[#2563EB] hover:underline tabular cursor-pointer"
+                      className="text-[12px] font-medium text-[var(--accent)] hover:underline tabular cursor-pointer"
                     >
                       Suggested: {formatMinorUnits(suggestedMinor, currencyCode)}
                     </button>
@@ -546,7 +546,7 @@ export function SettleUpModal({
                     >
                       {copiedKey === 'amount' ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-[#047857]" />
+                          <Check className="w-3.5 h-3.5 text-[var(--status-success-fg)]" />
                           <span>Copied</span>
                         </>
                       ) : (
@@ -560,12 +560,12 @@ export function SettleUpModal({
                 </div>
 
                 {parsedAmount.error && (
-                  <p className="text-[12px] text-[#BE123C] mt-1">{parsedAmount.error}</p>
+                  <p className="text-[12px] text-[var(--status-danger-fg)] mt-1">{parsedAmount.error}</p>
                 )}
 
                 {suggestedMinor > 0 && parsedAmount.value > suggestedMinor && (
-                  <div className="mt-2 notice-pending px-3 py-2 text-[12px] flex items-start gap-2">
-                    <AlertTriangle className="w-3.5 h-3.5 text-[#B45309] shrink-0 mt-0.5" />
+                  <div className="mt-2 notice-warning px-3 py-2 text-[12px] flex items-start gap-2">
+                    <AlertTriangle className="w-3.5 h-3.5 text-[var(--status-warning-icon)] shrink-0 mt-0.5" />
                     <span>
                       This amount exceeds the suggested balance of{' '}
                       <strong className="tabular">
@@ -578,10 +578,10 @@ export function SettleUpModal({
               </div>
 
               {/* Recipient's Payout Details Card (FR-PAY-05) */}
-              <div className="rounded-[8px] border border-[#E3E8EF] bg-[#F9FAFC] p-3.5 space-y-2.5">
+              <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-semibold text-[#0F172A] inline-flex items-center gap-1.5">
-                    <Landmark className="w-4 h-4 text-[#2563EB]" />
+                  <span className="text-[13px] font-semibold text-[var(--text)] inline-flex items-center gap-1.5">
+                    <Landmark className="w-4 h-4 text-[var(--accent)]" />
                     <span>
                       {recipientMember?.userId === currentUserId
                         ? 'Your payout details'
@@ -589,12 +589,12 @@ export function SettleUpModal({
                     </span>
                   </span>
                   {loadingPayouts && (
-                    <span className="text-[12px] text-[#526277]">Loading...</span>
+                    <span className="text-[12px] text-[var(--text-muted)]">Loading...</span>
                   )}
                 </div>
 
                 {!loadingPayouts && recipientPayouts.length === 0 && (
-                  <p className="text-[12px] text-[#526277] leading-relaxed">
+                  <p className="text-[12px] text-[var(--text-muted)] leading-relaxed">
                     {recipientMember?.displayName ?? 'This member'} has not added bank or wallet details yet. You can settle via Cash or record a Bank Transfer after sending money directly.
                   </p>
                 )}
@@ -608,14 +608,14 @@ export function SettleUpModal({
                         <div
                           key={pm.id}
                           onClick={() => setSelectedPayoutLabel(pmName)}
-                          className={`rounded-[8px] border p-3 bg-white cursor-pointer transition-colors ${
-                            isPicked ? 'border-[#2563EB]' : 'border-[#E3E8EF]'
+                          className={`rounded-[8px] border p-3 bg-[var(--surface)] cursor-pointer transition-colors ${
+                            isPicked ? 'border-[var(--accent)]' : 'border-[var(--border)]'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-[13px] font-semibold text-[#0F172A]">
+                                <span className="text-[13px] font-semibold text-[var(--text)]">
                                   {pmName}
                                 </span>
                                 {pm.isPreferred && (
@@ -625,7 +625,7 @@ export function SettleUpModal({
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[12px] text-[#526277] mt-0.5">
+                              <div className="text-[12px] text-[var(--text-muted)] mt-0.5">
                                 {PAYOUT_METHOD_LABELS[pm.methodType]}
                                 {pm.institutionName ? ` · ${pm.institutionName}` : ''} ·{' '}
                                 {pm.accountHolderName}
@@ -642,7 +642,7 @@ export function SettleUpModal({
                             >
                               {copiedKey === pm.id ? (
                                 <>
-                                  <Check className="w-3.5 h-3.5 text-[#047857]" />
+                                  <Check className="w-3.5 h-3.5 text-[var(--status-success-fg)]" />
                                   <span>Copied</span>
                                 </>
                               ) : (
@@ -654,11 +654,11 @@ export function SettleUpModal({
                             </button>
                           </div>
 
-                          <div className="mt-2 mono text-[13px] text-[#0F172A] bg-[#F9FAFC] border border-[#E3E8EF] rounded-[6px] px-2.5 py-1.5 break-all">
+                          <div className="mt-2 mono text-[13px] text-[var(--text)] bg-[var(--surface-subtle)] border border-[var(--border)] rounded-[6px] px-2.5 py-1.5 break-all">
                             {pm.accountIdentifier}
                           </div>
                           {pm.notes && (
-                            <p className="text-[12px] text-[#526277] mt-1.5">{pm.notes}</p>
+                            <p className="text-[12px] text-[var(--text-muted)] mt-1.5">{pm.notes}</p>
                           )}
                         </div>
                       );
@@ -669,7 +669,7 @@ export function SettleUpModal({
 
               {/* Payment Method */}
               <div>
-                <span className="block text-[12px] font-medium text-[#334155] mb-1.5">
+                <span className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">
                   Payment method
                 </span>
                 <div className="grid grid-cols-2 gap-2">
@@ -700,7 +700,7 @@ export function SettleUpModal({
               <div>
                 <label
                   htmlFor="settle-note"
-                  className="block text-[12px] font-medium text-[#334155] mb-1"
+                  className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1"
                 >
                   Note / reference (optional)
                 </label>
@@ -716,13 +716,13 @@ export function SettleUpModal({
               </div>
 
               {error && (
-                <div className="notice-conflict px-3 py-2.5 text-[13px]" role="alert">
+                <div className="notice-danger px-3 py-2.5 text-[13px]" role="alert">
                   {error}
                 </div>
               )}
 
-              <div className="pt-3 border-t border-[#E3E8EF] flex items-center justify-between gap-3">
-                <div className="text-[12px] text-[#526277] hidden sm:flex items-center gap-1 min-w-0">
+              <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between gap-3">
+                <div className="text-[12px] text-[var(--text-muted)] hidden sm:flex items-center gap-1 min-w-0">
                   <span className="truncate">
                     {direction === 'PAY' ? 'You' : counterpartyMember?.displayName}
                   </span>

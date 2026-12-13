@@ -90,12 +90,12 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
         className="modal-panel"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-[#E3E8EF] flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
           <div>
-            <h2 id="create-group-title" className="text-[16px] font-semibold text-[#0F172A]">
+            <h2 id="create-group-title" className="text-[16px] font-semibold text-[var(--text)]">
               Create a new group
             </h2>
-            <p className="text-[12px] text-[#526277] mt-0.5">
+            <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
               Set a default currency and optionally invite members by email
             </p>
           </div>
@@ -113,7 +113,7 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
           <div>
             <label
               htmlFor="new-group-name"
-              className="block text-[13px] font-medium text-[#334155] mb-1.5"
+              className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
             >
               Group name
             </label>
@@ -134,7 +134,7 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
             <div>
               <label
                 htmlFor="new-group-currency"
-                className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
               >
                 Default currency
               </label>
@@ -153,8 +153,8 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
             </div>
 
             <div className="flex items-end">
-              <div className="w-full h-[38px] lg:h-[38px] px-3 rounded-[8px] border border-[#E3E8EF] bg-[#F9FAFC] flex items-center justify-between gap-2">
-                <span className="text-[13px] text-[#334155]">Simplify debts</span>
+              <div className="w-full h-[38px] lg:h-[38px] px-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface-subtle)] flex items-center justify-between gap-2">
+                <span className="text-[13px] text-[var(--text-secondary)]">Simplify debts</span>
                 <button
                   type="button"
                   role="switch"
@@ -168,15 +168,15 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
             </div>
           </div>
 
-          <div className="pt-2 border-t border-[#E3E8EF]">
+          <div className="pt-2 border-t border-[var(--border)]">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[13px] font-medium text-[#334155]">
+              <span className="text-[13px] font-medium text-[var(--text-secondary)]">
                 Invite members (optional)
               </span>
               <button
                 type="button"
                 onClick={addRow}
-                className="btn btn-ghost btn-sm text-[#2563EB]"
+                className="btn btn-ghost btn-sm text-[var(--accent)]"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add another</span>
@@ -206,7 +206,7 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
                   <button
                     type="button"
                     onClick={() => removeRow(idx)}
-                    className="btn btn-ghost btn-sm text-[#526277]"
+                    className="btn btn-ghost btn-sm text-[var(--text-muted)]"
                     aria-label="Remove member row"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -214,18 +214,18 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
                 </div>
               ))}
             </div>
-            <p className="text-[12px] text-[#526277] mt-1.5">
+            <p className="text-[12px] text-[var(--text-muted)] mt-1.5">
               Unregistered friends receive a 7-day invite link to set their password and can be included in expenses right away.
             </p>
           </div>
 
           {error && (
-            <div className="notice-conflict px-3 py-2.5 text-[13px]" role="alert">
+            <div className="notice-danger px-3 py-2.5 text-[13px]" role="alert">
               {error}
             </div>
           )}
 
-          <div className="pt-2 border-t border-[#E3E8EF] flex items-center justify-end gap-2">
+          <div className="pt-2 border-t border-[var(--border)] flex items-center justify-end gap-2">
             <button type="button" onClick={onClose} className="btn btn-secondary">
               Cancel
             </button>

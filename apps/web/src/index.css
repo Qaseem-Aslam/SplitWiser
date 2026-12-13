@@ -1,66 +1,118 @@
 @import "tailwindcss";
 
 :root {
-  /* Committed Slate-Navy Navigation Rail */
-  --rail-bg: #131A2B;
-  --rail-surface: #1A233A;
-  --rail-active: #1E2942;
-  --rail-hover: #182136;
-  --rail-border: #253252;
-  --rail-text: #E8EDF5;
-  --rail-muted: #8B98B1;
-
-  /* Workspace Ground & Flat Panels (Zero Card Shadows) */
+  /* ── 1. Workspace Surfaces & Borders (Flat Panels, Zero Card Shadows) ── */
   --bg: #F6F8FB;
   --surface: #FFFFFF;
   --surface-subtle: #F9FAFC;
   --border: #E3E8EF;
   --border-strong: #CBD5E1;
+  --border-hover: #94A3B8;
+  --scrim: rgba(15, 23, 42, 0.44);
+  --scrim-strong: rgba(15, 23, 42, 0.5);
 
-  /* Ink Hierarchy (WCAG AA >= 4.5:1) */
+  /* ── 2. Ink Hierarchy ── */
   --text: #0F172A;
   --text-secondary: #334155;
   --text-muted: #526277;
+  --text-inverse: #FFFFFF;
 
-  /* Single Purposeful Primary Accent: Cobalt Blue */
+  /* ── 3. Slate-Navy Navigation Rail & Dark Toast Surface ── */
+  --rail-bg: #131A2B;
+  --rail-footer-bg: #101625;
+  --rail-surface: #1A233A;
+  --rail-hover: #182136;
+  --rail-active: #1E2942;
+  --rail-border: #253252;
+  --rail-border-strong: #2E3D63;
+  --rail-scrollbar: #2C3A5C;
+  --rail-text: #E8EDF5;
+  --rail-text-secondary: #B8C4DA;
+  --rail-muted: #8B98B1;
+  --rail-accent-fg: #93C5FD;
+  --rail-owed: #6EE7B7;
+  --rail-owe: #FDA4AF;
+  --rail-pending: #FBBF24;
+  --rail-warning: #FCD34D;
+  --rail-success: #34D399;
+  --rail-danger: #FB7185;
+  --rail-info: #60A5FA;
+
+  /* ── 4. Single Purposeful Brand / Interactive Accent: Cobalt Blue ── */
   --accent: #2563EB;
   --accent-hover: #1D4ED8;
   --accent-tint: #EFF6FF;
+  --accent-tint-hover: #DBEAFE;
   --accent-border: #BFDBFE;
 
-  /* Semantic Financial States (Always Paired with Text + Icon) */
-  --owed-fg: #047857;
-  --owed-bg: #ECFDF5;
-  --owed-border: #A7F3D0;
+  /* ── 5. Financial Polarity Semantics (STRICTLY Non-Zero Money Flow Only) ── */
+  --fin-credit-fg: #047857;
+  --fin-credit-bg: #ECFDF5;
+  --fin-credit-border: #A7F3D0;
 
-  --owe-fg: #BE123C;
-  --owe-bg: #FFF1F2;
-  --owe-border: #FECDD3;
+  --fin-debt-fg: #BE123C;
+  --fin-debt-bg: #FFF1F2;
+  --fin-debt-border: #FECDD3;
 
-  --pending-fg: #B45309;
-  --pending-bg: #FFFBEB;
-  --pending-border: #FDE68A;
+  /* Settled / Zero-Balance / Resolved State (Neutral Slate — NEVER Emerald) */
+  --settled-fg: #334155;
+  --settled-icon: #475569;
+  --settled-bg: #F1F5F9;
+  --settled-border: #CBD5E1;
 
+  /* Generic Neutral Surface/Badge */
   --neutral-fg: #475569;
   --neutral-bg: #F1F5F9;
   --neutral-border: #E2E8F0;
 
-  /* Member Proportion Bar Series */
+  /* ── 6. Audit / Revision Diff Semantics (NEVER Financial Red/Green) ── */
+  --diff-before-fg: #475569;
+  --diff-before-bg: #F1F5F9;
+  --diff-before-border: #E2E8F0;
+
+  --diff-after-fg: #1E3A8A;
+  --diff-after-bg: #EFF6FF;
+  --diff-after-border: #BFDBFE;
+
+  /* ── 7. System Status Semantics (Decoupled from Financial Polarity) ── */
+  --status-success-fg: #047857;
+  --status-success-hover: #065F46;
+  --status-success-bg: #ECFDF5;
+  --status-success-border: #A7F3D0;
+  --status-success-text: #064E3B;
+
+  --status-warning-fg: #92400E;
+  --status-warning-icon: #B45309;
+  --status-warning-bg: #FFFBEB;
+  --status-warning-border: #FDE68A;
+  --status-warning-text: #78350F;
+
+  --status-danger-fg: #BE123C;
+  --status-danger-bg: #FFF1F2;
+  --status-danger-border: #FECDD3;
+  --status-danger-border-hover: #FDA4AF;
+  --status-danger-text: #881337;
+
+  --status-info-fg: #1D4ED8;
+  --status-info-bg: #EFF6FF;
+  --status-info-border: #BFDBFE;
+  --status-info-text: #1E3A8A;
+
+  /* ── 8. Member Proportion Bar & Avatar Series (All >= 4.76:1 with White Initials) ── */
   --series-0: #2563EB;
   --series-1: #0F766E;
   --series-2: #4F46E5;
-  --series-3: #D97706;
+  --series-3: #B45309;
   --series-4: #64748B;
+  --series-5: #0369A1;
 
-  /* Functional Radii & Motion */
+  /* ── 9. Functional Radii, Motion & Typography ── */
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-fast: 150ms;
   --dur-base: 200ms;
-
-  /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
@@ -116,11 +168,11 @@ a:focus-visible,
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: var(--border-strong);
   border-radius: 999px;
 }
 .rail-scroll::-webkit-scrollbar-thumb {
-  background: #2C3A5C;
+  background: var(--rail-scrollbar);
 }
 
 /* App Shell Layout — Desktop 2-column or 3-column workbench */
@@ -167,7 +219,7 @@ a:focus-visible,
 }
 .rail-item.is-active {
   background-color: var(--rail-active);
-  border-color: #2E3D63;
+  border-color: var(--rail-border-strong);
 }
 
 /* Workspace Column */
@@ -199,29 +251,116 @@ a:focus-visible,
 }
 
 /* Semantic Notice Banners (Full 1px Border, Never Left Stripe) */
+.notice-warning,
 .notice-pending {
-  background: var(--pending-bg);
-  border: 1px solid var(--pending-border);
+  background: var(--status-warning-bg);
+  border: 1px solid var(--status-warning-border);
   border-radius: var(--radius-lg);
-  color: #78350F;
+  color: var(--status-warning-text);
 }
+.notice-danger,
 .notice-conflict {
-  background: var(--owe-bg);
-  border: 1px solid var(--owe-border);
+  background: var(--status-danger-bg);
+  border: 1px solid var(--status-danger-border);
   border-radius: var(--radius-md);
-  color: #881337;
+  color: var(--status-danger-text);
 }
 .notice-info {
-  background: var(--accent-tint);
-  border: 1px solid var(--accent-border);
+  background: var(--status-info-bg);
+  border: 1px solid var(--status-info-border);
   border-radius: var(--radius-md);
-  color: #1E3A8A;
+  color: var(--status-info-text);
 }
 .notice-success {
-  background: var(--owed-bg);
-  border: 1px solid var(--owed-border);
+  background: var(--status-success-bg);
+  border: 1px solid var(--status-success-border);
   border-radius: var(--radius-lg);
-  color: #064E3B;
+  color: var(--status-success-text);
+}
+.notice-neutral {
+  background: var(--neutral-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+}
+
+/* Audit / Revision Diff Badges (Decoupled from Financial Red/Green) */
+.diff-before {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--diff-before-bg);
+  color: var(--diff-before-fg);
+  border: 1px solid var(--diff-before-border);
+  text-decoration: line-through;
+}
+.diff-after {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--diff-after-bg);
+  color: var(--diff-after-fg);
+  border: 1px solid var(--diff-after-border);
+  font-weight: 500;
+}
+
+/* Simplify Debts Toggle Pill */
+.simplify-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  min-height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.simplify-toggle:hover:not(:disabled) {
+  background: var(--neutral-bg);
+}
+.simplify-toggle.is-on {
+  background: var(--accent-tint);
+  border-color: var(--accent-border);
+  color: var(--accent-hover);
+}
+.simplify-toggle.is-on:hover:not(:disabled) {
+  background: var(--accent-tint-hover);
+}
+.simplify-toggle:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.simplify-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--border-hover);
+  flex-shrink: 0;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.simplify-toggle.is-on .simplify-switch {
+  background: var(--accent);
+}
+.simplify-switch-thumb {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  transform: translateX(2px);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.simplify-toggle.is-on .simplify-switch-thumb {
+  transform: translateX(14px);
 }
 
 /* Consistent Button Vocabulary */
@@ -253,7 +392,7 @@ a:focus-visible,
 }
 .btn-primary {
   background: var(--accent);
-  color: #FFFFFF;
+  color: var(--text-inverse);
   border-color: var(--accent);
 }
 .btn-primary:hover:not(:disabled) {
@@ -267,7 +406,7 @@ a:focus-visible,
 }
 .btn-secondary:hover:not(:disabled) {
   background: var(--surface-subtle);
-  border-color: #94A3B8;
+  border-color: var(--border-hover);
 }
 .btn-ghost {
   background: transparent;
@@ -279,22 +418,22 @@ a:focus-visible,
   color: var(--text);
 }
 .btn-confirm {
-  background: var(--owed-fg);
-  color: #FFFFFF;
-  border-color: var(--owed-fg);
+  background: var(--status-success-fg);
+  color: var(--text-inverse);
+  border-color: var(--status-success-fg);
 }
 .btn-confirm:hover:not(:disabled) {
-  background: #065F46;
-  border-color: #065F46;
+  background: var(--status-success-hover);
+  border-color: var(--status-success-hover);
 }
 .btn-danger-outline {
   background: var(--surface);
-  color: var(--owe-fg);
-  border-color: var(--owe-border);
+  color: var(--status-danger-fg);
+  border-color: var(--status-danger-border);
 }
 .btn-danger-outline:hover:not(:disabled) {
-  background: var(--owe-bg);
-  border-color: #FDA4AF;
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-border-hover);
 }
 
 /* Inputs */
@@ -323,7 +462,7 @@ a:focus-visible,
 .field-input:hover,
 .field-select:hover,
 .field-textarea:hover {
-  border-color: #94A3B8;
+  border-color: var(--border-hover);
 }
 .field-input:focus,
 .field-select:focus,
@@ -455,7 +594,7 @@ a:focus-visible,
   width: 38px;
   height: 22px;
   border-radius: 999px;
-  background: #CBD5E1;
+  background: var(--border-strong);
   border: none;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease);
@@ -475,7 +614,7 @@ a:focus-visible,
   width: 18px;
   height: 18px;
   border-radius: 999px;
-  background: #FFFFFF;
+  background: var(--surface);
   transition: transform var(--dur-fast) var(--ease);
 }
 .switch-track[aria-checked="true"] .switch-thumb {
@@ -506,26 +645,37 @@ a:focus-visible,
   border-color: var(--accent-border);
 }
 .pill-owed {
-  background: var(--owed-bg);
-  color: var(--owed-fg);
-  border-color: var(--owed-border);
+  background: var(--fin-credit-bg);
+  color: var(--fin-credit-fg);
+  border-color: var(--fin-credit-border);
 }
 .pill-owe {
-  background: var(--owe-bg);
-  color: var(--owe-fg);
-  border-color: var(--owe-border);
+  background: var(--fin-debt-bg);
+  color: var(--fin-debt-fg);
+  border-color: var(--fin-debt-border);
 }
+.pill-settled {
+  background: var(--settled-bg);
+  color: var(--settled-fg);
+  border-color: var(--settled-border);
+}
+.pill-warning,
 .pill-pending {
-  background: var(--pending-bg);
-  color: var(--pending-fg);
-  border-color: var(--pending-border);
+  background: var(--status-warning-bg);
+  color: var(--status-warning-fg);
+  border-color: var(--status-warning-border);
+}
+.pill-danger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-fg);
+  border-color: var(--status-danger-border);
 }
 
 /* Modal Backdrop & Dialog Shell (Flat 1px border, crisp sheet on mobile) */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.48);
+  background: var(--scrim-strong);
   z-index: 60;
   display: flex;
   align-items: center;
@@ -577,7 +727,7 @@ a:focus-visible,
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.42);
+    background: var(--scrim);
     z-index: 45;
   }
 }
@@ -633,6 +783,9 @@ a:focus-visible,
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+  .simplify-toggle {
+    min-height: 44px;
   }
   .rail-item {
     min-height: 44px;

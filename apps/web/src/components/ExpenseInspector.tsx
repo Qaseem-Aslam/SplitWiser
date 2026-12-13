@@ -144,11 +144,11 @@ export function ExpenseInspector({
       case 'CREATED':
         return { label: 'Created', cls: 'pill-accent' };
       case 'UPDATED':
-        return { label: 'Edited', cls: 'pill-pending' };
+        return { label: 'Edited', cls: 'pill-neutral' };
       case 'DELETED':
-        return { label: 'Deleted', cls: 'pill-owe' };
+        return { label: 'Deleted', cls: 'pill-danger' };
       case 'RESTORED':
-        return { label: 'Restored', cls: 'pill-owed' };
+        return { label: 'Restored', cls: 'pill-accent' };
     }
   };
 
@@ -158,13 +158,13 @@ export function ExpenseInspector({
       className="inspector-col"
     >
       {/* Inspector Header */}
-      <div className="px-4 py-3.5 border-b border-[#E3E8EF] flex items-center justify-between gap-2 shrink-0">
+      <div className="px-4 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
-          <h2 className="text-[14px] font-semibold text-[#0F172A] truncate">
+          <h2 className="text-[14px] font-semibold text-[var(--text)] truncate">
             Transaction details
           </h2>
           {expense && (
-            <div className="text-[12px] text-[#526277] tabular">
+            <div className="text-[12px] text-[var(--text-muted)] tabular">
               Version {expense.version} · {formatShortDate(expense.expenseDate)}
             </div>
           )}
@@ -182,13 +182,13 @@ export function ExpenseInspector({
       {/* Scrollable Body */}
       <div className="flex-1 overflow-y-auto p-4 space-y-5">
         {loading && (
-          <div className="py-12 text-center text-[13px] text-[#526277]">
+          <div className="py-12 text-center text-[13px] text-[var(--text-muted)]">
             Loading transaction details...
           </div>
         )}
 
         {error && !loading && (
-          <div className="notice-conflict p-3.5 text-[13px] space-y-2">
+          <div className="notice-danger p-3.5 text-[13px] space-y-2">
             <p>{error}</p>
             <button
               type="button"
@@ -204,9 +204,9 @@ export function ExpenseInspector({
         {expense && !loading && (
           <>
             {conflictBanner && (
-              <div className="notice-pending p-3 text-[12px] space-y-2">
+              <div className="notice-warning p-3 text-[12px] space-y-2">
                 <div className="flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-4 h-4 text-[var(--status-warning-icon)] shrink-0 mt-0.5" />
                   <span>{conflictBanner}</span>
                 </div>
                 <button
@@ -221,7 +221,7 @@ export function ExpenseInspector({
             )}
 
             {expense.isDeleted && (
-              <div className="notice-conflict p-3 text-[12px] flex items-center justify-between gap-2">
+              <div className="notice-neutral p-3 text-[12px] flex items-center justify-between gap-2">
                 <span>
                   This expense is soft-deleted and excluded from balances.
                 </span>
@@ -243,25 +243,27 @@ export function ExpenseInspector({
             <div>
               <div className="flex items-start justify-between gap-2">
                 <h3
-                  className={`text-[17px] font-semibold text-[#0F172A] leading-snug ${
-                    expense.isDeleted ? 'line-through text-[#526277]' : ''
+                  className={`text-[17px] font-semibold leading-snug ${
+                    expense.isDeleted
+                      ? 'line-through text-[var(--text-muted)]'
+                      : 'text-[var(--text)]'
                   }`}
                 >
                   {expense.title}
                 </h3>
                 {expense.version > 1 && !expense.isDeleted && (
-                  <span className="pill pill-pending shrink-0">Edited · v{expense.version}</span>
+                  <span className="pill pill-neutral shrink-0">Edited · v{expense.version}</span>
                 )}
               </div>
 
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-[24px] font-semibold text-[#0F172A] tabular tracking-[-0.02em]">
+                <span className="text-[24px] font-semibold text-[var(--text)] tabular tracking-[-0.02em]">
                   {formatMinorUnits(expense.totalAmount, expense.currencyCode)}
                 </span>
-                <span className="text-[12px] text-[#526277]">{expense.currencyCode}</span>
+                <span className="text-[12px] text-[var(--text-muted)]">{expense.currencyCode}</span>
               </div>
 
-              <div className="mt-2 flex items-center gap-3 text-[12px] text-[#526277] flex-wrap">
+              <div className="mt-2 flex items-center gap-3 text-[12px] text-[var(--text-muted)] flex-wrap">
                 <span className="inline-flex items-center gap-1 tabular">
                   <Calendar className="w-3.5 h-3.5" />
                   {formatShortDate(expense.expenseDate)}
@@ -328,8 +330,8 @@ export function ExpenseInspector({
             </div>
 
             {/* Proportion Strip */}
-            <div className="pt-3 border-t border-[#E3E8EF] space-y-2">
-              <div className="flex items-center justify-between text-[12px] text-[#526277]">
+            <div className="pt-3 border-t border-[var(--border)] space-y-2">
+              <div className="flex items-center justify-between text-[12px] text-[var(--text-muted)]">
                 <span>Share breakdown</span>
                 <span className="tabular">{expense.splits.length} participants</span>
               </div>
@@ -352,22 +354,22 @@ export function ExpenseInspector({
             </div>
 
             {/* Paid By */}
-            <section className="pt-3 border-t border-[#E3E8EF]">
-              <h4 className="text-[13px] font-semibold text-[#0F172A] mb-2">Paid by</h4>
+            <section className="pt-3 border-t border-[var(--border)]">
+              <h4 className="text-[13px] font-semibold text-[var(--text)] mb-2">Paid by</h4>
               <div className="space-y-1.5">
                 {expense.payers.map((p) => (
                   <div
                     key={p.userId}
                     className="flex items-center justify-between text-[13px] py-1"
                   >
-                    <span className="flex items-center gap-2 text-[#334155] min-w-0">
+                    <span className="flex items-center gap-2 text-[var(--text-secondary)] min-w-0">
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: getMemberColor(p.userId, allMembers) }}
                       />
                       <span className="truncate">{memberName(p.userId)}</span>
                     </span>
-                    <span className="font-medium text-[#0F172A] tabular shrink-0">
+                    <span className="font-medium text-[var(--text)] tabular shrink-0">
                       {formatMinorUnits(p.amountPaid, expense.currencyCode)}
                     </span>
                   </div>
@@ -376,8 +378,8 @@ export function ExpenseInspector({
             </section>
 
             {/* Split Among */}
-            <section className="pt-3 border-t border-[#E3E8EF]">
-              <h4 className="text-[13px] font-semibold text-[#0F172A] mb-2">
+            <section className="pt-3 border-t border-[var(--border)]">
+              <h4 className="text-[13px] font-semibold text-[var(--text)] mb-2">
                 Split ({formatSplitModeLabel(expense.splitMode)})
               </h4>
               <div className="space-y-1.5">
@@ -394,19 +396,19 @@ export function ExpenseInspector({
                       key={s.userId}
                       className="flex items-center justify-between text-[13px] py-1"
                     >
-                      <span className="flex items-center gap-2 text-[#334155] min-w-0">
+                      <span className="flex items-center gap-2 text-[var(--text-secondary)] min-w-0">
                         <span
                           className="w-2 h-2 rounded-full shrink-0"
                           style={{ backgroundColor: getMemberColor(s.userId, allMembers) }}
                         />
                         <span className="truncate">{memberName(s.userId)}</span>
                         {extraInput && (
-                          <span className="text-[12px] text-[#526277] tabular">
+                          <span className="text-[12px] text-[var(--text-muted)] tabular">
                             ({extraInput})
                           </span>
                         )}
                       </span>
-                      <span className="font-medium text-[#0F172A] tabular shrink-0">
+                      <span className="font-medium text-[var(--text)] tabular shrink-0">
                         {formatMinorUnits(s.amountOwed, expense.currencyCode)}
                       </span>
                     </div>
@@ -417,22 +419,22 @@ export function ExpenseInspector({
 
             {/* Notes */}
             {expense.notes && (
-              <section className="pt-3 border-t border-[#E3E8EF]">
-                <h4 className="text-[13px] font-semibold text-[#0F172A] mb-1.5">Notes</h4>
-                <p className="text-[13px] text-[#334155] whitespace-pre-line bg-[#F9FAFC] border border-[#E3E8EF] rounded-[8px] px-3 py-2.5">
+              <section className="pt-3 border-t border-[var(--border)]">
+                <h4 className="text-[13px] font-semibold text-[var(--text)] mb-1.5">Notes</h4>
+                <p className="text-[13px] text-[var(--text-secondary)] whitespace-pre-line bg-[var(--surface-subtle)] border border-[var(--border)] rounded-[8px] px-3 py-2.5">
                   {expense.notes}
                 </p>
               </section>
             )}
 
             {/* Full Edit History Timeline (FR-HIST-02) */}
-            <section className="pt-4 border-t border-[#E3E8EF]">
+            <section className="pt-4 border-t border-[var(--border)]">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <h4 className="text-[13px] font-semibold text-[#0F172A] inline-flex items-center gap-1.5">
-                  <History className="w-4 h-4 text-[#2563EB]" />
+                <h4 className="text-[13px] font-semibold text-[var(--text)] inline-flex items-center gap-1.5">
+                  <History className="w-4 h-4 text-[var(--accent)]" />
                   <span>Edit history</span>
                 </h4>
-                <span className="text-[12px] text-[#526277] tabular">
+                <span className="text-[12px] text-[var(--text-muted)] tabular">
                   {revisions.length} revision{revisions.length === 1 ? '' : 's'}
                 </span>
               </div>
@@ -443,36 +445,36 @@ export function ExpenseInspector({
                   return (
                     <li
                       key={rev.id}
-                      className="rounded-[8px] border border-[#E3E8EF] bg-[#F9FAFC] p-3"
+                      className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className={`pill ${meta.cls}`}>{meta.label}</span>
-                          <span className="text-[12px] font-medium text-[#0F172A] truncate">
+                          <span className="text-[12px] font-medium text-[var(--text)] truncate">
                             {rev.actorName ?? memberName(rev.actorUserId)}
                           </span>
                         </div>
-                        <span className="text-[12px] text-[#526277] tabular shrink-0">
+                        <span className="text-[12px] text-[var(--text-muted)] tabular shrink-0">
                           v{rev.revisionNumber}
                         </span>
                       </div>
 
-                      <div className="mt-1 flex items-center gap-1 text-[12px] text-[#526277] tabular">
+                      <div className="mt-1 flex items-center gap-1 text-[12px] text-[var(--text-muted)] tabular">
                         <Clock className="w-3 h-3" />
                         <span>{formatDateTime(rev.timestamp)}</span>
                       </div>
 
                       {rev.diffs.length > 0 ? (
-                        <div className="mt-2.5 pt-2.5 border-t border-[#E3E8EF] space-y-2">
+                        <div className="mt-2.5 pt-2.5 border-t border-[var(--border)] space-y-2">
                           {rev.diffs.map((diff, i) => (
                             <div key={`${diff.field}-${i}`} className="text-[12px]">
-                              <div className="font-medium text-[#334155]">{diff.label}</div>
+                              <div className="font-medium text-[var(--text-secondary)]">{diff.label}</div>
                               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 tabular">
-                                <span className="px-1.5 py-0.5 rounded bg-[#FFF1F2] text-[#BE123C] border border-[#FECDD3] line-through">
+                                <span className="diff-before">
                                   {diff.before ?? 'None'}
                                 </span>
-                                <ArrowRight className="w-3 h-3 text-[#526277] shrink-0" />
-                                <span className="px-1.5 py-0.5 rounded bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] font-medium">
+                                <ArrowRight className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
+                                <span className="diff-after">
                                   {diff.after ?? 'None'}
                                 </span>
                               </div>
@@ -480,7 +482,7 @@ export function ExpenseInspector({
                           ))}
                         </div>
                       ) : rev.eventType === 'CREATED' ? (
-                        <p className="mt-2 text-[12px] text-[#526277] tabular">
+                        <p className="mt-2 text-[12px] text-[var(--text-muted)] tabular">
                           Initial entry for{' '}
                           {formatMinorUnits(
                             rev.snapshot.totalAmount,

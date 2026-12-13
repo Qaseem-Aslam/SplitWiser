@@ -76,7 +76,7 @@ function PasswordInput({
         onClick={() => setVisible((prev) => !prev)}
         aria-label={visible ? 'Hide password' : 'Show password'}
         aria-pressed={visible}
-        className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-[6px] text-[#526277] hover:text-[#0F172A] hover:bg-[#F1F5F9] cursor-pointer transition-colors"
+        className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--neutral-bg)] cursor-pointer transition-colors"
       >
         {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
       </button>
@@ -515,56 +515,56 @@ export function AuthScreen({
   const isSpecialTokenView = Boolean(inviteToken || resetToken);
 
   return (
-    <div className="min-h-screen bg-[#F6F8FB] flex flex-col lg:grid lg:grid-cols-[380px_minmax(0,1fr)]">
+    <div className="min-h-screen bg-[var(--bg)] flex flex-col lg:grid lg:grid-cols-[380px_minmax(0,1fr)]">
       {/* Committed Slate-Navy Brand Rail */}
-      <aside className="bg-[#131A2B] text-[#E8EDF5] border-b lg:border-b-0 lg:border-r border-[#253252] px-6 py-7 lg:px-8 lg:py-10 flex flex-col justify-between">
+      <aside className="bg-[var(--rail-bg)] text-[var(--rail-text)] border-b lg:border-b-0 lg:border-r border-[var(--rail-border)] px-6 py-7 lg:px-8 lg:py-10 flex flex-col justify-between">
         <div>
           <div className="flex items-center gap-3">
             <img src="/icon.svg" alt="" className="w-9 h-9 rounded-[8px]" />
             <div>
-              <div className="text-[16px] font-semibold tracking-tight text-white">SplitWiser</div>
-              <div className="text-[12px] text-[#8B98B1]">Shared expense ledger</div>
+              <div className="text-[16px] font-semibold tracking-tight text-[var(--text-inverse)]">SplitWiser</div>
+              <div className="text-[12px] text-[var(--rail-muted)]">Shared expense ledger</div>
             </div>
           </div>
 
-          <h1 className="text-[24px] lg:text-[26px] font-semibold tracking-[-0.02em] text-white mt-8 leading-snug">
+          <h1 className="text-[24px] lg:text-[26px] font-semibold tracking-[-0.02em] text-[var(--text-inverse)] mt-8 leading-snug">
             Clear balances, visible math, and confirmed settlements.
           </h1>
-          <p className="text-[14px] text-[#B8C4DA] mt-3 leading-relaxed">
+          <p className="text-[14px] text-[var(--rail-text-secondary)] mt-3 leading-relaxed">
             Split multi-currency expenses without hidden conversions, review full edit histories on every entry, and settle up with two-sided confirmation.
           </p>
 
-          <ul className="mt-7 space-y-3 text-[13px] text-[#CBD5E1]">
+          <ul className="mt-7 space-y-3 text-[13px] text-[var(--rail-text)]">
             <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] mt-2 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--series-0)] mt-2 shrink-0" />
               <span>Isolated per-currency ledgers with integer minor-unit precision</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0F766E] mt-2 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--series-1)] mt-2 shrink-0" />
               <span>Audit-grade before-and-after revision diffs on every edited expense</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#4F46E5] mt-2 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--series-2)] mt-2 shrink-0" />
               <span>Two-sided settlement confirmation with receive-only payout details</span>
             </li>
           </ul>
         </div>
 
-        <div className="mt-8 pt-5 border-t border-[#253252] flex items-center justify-between gap-3">
+        <div className="mt-8 pt-5 border-t border-[var(--rail-border)] flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onOpenDevInbox}
-            className="inline-flex items-center gap-2 text-[13px] font-medium text-[#E8EDF5] bg-[#1A233A] hover:bg-[#1E2942] border border-[#253252] rounded-[8px] px-3 py-2 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--rail-text)] bg-[var(--rail-surface)] hover:bg-[var(--rail-active)] border border-[var(--rail-border)] rounded-[8px] px-3 py-2 cursor-pointer transition-colors"
           >
-            <Inbox className="w-4 h-4 text-[#60A5FA]" />
+            <Inbox className="w-4 h-4 text-[var(--rail-info)]" />
             <span>Dev Mail Inbox</span>
             {devInboxCount > 0 && (
-              <span className="px-1.5 py-0.5 text-[12px] rounded-full bg-[#2563EB] text-white tabular leading-none">
+              <span className="px-1.5 py-0.5 text-[12px] rounded-full bg-[var(--accent)] text-[var(--text-inverse)] tabular leading-none">
                 {devInboxCount}
               </span>
             )}
           </button>
-          <span className="text-[12px] text-[#8B98B1]">Verified email &amp; password</span>
+          <span className="text-[12px] text-[var(--rail-muted)]">Verified email &amp; password</span>
         </div>
       </aside>
 
@@ -574,12 +574,12 @@ export function AuthScreen({
           {/* Email Verification Progress Banner */}
           {verifyingEmail && (
             <div className="panel p-5 flex items-center gap-3" role="status">
-              <RefreshCw className="w-5 h-5 text-[#2563EB] animate-spin shrink-0" />
+              <RefreshCw className="w-5 h-5 text-[var(--accent)] animate-spin shrink-0" />
               <div>
-                <p className="text-[14px] font-semibold text-[#0F172A]">
+                <p className="text-[14px] font-semibold text-[var(--text)]">
                   Verifying your email address...
                 </p>
-                <p className="text-[13px] text-[#526277] mt-0.5">
+                <p className="text-[13px] text-[var(--text-muted)] mt-0.5">
                   Activating your account and unlocking any pending group invitations.
                 </p>
               </div>
@@ -588,18 +588,18 @@ export function AuthScreen({
 
           {/* Email Verification Error Banner */}
           {tokenError && !verifyingEmail && (
-            <div className="notice-pending p-4" role="alert">
+            <div className="notice-warning p-4" role="alert">
               <div className="flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+                <AlertTriangle className="w-4 h-4 text-[var(--status-warning-icon)] shrink-0 mt-0.5" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-[#78350F]">
+                  <p className="text-[13px] font-semibold text-[var(--status-warning-text)]">
                     {tokenError.code === 'VERIFICATION_TOKEN_EXPIRED'
                       ? 'This verification link has expired'
                       : tokenError.code === 'VERIFICATION_TOKEN_USED'
                         ? 'This verification link was already used'
                         : 'Could not verify email link'}
                   </p>
-                  <p className="text-[13px] text-[#78350F] mt-1">{tokenError.message}</p>
+                  <p className="text-[13px] text-[var(--status-warning-text)] mt-1">{tokenError.message}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {tokenError.email && (
                       <button
@@ -636,33 +636,33 @@ export function AuthScreen({
               <div>
                 {inviteLoading ? (
                   <div className="py-6 flex items-center gap-3">
-                    <RefreshCw className="w-5 h-5 text-[#2563EB] animate-spin shrink-0" />
+                    <RefreshCw className="w-5 h-5 text-[var(--accent)] animate-spin shrink-0" />
                     <div>
-                      <p className="text-[14px] font-semibold text-[#0F172A]">
+                      <p className="text-[14px] font-semibold text-[var(--text)]">
                         Loading group invitation...
                       </p>
-                      <p className="text-[13px] text-[#526277] mt-0.5">
+                      <p className="text-[13px] text-[var(--text-muted)] mt-0.5">
                         Checking your invite details.
                       </p>
                     </div>
                   </div>
                 ) : inviteError ? (
                   <div>
-                    <div className="notice-pending p-4" role="alert">
+                    <div className="notice-warning p-4" role="alert">
                       <div className="flex items-start gap-2.5">
-                        <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-4 h-4 text-[var(--status-warning-icon)] shrink-0 mt-0.5" />
                         <div className="min-w-0 flex-1">
-                          <p className="text-[14px] font-semibold text-[#78350F]">
+                          <p className="text-[14px] font-semibold text-[var(--status-warning-text)]">
                             {inviteError.code === 'INVITE_TOKEN_EXPIRED'
                               ? 'This invitation link has expired'
                               : inviteError.code === 'INVITE_TOKEN_USED'
                                 ? 'This invitation link was already used'
                                 : 'Invalid invitation link'}
                           </p>
-                          <p className="text-[13px] text-[#78350F] mt-1 leading-relaxed">
+                          <p className="text-[13px] text-[var(--status-warning-text)] mt-1 leading-relaxed">
                             {inviteError.message}
                           </p>
-                          <p className="text-[12px] text-[#78350F] mt-2">
+                          <p className="text-[12px] text-[var(--status-warning-text)] mt-2">
                             Ask a member of the group to resend your invitation from Members &amp; Settings, or sign in if your account is already active.
                           </p>
                         </div>
@@ -684,20 +684,20 @@ export function AuthScreen({
                 ) : invitePreview ? (
                   <div>
                     <div className="notice-info p-3.5 flex items-start gap-2.5 mb-5">
-                      <Users className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+                      <Users className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" />
                       <div className="text-[13px] leading-snug">
-                        <span className="font-semibold text-[#1E3A8A]">
+                        <span className="font-semibold text-[var(--status-info-text)]">
                           {invitePreview.groupName
                             ? `You're invited to ${invitePreview.groupName}`
                             : 'You have a SplitWiser group invitation'}
                         </span>
-                        <div className="text-[12px] text-[#1E40AF] mt-0.5">
+                        <div className="text-[12px] text-[var(--status-info-fg)] mt-0.5">
                           Set your password below to verify your email and join right away.
                         </div>
                       </div>
                     </div>
 
-                    <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                    <h2 className="text-[18px] font-semibold text-[var(--text)]">
                       Accept invite &amp; set password
                     </h2>
 
@@ -705,7 +705,7 @@ export function AuthScreen({
                       <div>
                         <label
                           htmlFor="invite-email"
-                          className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                          className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
                         >
                           Invited email
                         </label>
@@ -715,14 +715,14 @@ export function AuthScreen({
                           value={invitePreview.email}
                           readOnly
                           disabled
-                          className="field-input bg-[#F9FAFC] text-[#526277] cursor-not-allowed"
+                          className="field-input bg-[var(--surface-subtle)] text-[var(--text-muted)] cursor-not-allowed"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor="invite-display-name"
-                          className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                          className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
                         >
                           Display name
                         </label>
@@ -741,7 +741,7 @@ export function AuthScreen({
                       <div>
                         <label
                           htmlFor="invite-password"
-                          className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                          className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
                         >
                           Password
                         </label>
@@ -758,7 +758,7 @@ export function AuthScreen({
                       <div>
                         <label
                           htmlFor="invite-confirm-password"
-                          className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                          className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
                         >
                           Confirm password
                         </label>
@@ -773,7 +773,7 @@ export function AuthScreen({
                       </div>
 
                       {formError && (
-                        <div className="notice-conflict px-3 py-2.5 text-[13px]" role="alert">
+                        <div className="notice-danger px-3 py-2.5 text-[13px]" role="alert">
                           {formError}
                         </div>
                       )}
@@ -807,27 +807,27 @@ export function AuthScreen({
             ) : resetToken ? (
               /* RESET PASSWORD MODE */
               <div>
-                <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                <h2 className="text-[18px] font-semibold text-[var(--text)]">
                   Set a new password
                 </h2>
-                <p className="text-[13px] text-[#526277] mt-1 leading-relaxed">
+                <p className="text-[13px] text-[var(--text-muted)] mt-1 leading-relaxed">
                   Choose a new password of at least 8 characters. All existing sessions will be signed out for security.
                 </p>
 
                 {resetTokenFailure ? (
                   <div className="mt-4 space-y-4">
-                    <div className="notice-pending p-4" role="alert">
+                    <div className="notice-warning p-4" role="alert">
                       <div className="flex items-start gap-2.5">
-                        <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-4 h-4 text-[var(--status-warning-icon)] shrink-0 mt-0.5" />
                         <div className="min-w-0 flex-1">
-                          <p className="text-[13px] font-semibold text-[#78350F]">
+                          <p className="text-[13px] font-semibold text-[var(--status-warning-text)]">
                             {resetTokenFailure.code === 'RESET_TOKEN_EXPIRED'
                               ? 'This reset link has expired'
                               : resetTokenFailure.code === 'RESET_TOKEN_USED'
                                 ? 'This reset link was already used'
                                 : 'Invalid password reset link'}
                           </p>
-                          <p className="text-[13px] text-[#78350F] mt-1">
+                          <p className="text-[13px] text-[var(--status-warning-text)] mt-1">
                             {resetTokenFailure.message}
                           </p>
                         </div>
@@ -869,7 +869,7 @@ export function AuthScreen({
                     <div>
                       <label
                         htmlFor="reset-new-password"
-                        className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                        className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
                       >
                         New password
                       </label>
@@ -886,7 +886,7 @@ export function AuthScreen({
                     <div>
                       <label
                         htmlFor="reset-confirm-password"
-                        className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                        className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
                       >
                         Confirm new password
                       </label>
@@ -901,7 +901,7 @@ export function AuthScreen({
                     </div>
 
                     {formError && (
-                      <div className="notice-conflict px-3 py-2.5 text-[13px]" role="alert">
+                      <div className="notice-danger px-3 py-2.5 text-[13px]" role="alert">
                         {formError}
                       </div>
                     )}
@@ -932,18 +932,18 @@ export function AuthScreen({
             ) : mode === 'verify-sent' && verifySentEmail ? (
               /* VERIFY YOUR EMAIL CONFIRMATION STATE */
               <div>
-                <div className="w-10 h-10 rounded-[8px] bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] flex items-center justify-center">
-                  <CheckCircle2 className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-[8px] bg-[var(--status-info-bg)] border border-[var(--status-info-border)] text-[var(--accent)] flex items-center justify-center">
+                  <Mail className="w-5 h-5" />
                 </div>
-                <h2 className="text-[18px] font-semibold text-[#0F172A] mt-4">
+                <h2 className="text-[18px] font-semibold text-[var(--text)] mt-4">
                   Verify your email
                 </h2>
-                <p className="text-[13px] text-[#334155] mt-1.5 leading-relaxed">
+                <p className="text-[13px] text-[var(--text-secondary)] mt-1.5 leading-relaxed">
                   We sent a single-use verification link to{' '}
-                  <strong className="font-semibold text-[#0F172A]">{verifySentEmail}</strong>.
+                  <strong className="font-semibold text-[var(--text)]">{verifySentEmail}</strong>.
                   Your groups and balances stay locked until you verify your email address.
                 </p>
-                <p className="text-[13px] text-[#526277] mt-2 leading-relaxed">
+                <p className="text-[13px] text-[var(--text-muted)] mt-2 leading-relaxed">
                   Once verified — even on another browser or device — return here and sign in with your email and password.
                 </p>
 
@@ -952,7 +952,7 @@ export function AuthScreen({
                 </div>
 
                 {formError && (
-                  <div className="notice-conflict px-3 py-2.5 text-[13px] mt-4" role="alert">
+                  <div className="notice-danger px-3 py-2.5 text-[13px] mt-4" role="alert">
                     {formError}
                   </div>
                 )}
@@ -1000,10 +1000,10 @@ export function AuthScreen({
             ) : mode === 'forgot' ? (
               /* FORGOT PASSWORD FORM */
               <div>
-                <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                <h2 className="text-[18px] font-semibold text-[var(--text)]">
                   Reset your password
                 </h2>
-                <p className="text-[13px] text-[#526277] mt-1 leading-relaxed">
+                <p className="text-[13px] text-[var(--text-muted)] mt-1 leading-relaxed">
                   Enter your email address and we will send a single-use password reset link valid for 1 hour.
                 </p>
 
@@ -1011,7 +1011,7 @@ export function AuthScreen({
                   <div>
                     <label
                       htmlFor="forgot-email"
-                      className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                      className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
                     >
                       Email address
                     </label>
@@ -1028,7 +1028,7 @@ export function AuthScreen({
                   </div>
 
                   {formError && (
-                    <div className="notice-conflict px-3 py-2.5 text-[13px]" role="alert">
+                    <div className="notice-danger px-3 py-2.5 text-[13px]" role="alert">
                       {formError}
                     </div>
                   )}
@@ -1058,15 +1058,15 @@ export function AuthScreen({
             ) : mode === 'forgot-sent' && forgotSentEmail ? (
               /* FORGOT PASSWORD SENT CONFIRMATION */
               <div>
-                <div className="w-10 h-10 rounded-[8px] bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] flex items-center justify-center">
-                  <CheckCircle2 className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-[8px] bg-[var(--status-info-bg)] border border-[var(--status-info-border)] text-[var(--accent)] flex items-center justify-center">
+                  <Mail className="w-5 h-5" />
                 </div>
-                <h2 className="text-[18px] font-semibold text-[#0F172A] mt-4">
+                <h2 className="text-[18px] font-semibold text-[var(--text)] mt-4">
                   Check your inbox
                 </h2>
-                <p className="text-[13px] text-[#334155] mt-1.5 leading-relaxed">
+                <p className="text-[13px] text-[var(--text-secondary)] mt-1.5 leading-relaxed">
                   If an active account exists for{' '}
-                  <strong className="font-semibold text-[#0F172A]">{forgotSentEmail}</strong>, we
+                  <strong className="font-semibold text-[var(--text)]">{forgotSentEmail}</strong>, we
                   sent a single-use password reset link. It expires in 1 hour.
                 </p>
 
@@ -1126,10 +1126,10 @@ export function AuthScreen({
 
                 {mode === 'signin' ? (
                   <div>
-                    <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                    <h2 className="text-[18px] font-semibold text-[var(--text)]">
                       Sign in to SplitWiser
                     </h2>
-                    <p className="text-[13px] text-[#526277] mt-1">
+                    <p className="text-[13px] text-[var(--text-muted)] mt-1">
                       Enter your verified email and password to open your groups.
                     </p>
 
@@ -1138,7 +1138,7 @@ export function AuthScreen({
                         className="notice-success p-3.5 mt-4 flex items-start gap-2.5 text-[13px]"
                         role="status"
                       >
-                        <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-[var(--status-success-fg)] shrink-0 mt-0.5" />
                         <span>
                           Password updated for{' '}
                           <strong className="font-semibold">{resetSuccessEmail}</strong>. Sign in
@@ -1158,14 +1158,14 @@ export function AuthScreen({
                     )}
 
                     {unverifiedEmail && (
-                      <div className="notice-pending p-4 mt-4" role="alert">
+                      <div className="notice-warning p-4 mt-4" role="alert">
                         <div className="flex items-start gap-2.5">
-                          <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+                          <AlertTriangle className="w-4 h-4 text-[var(--status-warning-icon)] shrink-0 mt-0.5" />
                           <div className="min-w-0 flex-1">
-                            <p className="text-[13px] font-semibold text-[#78350F]">
+                            <p className="text-[13px] font-semibold text-[var(--status-warning-text)]">
                               Verify your email to view groups
                             </p>
-                            <p className="text-[13px] text-[#78350F] mt-1 leading-relaxed">
+                            <p className="text-[13px] text-[var(--status-warning-text)] mt-1 leading-relaxed">
                               Your account (<strong>{unverifiedEmail}</strong>) must be verified
                               before signing in. Click the verification link in your email first.
                             </p>
@@ -1203,7 +1203,7 @@ export function AuthScreen({
                       <div>
                         <label
                           htmlFor="signin-email"
-                          className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                          className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
                         >
                           Email address
                         </label>
@@ -1223,7 +1223,7 @@ export function AuthScreen({
                         <div className="flex items-center justify-between gap-2 mb-1.5">
                           <label
                             htmlFor="signin-password"
-                            className="block text-[13px] font-medium text-[#334155]"
+                            className="block text-[13px] font-medium text-[var(--text-secondary)]"
                           >
                             Password
                           </label>
@@ -1235,7 +1235,7 @@ export function AuthScreen({
                               setUnverifiedEmail(null);
                               setMode('forgot');
                             }}
-                            className="text-[12px] font-medium text-[#2563EB] hover:text-[#1D4ED8] bg-transparent border-0 p-0 cursor-pointer"
+                            className="text-[12px] font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] bg-transparent border-0 p-0 cursor-pointer"
                           >
                             Forgot password?
                           </button>
@@ -1250,7 +1250,7 @@ export function AuthScreen({
                       </div>
 
                       {formError && (
-                        <div className="notice-conflict px-3 py-2.5 text-[13px]" role="alert">
+                        <div className="notice-danger px-3 py-2.5 text-[13px]" role="alert">
                           {formError}
                         </div>
                       )}
@@ -1268,10 +1268,10 @@ export function AuthScreen({
                   </div>
                 ) : (
                   <div>
-                    <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                    <h2 className="text-[18px] font-semibold text-[var(--text)]">
                       Create your account
                     </h2>
-                    <p className="text-[13px] text-[#526277] mt-1">
+                    <p className="text-[13px] text-[var(--text-muted)] mt-1">
                       We will send a verification email before activating your groups.
                     </p>
 
@@ -1279,9 +1279,9 @@ export function AuthScreen({
                       <div>
                         <label
                           htmlFor="register-display-name"
-                          className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                          className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
                         >
-                          Display name <span className="font-normal text-[#526277]">(optional)</span>
+                          Display name <span className="font-normal text-[var(--text-muted)]">(optional)</span>
                         </label>
                         <input
                           id="register-display-name"
@@ -1298,7 +1298,7 @@ export function AuthScreen({
                       <div>
                         <label
                           htmlFor="register-email"
-                          className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                          className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
                         >
                           Email address
                         </label>
@@ -1317,7 +1317,7 @@ export function AuthScreen({
                       <div>
                         <label
                           htmlFor="register-password"
-                          className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                          className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
                         >
                           Password
                         </label>
@@ -1334,7 +1334,7 @@ export function AuthScreen({
                       <div>
                         <label
                           htmlFor="register-confirm-password"
-                          className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                          className="block text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
                         >
                           Confirm password
                         </label>
@@ -1349,7 +1349,7 @@ export function AuthScreen({
                       </div>
 
                       {formError && (
-                        <div className="notice-conflict px-3 py-2.5 text-[13px]" role="alert">
+                        <div className="notice-danger px-3 py-2.5 text-[13px]" role="alert">
                           <div>{formError}</div>
                           {alreadyRegisteredError && (
                             <button
@@ -1384,17 +1384,17 @@ export function AuthScreen({
             <section className="panel p-5">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div>
-                  <h3 className="text-[14px] font-semibold text-[#0F172A]">
+                  <h3 className="text-[14px] font-semibold text-[var(--text)]">
                     Quick demo accounts
                   </h3>
-                  <p className="text-[12px] text-[#526277] mt-0.5">
+                  <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
                     One-tap sign-in for seeded groups and settlements{' '}
-                    <span className="mono text-[#334155]">(password: demo1234)</span>
+                    <span className="mono text-[var(--text-secondary)]">(password: demo1234)</span>
                   </p>
                 </div>
               </div>
 
-              <div className="divide-y divide-[#E3E8EF] border border-[#E3E8EF] rounded-[8px] overflow-hidden">
+              <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-[8px] overflow-hidden">
                 {DEMO_ACCOUNTS.map((acct) => {
                   const isBusy = demoBusyEmail === acct.email;
                   return (
@@ -1403,16 +1403,16 @@ export function AuthScreen({
                       type="button"
                       disabled={demoBusyEmail !== null}
                       onClick={() => void handleDemoClick(acct.email)}
-                      className="w-full px-3.5 py-2.5 bg-white hover:bg-[#F9FAFC] text-left flex items-center justify-between gap-3 cursor-pointer transition-colors disabled:opacity-50"
+                      className="w-full px-3.5 py-2.5 bg-[var(--surface)] hover:bg-[var(--surface-subtle)] text-left flex items-center justify-between gap-3 cursor-pointer transition-colors disabled:opacity-50"
                     >
                       <div className="min-w-0">
-                        <div className="text-[13px] font-medium text-[#0F172A] truncate">
+                        <div className="text-[13px] font-medium text-[var(--text)] truncate">
                           {acct.name}{' '}
-                          <span className="text-[12px] font-normal text-[#526277]">
+                          <span className="text-[12px] font-normal text-[var(--text-muted)]">
                             ({acct.email})
                           </span>
                         </div>
-                        <div className="text-[12px] text-[#526277] truncate mt-0.5">
+                        <div className="text-[12px] text-[var(--text-muted)] truncate mt-0.5">
                           {acct.role}
                         </div>
                       </div>

@@ -471,12 +471,12 @@ export function App() {
   // Bootstrapping splash
   if (authBootstrapping) {
     return (
-      <div className="min-h-screen bg-[#F6F8FB] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center p-6">
         <div className="panel px-6 py-5 flex items-center gap-3">
           <img src="/icon.svg" alt="" className="w-7 h-7 rounded-[6px]" />
           <div>
-            <div className="text-[14px] font-semibold text-[#0F172A]">SplitWiser</div>
-            <div className="text-[12px] text-[#526277]">Loading your shared ledger...</div>
+            <div className="text-[14px] font-semibold text-[var(--text)]">SplitWiser</div>
+            <div className="text-[12px] text-[var(--text-muted)]">Loading your shared ledger...</div>
           </div>
         </div>
       </div>
@@ -488,7 +488,7 @@ export function App() {
     return (
       <>
         {!isOnline && (
-          <div className="bg-[#FFFBEB] border-b border-[#FDE68A] px-4 py-2 text-[12px] text-[#78350F] flex items-center justify-center gap-2">
+          <div className="bg-[var(--status-warning-bg)] border-b border-[var(--status-warning-border)] px-4 py-2 text-[12px] text-[var(--status-warning-text)] flex items-center justify-center gap-2">
             <WifiOff className="w-3.5 h-3.5" />
             <span>You are offline. Reconnect to sign in or sync your ledger.</span>
           </div>
@@ -559,7 +559,7 @@ export function App() {
           {!isOnline && (
             <div
               role="status"
-              className="bg-[#FFFBEB] border-b border-[#FDE68A] px-4 py-2 text-[12px] text-[#78350F] flex items-center justify-center gap-2 shrink-0"
+              className="bg-[var(--status-warning-bg)] border-b border-[var(--status-warning-border)] px-4 py-2 text-[12px] text-[var(--status-warning-text)] flex items-center justify-center gap-2 shrink-0"
             >
               <WifiOff className="w-3.5 h-3.5 shrink-0" />
               <span>
@@ -579,13 +579,13 @@ export function App() {
             ) : !selectedGroupId ? (
               <div className="flex-1 flex items-center justify-center p-6">
                 <div className="panel p-8 max-w-md w-full text-center">
-                  <div className="w-11 h-11 rounded-[10px] bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] mx-auto flex items-center justify-center mb-4">
+                  <div className="w-11 h-11 rounded-[10px] bg-[var(--accent-tint)] border border-[var(--accent-border)] text-[var(--accent)] mx-auto flex items-center justify-center mb-4">
                     <Users className="w-5 h-5" />
                   </div>
-                  <h1 className="text-[18px] font-semibold text-[#0F172A]">
+                  <h1 className="text-[18px] font-semibold text-[var(--text)]">
                     Create your first group
                   </h1>
-                  <p className="text-[13px] text-[#526277] mt-1.5 leading-relaxed">
+                  <p className="text-[13px] text-[var(--text-muted)] mt-1.5 leading-relaxed">
                     Track trip expenses, apartment bills, or shared dinners with crystal-clear balances and edit history.
                   </p>
                   <button
@@ -600,7 +600,7 @@ export function App() {
               </div>
             ) : groupError && !groupDetail ? (
               <div className="max-w-[720px] w-full mx-auto p-6">
-                <div className="notice-conflict p-4 text-[13px] flex items-center justify-between gap-3">
+                <div className="notice-danger p-4 text-[13px] flex items-center justify-between gap-3">
                   <span>{groupError}</span>
                   <button
                     type="button"
@@ -612,7 +612,7 @@ export function App() {
                 </div>
               </div>
             ) : !groupDetail ? (
-              <div className="flex-1 flex items-center justify-center p-8 text-[13px] text-[#526277]">
+              <div className="flex-1 flex items-center justify-center p-8 text-[13px] text-[var(--text-muted)]">
                 Loading group ledger...
               </div>
             ) : (

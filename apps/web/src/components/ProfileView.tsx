@@ -223,10 +223,10 @@ export function ProfileView({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[20px] font-semibold text-[#0F172A] tracking-[-0.02em]">
+          <h1 className="text-[20px] font-semibold text-[var(--text)] tracking-[-0.02em]">
             My Payouts &amp; Profile
           </h1>
-          <p className="text-[13px] text-[#526277] mt-0.5">
+          <p className="text-[13px] text-[var(--text-muted)] mt-0.5">
             Manage your display name and receive-only payout details visible to your group members
           </p>
         </div>
@@ -238,10 +238,10 @@ export function ProfileView({
 
       {/* Account Profile Panel */}
       <section className="panel p-5">
-        <h2 className="text-[15px] font-semibold text-[#0F172A]">Account details</h2>
+        <h2 className="text-[15px] font-semibold text-[var(--text)]">Account details</h2>
         <form onSubmit={handleSaveName} className="mt-4 grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
           <div>
-            <label htmlFor="profile-email" className="block text-[12px] font-medium text-[#526277] mb-1">
+            <label htmlFor="profile-email" className="block text-[12px] font-medium text-[var(--text-muted)] mb-1">
               Email address
             </label>
             <input
@@ -249,12 +249,12 @@ export function ProfileView({
               type="email"
               value={user.email}
               disabled
-              className="field-input bg-[#F9FAFC] text-[#526277]"
+              className="field-input bg-[var(--surface-subtle)] text-[var(--text-muted)]"
             />
           </div>
 
           <div>
-            <label htmlFor="profile-display-name" className="block text-[12px] font-medium text-[#526277] mb-1">
+            <label htmlFor="profile-display-name" className="block text-[12px] font-medium text-[var(--text-muted)] mb-1">
               Display name
             </label>
             <input
@@ -277,7 +277,7 @@ export function ProfileView({
           </button>
         </form>
         {nameError && (
-          <div className="notice-conflict px-3 py-2 text-[13px] mt-3" role="alert">
+          <div className="notice-danger px-3 py-2 text-[13px] mt-3" role="alert">
             {nameError}
           </div>
         )}
@@ -285,12 +285,12 @@ export function ProfileView({
 
       {/* Payout Methods Section */}
       <section className="panel overflow-hidden">
-        <div className="p-5 border-b border-[#E3E8EF] flex flex-wrap items-center justify-between gap-3">
+        <div className="p-5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-[15px] font-semibold text-[#0F172A]">
+            <h2 className="text-[15px] font-semibold text-[var(--text)]">
               Receive-only payout methods
             </h2>
-            <p className="text-[12px] text-[#526277] mt-0.5">
+            <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
               Shown to fellow group members on the Settle Up screen for one-tap copying
             </p>
           </div>
@@ -301,18 +301,18 @@ export function ProfileView({
         </div>
 
         {/* Mandatory FR-PAY-03 Persistent Safety Notice */}
-        <div className="px-5 py-3.5 bg-[#FFFBEB] border-b border-[#FDE68A] flex items-start gap-2.5">
-          <ShieldAlert className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
-          <p className="text-[12px] text-[#78350F] leading-relaxed">
+        <div className="px-5 py-3.5 bg-[var(--status-warning-bg)] border-b border-[var(--status-warning-border)] flex items-start gap-2.5">
+          <ShieldAlert className="w-4 h-4 text-[var(--status-warning-icon)] shrink-0 mt-0.5" />
+          <p className="text-[12px] text-[var(--status-warning-text)] leading-relaxed">
             <strong>Receive-only details:</strong> Add receive-only payment details so friends know where to send money. Never enter credit/debit card numbers, CVVs, PINs, or passwords.
           </p>
         </div>
 
         {/* Add / Edit Inline Panel */}
         {formOpen && (
-          <form onSubmit={handleSavePayout} className="p-5 bg-[#F9FAFC] border-b border-[#E3E8EF] space-y-4">
+          <form onSubmit={handleSavePayout} className="p-5 bg-[var(--surface-subtle)] border-b border-[var(--border)] space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-[14px] font-semibold text-[#0F172A]">
+              <h3 className="text-[14px] font-semibold text-[var(--text)]">
                 {editingId ? 'Edit payout method' : 'New payout method'}
               </h3>
               <button
@@ -330,7 +330,7 @@ export function ProfileView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label htmlFor="pm-type" className="block text-[12px] font-medium text-[#334155] mb-1">
+                <label htmlFor="pm-type" className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
                   Method type
                 </label>
                 <select
@@ -350,7 +350,7 @@ export function ProfileView({
               </div>
 
               <div>
-                <label htmlFor="pm-holder" className="block text-[12px] font-medium text-[#334155] mb-1">
+                <label htmlFor="pm-holder" className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
                   Account holder name
                 </label>
                 <input
@@ -366,7 +366,7 @@ export function ProfileView({
               </div>
 
               <div className="sm:col-span-2">
-                <label htmlFor="pm-identifier" className="block text-[12px] font-medium text-[#334155] mb-1">
+                <label htmlFor="pm-identifier" className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
                   Account number / IBAN / handle / phone
                 </label>
                 <input
@@ -382,7 +382,7 @@ export function ProfileView({
               </div>
 
               <div>
-                <label htmlFor="pm-institution" className="block text-[12px] font-medium text-[#334155] mb-1">
+                <label htmlFor="pm-institution" className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
                   Bank / provider name (optional)
                 </label>
                 <input
@@ -397,7 +397,7 @@ export function ProfileView({
               </div>
 
               <div>
-                <label htmlFor="pm-label" className="block text-[12px] font-medium text-[#334155] mb-1">
+                <label htmlFor="pm-label" className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
                   Short label (optional)
                 </label>
                 <input
@@ -412,7 +412,7 @@ export function ProfileView({
               </div>
 
               <div className="sm:col-span-2">
-                <label htmlFor="pm-notes" className="block text-[12px] font-medium text-[#334155] mb-1">
+                <label htmlFor="pm-notes" className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
                   Transfer notes (optional)
                 </label>
                 <input
@@ -427,18 +427,18 @@ export function ProfileView({
               </div>
             </div>
 
-            <label className="inline-flex items-center gap-2 text-[13px] text-[#334155] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-[13px] text-[var(--text-secondary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={form.isPreferred}
                 onChange={(e) => setForm((f) => ({ ...f, isPreferred: e.target.checked }))}
-                className="w-4 h-4 accent-[#2563EB]"
+                className="w-4 h-4 accent-[var(--accent)]"
               />
               <span>Mark as my preferred payout method</span>
             </label>
 
             {payoutFormError && (
-              <div className="notice-conflict px-3 py-2 text-[13px]" role="alert">
+              <div className="notice-danger px-3 py-2 text-[13px]" role="alert">
                 {payoutFormError}
               </div>
             )}
@@ -464,38 +464,38 @@ export function ProfileView({
         {/* Saved Payout Methods List */}
         <div>
           {loadingMethods && (
-            <div className="p-8 text-center text-[13px] text-[#526277]">
+            <div className="p-8 text-center text-[13px] text-[var(--text-muted)]">
               Loading your payout methods...
             </div>
           )}
 
           {methodsError && (
             <div className="p-5">
-              <div className="notice-conflict p-3 text-[13px]">{methodsError}</div>
+              <div className="notice-danger p-3 text-[13px]">{methodsError}</div>
             </div>
           )}
 
           {!loadingMethods && !methodsError && methods.length === 0 && (
             <div className="px-6 py-12 text-center">
-              <div className="w-10 h-10 rounded-[8px] bg-[#F1F5F9] border border-[#E2E8F0] text-[#526277] mx-auto flex items-center justify-center mb-3">
+              <div className="w-10 h-10 rounded-[8px] bg-[var(--neutral-bg)] border border-[var(--neutral-border)] text-[var(--text-muted)] mx-auto flex items-center justify-center mb-3">
                 <Landmark className="w-5 h-5" />
               </div>
-              <p className="text-[14px] font-medium text-[#0F172A]">No payout methods yet</p>
-              <p className="text-[13px] text-[#526277] mt-1 max-w-sm mx-auto">
+              <p className="text-[14px] font-medium text-[var(--text)]">No payout methods yet</p>
+              <p className="text-[13px] text-[var(--text-muted)] mt-1 max-w-sm mx-auto">
                 Add your IBAN, Venmo, GCash, Easypaisa, PayPal, Wise, UPI, or local wallet so friends can pay you back with one tap.
               </p>
             </div>
           )}
 
           {!loadingMethods && methods.length > 0 && (
-            <div className="divide-y divide-[#E3E8EF]">
+            <div className="divide-y divide-[var(--border)]">
               {methods.map((m) => {
                 const isBusy = busyMethodId === m.id;
                 return (
                   <div key={m.id} className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[14px] font-semibold text-[#0F172A]">
+                        <span className="text-[14px] font-semibold text-[var(--text)]">
                           {m.label || PAYOUT_METHOD_LABELS[m.methodType]}
                         </span>
                         <span className="pill pill-neutral">
@@ -509,30 +509,30 @@ export function ProfileView({
                         )}
                       </div>
 
-                      <div className="mt-2 inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] bg-[#F9FAFC] border border-[#E3E8EF] max-w-full">
-                        <span className="mono text-[13px] text-[#0F172A] break-all">
+                      <div className="mt-2 inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] bg-[var(--surface-subtle)] border border-[var(--border)] max-w-full">
+                        <span className="mono text-[13px] text-[var(--text)] break-all">
                           {m.accountIdentifier}
                         </span>
                         <button
                           type="button"
                           onClick={() => void handleCopy(m)}
-                          className="text-[#526277] hover:text-[#0F172A] shrink-0 cursor-pointer"
+                          className="text-[var(--text-muted)] hover:text-[var(--text)] shrink-0 cursor-pointer"
                           aria-label="Copy account identifier"
                         >
                           {copiedId === m.id ? (
-                            <Check className="w-3.5 h-3.5 text-[#047857]" />
+                            <Check className="w-3.5 h-3.5 text-[var(--status-success-fg)]" />
                           ) : (
                             <Copy className="w-3.5 h-3.5" />
                           )}
                         </button>
                       </div>
 
-                      <div className="text-[12px] text-[#526277] mt-1.5">
+                      <div className="text-[12px] text-[var(--text-muted)] mt-1.5">
                         Holder: {m.accountHolderName}
                         {m.institutionName ? ` · ${m.institutionName}` : ''}
                       </div>
                       {m.notes && (
-                        <p className="text-[12px] text-[#334155] mt-1">{m.notes}</p>
+                        <p className="text-[12px] text-[var(--text-secondary)] mt-1">{m.notes}</p>
                       )}
                     </div>
 

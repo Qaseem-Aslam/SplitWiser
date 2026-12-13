@@ -386,17 +386,17 @@ export function GroupWorkspace({
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-[20px] sm:text-[22px] font-semibold text-[#0F172A] tracking-[-0.02em] leading-tight">
+              <h1 className="text-[20px] sm:text-[22px] font-semibold text-[var(--text)] tracking-[-0.02em] leading-tight">
                 {group.name}
               </h1>
               <span className="pill pill-neutral tabular">{group.defaultCurrency}</span>
-              {group.isArchived && <span className="pill pill-pending">Archived · Read-only</span>}
+              {group.isArchived && <span className="pill pill-neutral">Archived · Read-only</span>}
               {group.isArchived && hasUnsettled && (
-                <span className="pill pill-owe">Has unsettled balances</span>
+                <span className="pill pill-warning">Has unsettled balances</span>
               )}
             </div>
 
-            <div className="mt-1.5 flex items-center gap-3 text-[12px] text-[#526277] flex-wrap">
+            <div className="mt-1.5 flex items-center gap-3 text-[12px] text-[var(--text-muted)] flex-wrap">
               <span className="inline-flex items-center gap-1 tabular">
                 <Users className="w-3.5 h-3.5" />
                 {members.length} active member{members.length === 1 ? '' : 's'}
@@ -409,7 +409,7 @@ export function GroupWorkspace({
                 type="button"
                 disabled={refreshing}
                 onClick={() => void onRefresh()}
-                className="inline-flex items-center gap-1 text-[#2563EB] hover:underline font-medium cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline font-medium cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
                 <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
@@ -452,11 +452,7 @@ export function GroupWorkspace({
                     ? 'Minimizing transfers per currency — click to switch to pairwise balances'
                     : 'Showing direct pairwise balances — click to enable simplified debts'
               }
-              className={`inline-flex items-center justify-between sm:justify-start gap-2.5 px-3 py-1.5 min-h-[44px] sm:min-h-[32px] w-full sm:w-auto rounded-[6px] border text-[12px] font-medium transition-colors ${
-                group.simplifyDebts
-                  ? 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8] hover:bg-[#DBEAFE]'
-                  : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9]'
-              } ${group.isArchived ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer'} disabled:opacity-60`}
+              className={`simplify-toggle w-full sm:w-auto ${group.simplifyDebts ? 'is-on' : ''}`}
             >
               <span className="inline-flex items-center gap-1.5">
                 <GitMerge className="w-3.5 h-3.5 shrink-0" />
@@ -468,27 +464,18 @@ export function GroupWorkspace({
                       : 'Simplified debts off'}
                 </span>
               </span>
-              <span
-                aria-hidden="true"
-                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                  group.simplifyDebts ? 'bg-[#2563EB]' : 'bg-[#94A3B8]'
-                }`}
-              >
-                <span
-                  className={`inline-block h-3 w-3 rounded-full bg-white transition-transform ${
-                    group.simplifyDebts ? 'translate-x-3.5' : 'translate-x-0.5'
-                  }`}
-                />
+              <span aria-hidden="true" className="simplify-switch">
+                <span className="simplify-switch-thumb" />
               </span>
             </button>
           </div>
         </div>
 
         {/* Isolated Per-Currency Net Position Strip (Zero FX Conversion) */}
-        <div className="mt-4 pt-4 border-t border-[#E3E8EF] flex items-center gap-2 flex-wrap">
-          <span className="text-[12px] font-medium text-[#526277] mr-1">Your net balance:</span>
+        <div className="mt-4 pt-4 border-t border-[var(--border)] flex items-center gap-2 flex-wrap">
+          <span className="text-[12px] font-medium text-[var(--text-muted)] mr-1">Your net balance:</span>
           {myCurrencyBalances.length === 0 && corruptedCurrencies.length === 0 ? (
-            <span className="pill pill-owed">
+            <span className="pill pill-settled">
               <Check className="w-3.5 h-3.5" />
               All settled up
             </span>
@@ -511,7 +498,7 @@ export function GroupWorkspace({
                   type="button"
                   onClick={() => setActiveTab('balances')}
                   title={b.integrityError ?? undefined}
-                  className="pill pill-pending cursor-pointer"
+                  className="pill pill-danger cursor-pointer"
                 >
                   <AlertTriangle className="w-3.5 h-3.5" />
                   <span>{b.currencyCode} balance issue</span>
@@ -524,16 +511,16 @@ export function GroupWorkspace({
 
       {/* Pinned Pending Confirmations Banner (FR-SET-03) */}
       {pendingSettlements.length > 0 && (
-        <section aria-label="Pending settlement confirmations" className="notice-pending p-4 space-y-3">
+        <section aria-label="Pending settlement confirmations" className="notice-warning p-4 space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0" />
-              <h2 className="text-[14px] font-semibold text-[#78350F]">
+              <AlertTriangle className="w-4 h-4 text-[var(--status-warning-icon)] shrink-0" />
+              <h2 className="text-[14px] font-semibold text-[var(--status-warning-text)]">
                 Pending settlement confirmation{pendingSettlements.length === 1 ? '' : 's'} (
                 {pendingSettlements.length})
               </h2>
             </div>
-            <span className="text-[12px] text-[#92400E]">
+            <span className="text-[12px] text-[var(--status-warning-fg)]">
               Balances update only after counterparty confirmation
             </span>
           </div>
@@ -551,15 +538,15 @@ export function GroupWorkspace({
               return (
                 <div
                   key={s.id}
-                  className="bg-white border border-[#FDE68A] rounded-[8px] p-3.5 space-y-2.5"
+                  className="bg-[var(--surface)] border border-[var(--status-warning-border)] rounded-[8px] p-3.5 space-y-2.5"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[14px] font-semibold text-[#0F172A] tabular">
+                        <span className="text-[14px] font-semibold text-[var(--text)] tabular">
                           {formatMinorUnits(s.amount, s.currencyCode)}
                         </span>
-                        <span className="text-[13px] text-[#334155]">
+                        <span className="text-[13px] text-[var(--text-secondary)]">
                           {memberName(s.fromUserId)} → {memberName(s.toUserId)}
                         </span>
                         <span className="pill pill-neutral">
@@ -574,7 +561,7 @@ export function GroupWorkspace({
                         </span>
                       </div>
 
-                      <div className="text-[12px] text-[#526277] mt-1">
+                      <div className="text-[12px] text-[var(--text-muted)] mt-1">
                         Recorded by {memberName(s.initiatedBy)} on {formatDateTime(s.createdAt)}
                         {s.note ? ` · "${s.note}"` : ''}
                       </div>
@@ -609,7 +596,7 @@ export function GroupWorkspace({
 
                       {isInitiator && !group.isArchived && (
                         <>
-                          <span className="pill pill-pending">
+                          <span className="pill pill-warning">
                             Awaiting {memberFullName(counterpartyId)}
                           </span>
                           <button
@@ -624,7 +611,7 @@ export function GroupWorkspace({
                       )}
 
                       {!isInitiator && !isCounterparty && (
-                        <span className="pill pill-pending">
+                        <span className="pill pill-warning">
                           Awaiting {memberFullName(counterpartyId)}
                         </span>
                       )}
@@ -632,7 +619,7 @@ export function GroupWorkspace({
                   </div>
 
                   {isRejecting && (
-                    <div className="pt-2.5 border-t border-[#E3E8EF] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div className="pt-2.5 border-t border-[var(--border)] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                       <input
                         type="text"
                         maxLength={250}
@@ -673,7 +660,7 @@ export function GroupWorkspace({
 
       {/* Main Tabbed Workbench Panel */}
       <section className="panel overflow-hidden">
-        <div className="px-4 sm:px-5 pt-1 bg-white">
+        <div className="px-4 sm:px-5 pt-1 bg-[var(--surface)]">
           <div className="tab-bar" role="tablist" aria-label="Group sections">
             <button
               type="button"
@@ -684,7 +671,7 @@ export function GroupWorkspace({
             >
               <Receipt className="w-4 h-4" />
               <span>Expenses</span>
-              <span className="text-[12px] text-[#526277] tabular">({expenses.length})</span>
+              <span className="text-[12px] text-[var(--text-muted)] tabular">({expenses.length})</span>
             </button>
 
             <button
@@ -707,7 +694,7 @@ export function GroupWorkspace({
             >
               <Activity className="w-4 h-4" />
               <span>Activity</span>
-              <span className="text-[12px] text-[#526277] tabular">({activities.length})</span>
+              <span className="text-[12px] text-[var(--text-muted)] tabular">({activities.length})</span>
             </button>
 
             <button
@@ -726,16 +713,16 @@ export function GroupWorkspace({
         {/* TAB 1: EXPENSES */}
         {activeTab === 'expenses' && (
           <div>
-            <div className="px-4 sm:px-5 py-2.5 bg-[#F9FAFC] border-b border-[#E3E8EF] flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-[12px] text-[#526277]">
+            <div className="px-4 sm:px-5 py-2.5 bg-[var(--surface-subtle)] border-b border-[var(--border)] flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-[12px] text-[var(--text-muted)]">
                 Select any expense to inspect shares and full edit history
               </span>
-              <label className="inline-flex items-center gap-2 text-[12px] text-[#334155] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-[12px] text-[var(--text-secondary)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeDeleted}
                   onChange={(e) => onToggleIncludeDeleted(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-[#2563EB]"
+                  className="w-3.5 h-3.5 accent-[var(--accent)]"
                 />
                 <span>Show deleted expenses</span>
               </label>
@@ -743,11 +730,11 @@ export function GroupWorkspace({
 
             {expenses.length === 0 ? (
               <div className="px-6 py-14 text-center">
-                <div className="w-10 h-10 rounded-[8px] bg-[#F1F5F9] border border-[#E2E8F0] text-[#526277] mx-auto flex items-center justify-center mb-3">
+                <div className="w-10 h-10 rounded-[8px] bg-[var(--neutral-bg)] border border-[var(--neutral-border)] text-[var(--text-muted)] mx-auto flex items-center justify-center mb-3">
                   <Receipt className="w-5 h-5" />
                 </div>
-                <p className="text-[14px] font-medium text-[#0F172A]">No expenses yet</p>
-                <p className="text-[13px] text-[#526277] mt-1 max-w-xs mx-auto">
+                <p className="text-[14px] font-medium text-[var(--text)]">No expenses yet</p>
+                <p className="text-[13px] text-[var(--text-muted)] mt-1 max-w-xs mx-auto">
                   Add your first shared expense in {group.defaultCurrency} or any other currency.
                 </p>
                 {!group.isArchived && (
@@ -785,21 +772,21 @@ export function GroupWorkspace({
                             <span
                               className={`text-[14px] font-semibold leading-snug ${
                                 expense.isDeleted
-                                  ? 'line-through text-[#526277]'
-                                  : 'text-[#0F172A]'
+                                  ? 'line-through text-[var(--text-muted)]'
+                                  : 'text-[var(--text)]'
                               }`}
                             >
                               {expense.title}
                             </span>
                             {expense.isDeleted && (
-                              <span className="pill pill-owe">Deleted</span>
+                              <span className="pill pill-neutral">Deleted</span>
                             )}
                             {!expense.isDeleted && expense.version > 1 && (
-                              <span className="pill pill-pending">Edited</span>
+                              <span className="pill pill-neutral">Edited</span>
                             )}
                           </div>
 
-                          <div className="mt-1 flex items-center gap-2 text-[12px] text-[#526277] flex-wrap tabular">
+                          <div className="mt-1 flex items-center gap-2 text-[12px] text-[var(--text-muted)] flex-wrap tabular">
                             <span>{formatShortDate(expense.expenseDate)}</span>
                             <span>·</span>
                             <span>{payerLabel}</span>
@@ -811,24 +798,24 @@ export function GroupWorkspace({
                         </div>
 
                         <div className="text-right shrink-0 tabular">
-                          <div className="text-[14px] font-semibold text-[#0F172A]">
+                          <div className="text-[14px] font-semibold text-[var(--text)]">
                             {formatMinorUnits(expense.totalAmount, expense.currencyCode)}
                           </div>
                           <div className="text-[12px] mt-0.5 font-medium">
                             {expense.isDeleted ? (
-                              <span className="text-[#526277]">Excluded</span>
+                              <span className="text-[var(--text-muted)]">Excluded</span>
                             ) : !involved ? (
-                              <span className="text-[#526277]">Not involved</span>
+                              <span className="text-[var(--text-muted)]">Not involved</span>
                             ) : myNet > 0 ? (
-                              <span className="text-[#047857]">
+                              <span className="text-[var(--fin-credit-fg)]">
                                 You lent {formatMinorUnits(myNet, expense.currencyCode)}
                               </span>
                             ) : myNet < 0 ? (
-                              <span className="text-[#BE123C]">
+                              <span className="text-[var(--fin-debt-fg)]">
                                 You borrowed {formatMinorUnits(Math.abs(myNet), expense.currencyCode)}
                               </span>
                             ) : (
-                              <span className="text-[#526277]">Settled</span>
+                              <span className="text-[var(--text-muted)]">Settled</span>
                             )}
                           </div>
                         </div>
@@ -856,7 +843,7 @@ export function GroupWorkspace({
                             );
                           })}
                         </div>
-                        <span className="text-[12px] text-[#526277] tabular shrink-0">
+                        <span className="text-[12px] text-[var(--text-muted)] tabular shrink-0">
                           {expense.currencyCode}
                         </span>
                       </div>
@@ -872,12 +859,12 @@ export function GroupWorkspace({
         {activeTab === 'balances' && (
           <div className="p-4 sm:p-5 space-y-5">
             {/* Simplify Debts Toggle Bar */}
-            <div className="rounded-[8px] border border-[#E3E8EF] bg-[#F9FAFC] p-3.5 flex items-center justify-between gap-4">
+            <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5 flex items-center justify-between gap-4">
               <div>
-                <div className="text-[13px] font-semibold text-[#0F172A]">
+                <div className="text-[13px] font-semibold text-[var(--text)]">
                   Simplify Debts ({group.simplifyDebts ? 'ON' : 'OFF'})
                 </div>
-                <p className="text-[12px] text-[#526277] mt-0.5">
+                <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
                   {group.simplifyDebts
                     ? 'Minimizes the number of transfers within each currency without changing anyone’s net balance.'
                     : 'Shows exact pairwise debts between every pair of members per currency.'}
@@ -898,8 +885,8 @@ export function GroupWorkspace({
 
             {balances.length === 0 ? (
               <div className="py-10 text-center">
-                <p className="text-[14px] font-medium text-[#0F172A]">No balances to display</p>
-                <p className="text-[13px] text-[#526277] mt-1">
+                <p className="text-[14px] font-medium text-[var(--text)]">No balances to display</p>
+                <p className="text-[13px] text-[var(--text-muted)] mt-1">
                   Add an expense to see per-currency balances and suggested settlements.
                 </p>
               </div>
@@ -911,29 +898,27 @@ export function GroupWorkspace({
                   return (
                     <div
                       key={breakdown.currencyCode}
-                      className="rounded-[10px] border border-[#E3E8EF] bg-white overflow-hidden"
+                      className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] overflow-hidden"
                     >
-                      <div className="px-4 py-3 bg-[#F9FAFC] border-b border-[#E3E8EF] flex items-center justify-between gap-2">
+                      <div className="px-4 py-3 bg-[var(--surface-subtle)] border-b border-[var(--border)] flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="text-[14px] font-semibold text-[#0F172A] tabular">
+                          <span className="text-[14px] font-semibold text-[var(--text)] tabular">
                             {breakdown.currencyCode} ledger
                           </span>
                           {hasIntegrityError ? (
-                            <span className="pill pill-pending">
+                            <span className="pill pill-danger">
                               <AlertTriangle className="w-3 h-3" />
                               Data issue
                             </span>
+                          ) : breakdown.isSettled ? (
+                            <span className="pill pill-settled">
+                              <Check className="w-3 h-3" />
+                              Settled
+                            </span>
                           ) : (
-                            <span
-                              className={`pill ${
-                                breakdown.isSettled ? 'pill-owed' : 'pill-neutral'
-                              }`}
-                            >
-                              {breakdown.isSettled
-                                ? 'Settled'
-                                : `${breakdown.activeTransfers.length} transfer${
-                                    breakdown.activeTransfers.length === 1 ? '' : 's'
-                                  }`}
+                            <span className="pill pill-neutral">
+                              {breakdown.activeTransfers.length} transfer
+                              {breakdown.activeTransfers.length === 1 ? '' : 's'}
                             </span>
                           )}
                         </div>
@@ -947,7 +932,7 @@ export function GroupWorkspace({
                                 [breakdown.currencyCode]: !prev[breakdown.currencyCode],
                               }))
                             }
-                            className="btn btn-ghost btn-sm text-[#2563EB]"
+                            className="btn btn-ghost btn-sm text-[var(--accent)]"
                           >
                             <HelpCircle className="w-3.5 h-3.5" />
                             <span>How is this calculated?</span>
@@ -962,16 +947,16 @@ export function GroupWorkspace({
 
                       {hasIntegrityError ? (
                         <div className="p-4">
-                          <div className="notice-pending p-4 flex items-start gap-2.5" role="alert">
-                            <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+                          <div className="notice-danger p-4 flex items-start gap-2.5" role="alert">
+                            <AlertTriangle className="w-4 h-4 text-[var(--status-danger-fg)] shrink-0 mt-0.5" />
                             <div className="space-y-1 text-[13px]">
-                              <div className="font-semibold text-[#78350F]">
+                              <div className="font-semibold text-[var(--status-danger-text)]">
                                 Unable to reconcile {breakdown.currencyCode} balances
                               </div>
-                              <p className="text-[12px] text-[#78350F] leading-relaxed">
+                              <p className="text-[12px] text-[var(--status-danger-text)] leading-relaxed">
                                 {breakdown.integrityError}
                               </p>
-                              <p className="text-[12px] text-[#92400E] leading-relaxed">
+                              <p className="text-[12px] text-[var(--status-danger-text)] leading-relaxed">
                                 Other currencies in this group are unaffected. Review or edit recent{' '}
                                 {breakdown.currencyCode} expenses to resolve this discrepancy.
                               </p>
@@ -981,12 +966,12 @@ export function GroupWorkspace({
                       ) : (
                         <>
                           {/* Member Net Positions */}
-                          <div className="p-4 border-b border-[#E3E8EF]">
+                          <div className="p-4 border-b border-[var(--border)]">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                               {breakdown.memberBalances.map((mb) => (
                                 <div
                                   key={mb.userId}
-                                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-[8px] border border-[#E3E8EF] bg-[#F9FAFC]"
+                                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface-subtle)]"
                                 >
                                   <span className="flex items-center gap-2 min-w-0">
                                     <span
@@ -995,21 +980,21 @@ export function GroupWorkspace({
                                         backgroundColor: getMemberColor(mb.userId, allMembers),
                                       }}
                                     />
-                                    <span className="text-[13px] font-medium text-[#0F172A] truncate">
+                                    <span className="text-[13px] font-medium text-[var(--text)] truncate">
                                       {memberName(mb.userId)}
                                     </span>
                                   </span>
 
                                   {mb.netMinor > 0 ? (
-                                    <span className="text-[13px] font-semibold text-[#047857] tabular shrink-0">
+                                    <span className="text-[13px] font-semibold text-[var(--fin-credit-fg)] tabular shrink-0">
                                       Owed {formatMinorUnits(mb.netMinor, breakdown.currencyCode)}
                                     </span>
                                   ) : mb.netMinor < 0 ? (
-                                    <span className="text-[13px] font-semibold text-[#BE123C] tabular shrink-0">
+                                    <span className="text-[13px] font-semibold text-[var(--fin-debt-fg)] tabular shrink-0">
                                       Owes {formatMinorUnits(Math.abs(mb.netMinor), breakdown.currencyCode)}
                                     </span>
                                   ) : (
-                                    <span className="text-[12px] text-[#526277] shrink-0">Settled</span>
+                                    <span className="text-[12px] text-[var(--text-muted)] shrink-0">Settled</span>
                                   )}
                                 </div>
                               ))}
@@ -1017,10 +1002,10 @@ export function GroupWorkspace({
                           </div>
 
                           {/* Suggested / Active Transfers */}
-                          <div className="divide-y divide-[#E3E8EF]">
+                          <div className="divide-y divide-[var(--border)]">
                             {breakdown.activeTransfers.length === 0 ? (
-                              <div className="px-4 py-4 text-[13px] text-[#047857] flex items-center gap-2">
-                                <Check className="w-4 h-4" />
+                              <div className="px-4 py-4 text-[13px] text-[var(--settled-fg)] flex items-center gap-2">
+                                <Check className="w-4 h-4 text-[var(--settled-icon)]" />
                                 <span>Everyone is settled up in {breakdown.currencyCode}.</span>
                               </div>
                             ) : (
@@ -1033,14 +1018,14 @@ export function GroupWorkspace({
                                     className="px-4 py-3 flex items-center justify-between gap-3 flex-wrap"
                                   >
                                     <div className="flex items-center gap-2 text-[13px] min-w-0">
-                                      <span className="font-semibold text-[#0F172A]">
+                                      <span className="font-semibold text-[var(--text)]">
                                         {memberName(tr.fromUserId)}
                                       </span>
-                                      <ArrowRight className="w-3.5 h-3.5 text-[#526277] shrink-0" />
-                                      <span className="font-semibold text-[#0F172A]">
+                                      <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                                      <span className="font-semibold text-[var(--text)]">
                                         {memberName(tr.toUserId)}
                                       </span>
-                                      <span className="pill pill-neutral tabular font-semibold text-[#0F172A]">
+                                      <span className="pill pill-neutral tabular font-semibold text-[var(--text)]">
                                         {formatMinorUnits(tr.amount, tr.currencyCode)}
                                       </span>
                                     </div>
@@ -1069,7 +1054,7 @@ export function GroupWorkspace({
 
                           {/* Expandable "How is this calculated?" Breakdown (FR-BAL-05) */}
                           {mathExpanded && (
-                            <div className="px-4 py-3.5 bg-[#F9FAFC] border-t border-[#E3E8EF] space-y-3 text-[12px] text-[#334155]">
+                            <div className="px-4 py-3.5 bg-[var(--surface-subtle)] border-t border-[var(--border)] space-y-3 text-[12px] text-[var(--text-secondary)]">
                               <p className="leading-relaxed">
                                 Each member’s net {breakdown.currencyCode} balance equals{' '}
                                 <strong>total paid − total owed + confirmed settlements paid − confirmed settlements received</strong>.
@@ -1077,13 +1062,13 @@ export function GroupWorkspace({
                               </p>
 
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="rounded-[8px] border border-[#E3E8EF] bg-white p-3">
-                                  <div className="font-semibold text-[#0F172A] mb-1.5">
+                                <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-3">
+                                  <div className="font-semibold text-[var(--text)] mb-1.5">
                                     Simplified transfers ({breakdown.simplifiedTransfers.length})
                                     {group.simplifyDebts && ' · Active'}
                                   </div>
                                   {breakdown.simplifiedTransfers.length === 0 ? (
-                                    <p className="text-[#526277]">No transfers needed.</p>
+                                    <p className="text-[var(--text-muted)]">No transfers needed.</p>
                                   ) : (
                                     <ul className="space-y-1 tabular">
                                       {breakdown.simplifiedTransfers.map((t, i) => (
@@ -1096,13 +1081,13 @@ export function GroupWorkspace({
                                   )}
                                 </div>
 
-                                <div className="rounded-[8px] border border-[#E3E8EF] bg-white p-3">
-                                  <div className="font-semibold text-[#0F172A] mb-1.5">
+                                <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-3">
+                                  <div className="font-semibold text-[var(--text)] mb-1.5">
                                     Exact pairwise debts ({breakdown.pairwiseTransfers.length})
                                     {!group.simplifyDebts && ' · Active'}
                                   </div>
                                   {breakdown.pairwiseTransfers.length === 0 ? (
-                                    <p className="text-[#526277]">No pairwise debts.</p>
+                                    <p className="text-[var(--text-muted)]">No pairwise debts.</p>
                                   ) : (
                                     <ul className="space-y-1 tabular">
                                       {breakdown.pairwiseTransfers.map((t, i) => (
@@ -1128,47 +1113,48 @@ export function GroupWorkspace({
             {/* Recent Confirmed / Resolved Settlements */}
             {recentResolvedSettlements.length > 0 && (
               <div className="pt-2">
-                <h3 className="text-[13px] font-semibold text-[#0F172A] mb-2">
+                <h3 className="text-[13px] font-semibold text-[var(--text)] mb-2">
                   Recent settlement history
                 </h3>
-                <div className="divide-y divide-[#E3E8EF] border border-[#E3E8EF] rounded-[8px] overflow-hidden bg-white">
+                <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-[8px] overflow-hidden bg-[var(--surface)]">
                   {recentResolvedSettlements.map((s) => (
                     <div
                       key={s.id}
                       className="px-3.5 py-2.5 flex items-center justify-between gap-3 flex-wrap text-[12px]"
                     >
                       <div className="min-w-0">
-                        <span className="font-medium text-[#0F172A]">
+                        <span className="font-medium text-[var(--text)]">
                           {memberName(s.fromUserId)} → {memberName(s.toUserId)}
                         </span>{' '}
-                        <span className="font-semibold text-[#0F172A] tabular">
+                        <span className="font-semibold text-[var(--text)] tabular">
                           {formatMinorUnits(s.amount, s.currencyCode)}
                         </span>
-                        <span className="text-[#526277]">
+                        <span className="text-[var(--text-muted)]">
                           {' '}
                           · {s.paymentMethod === 'BANK_TRANSFER' ? 'Bank Transfer' : 'Cash'}
                         </span>
                         {s.rejectionNote && (
-                          <div className="text-[#BE123C] mt-0.5">Note: "{s.rejectionNote}"</div>
+                          <div className="text-[var(--status-danger-fg)] mt-0.5">Note: "{s.rejectionNote}"</div>
                         )}
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span
                           className={`pill ${
                             s.status === 'CONFIRMED'
-                              ? 'pill-owed'
+                              ? 'pill-settled'
                               : s.status === 'REJECTED'
-                                ? 'pill-owe'
+                                ? 'pill-danger'
                                 : 'pill-neutral'
                           }`}
                         >
+                          {s.status === 'CONFIRMED' && <Check className="w-3 h-3" />}
                           {s.status === 'CONFIRMED'
                             ? 'Confirmed'
                             : s.status === 'REJECTED'
                               ? 'Rejected'
                               : 'Cancelled'}
                         </span>
-                        <span className="text-[#526277] tabular">
+                        <span className="text-[var(--text-muted)] tabular">
                           {formatDateTime(s.resolvedAt ?? s.createdAt)}
                         </span>
                       </div>
@@ -1182,9 +1168,9 @@ export function GroupWorkspace({
 
         {/* TAB 3: ACTIVITY (FR-HIST-04) */}
         {activeTab === 'activity' && (
-          <div className="divide-y divide-[#E3E8EF]">
+          <div className="divide-y divide-[var(--border)]">
             {activities.length === 0 ? (
-              <div className="px-6 py-12 text-center text-[13px] text-[#526277]">
+              <div className="px-6 py-12 text-center text-[13px] text-[var(--text-muted)]">
                 No activity recorded in this group yet.
               </div>
             ) : (
@@ -1208,16 +1194,16 @@ export function GroupWorkspace({
                     }}
                     className={`px-4 sm:px-5 py-3.5 flex items-start justify-between gap-3 ${
                       clickable
-                        ? 'hover:bg-[#F9FAFC] cursor-pointer transition-colors'
+                        ? 'hover:bg-[var(--surface-subtle)] cursor-pointer transition-colors'
                         : ''
                     }`}
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13px] text-[#0F172A] leading-snug">{item.summary}</p>
-                      <div className="mt-1 flex items-center gap-2 text-[12px] text-[#526277] tabular">
+                      <p className="text-[13px] text-[var(--text)] leading-snug">{item.summary}</p>
+                      <div className="mt-1 flex items-center gap-2 text-[12px] text-[var(--text-muted)] tabular">
                         <span>{formatDateTime(item.createdAt)}</span>
                         {clickable && (
-                          <span className="text-[#2563EB] font-medium inline-flex items-center gap-1">
+                          <span className="text-[var(--accent)] font-medium inline-flex items-center gap-1">
                             <Eye className="w-3 h-3" />
                             View history
                           </span>
@@ -1236,24 +1222,33 @@ export function GroupWorkspace({
           <div className="p-4 sm:p-5 space-y-6">
             {/* Leave / Remove Guardrail Error Banner (FR-GRP-04) */}
             {leaveBlockedError && (
-              <div className="notice-conflict p-4 space-y-2" role="alert">
+              <div className="notice-danger p-4 space-y-2" role="alert">
                 <div className="flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-[#BE123C] shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-4 h-4 text-[var(--status-danger-fg)] shrink-0 mt-0.5" />
                   <div className="text-[13px]">
-                    <div className="font-semibold text-[#881337]">
+                    <div className="font-semibold text-[var(--status-danger-text)]">
                       Cannot remove member with unsettled balances
                     </div>
                     <p className="mt-0.5">{leaveBlockedError.message}</p>
                     {leaveBlockedError.details && (
                       <div className="mt-2 flex flex-wrap gap-1.5 tabular">
                         {leaveBlockedError.details.unsettledCurrencies.map((c) => (
-                          <span key={c.currencyCode} className="pill pill-owe">
+                          <span
+                            key={c.currencyCode}
+                            className={`pill ${
+                              c.netMinor > 0
+                                ? 'pill-owed'
+                                : c.netMinor < 0
+                                  ? 'pill-owe'
+                                  : 'pill-neutral'
+                            }`}
+                          >
                             {c.currencyCode}:{' '}
                             {formatMinorUnits(c.netMinor, c.currencyCode, { signed: true })}
                           </span>
                         ))}
                         {leaveBlockedError.details.pendingSettlementsCount > 0 && (
-                          <span className="pill pill-pending">
+                          <span className="pill pill-warning">
                             {leaveBlockedError.details.pendingSettlementsCount} pending settlement
                             {leaveBlockedError.details.pendingSettlementsCount === 1 ? '' : 's'}
                           </span>
@@ -1268,7 +1263,7 @@ export function GroupWorkspace({
             {/* Add Member by Email */}
             {!group.isArchived && (
               <div>
-                <h3 className="text-[14px] font-semibold text-[#0F172A] mb-2">
+                <h3 className="text-[14px] font-semibold text-[var(--text)] mb-2">
                   Add member by email
                 </h3>
                 <form
@@ -1299,7 +1294,7 @@ export function GroupWorkspace({
                   </button>
                 </form>
                 {addMemberError && (
-                  <div className="notice-conflict px-3 py-2 text-[12px] mt-2" role="alert">
+                  <div className="notice-danger px-3 py-2 text-[12px] mt-2" role="alert">
                     {addMemberError}
                   </div>
                 )}
@@ -1308,10 +1303,10 @@ export function GroupWorkspace({
 
             {/* Active Members Roster */}
             <div>
-              <h3 className="text-[14px] font-semibold text-[#0F172A] mb-2.5">
+              <h3 className="text-[14px] font-semibold text-[var(--text)] mb-2.5">
                 Active members ({members.length})
               </h3>
-              <div className="divide-y divide-[#E3E8EF] border border-[#E3E8EF] rounded-[8px] overflow-hidden bg-white">
+              <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-[8px] overflow-hidden bg-[var(--surface)]">
                 {members.map((m) => {
                   const isMe = m.userId === currentUserId;
                   const isBusy = memberActionBusyId === m.userId;
@@ -1322,26 +1317,26 @@ export function GroupWorkspace({
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="w-8 h-8 rounded-full text-white text-[12px] font-semibold flex items-center justify-center shrink-0"
+                          className="w-8 h-8 rounded-full text-[var(--text-inverse)] text-[12px] font-semibold flex items-center justify-center shrink-0"
                           style={{ backgroundColor: getMemberColor(m.userId, allMembers) }}
                         >
                           {getInitials(m.displayName)}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[13px] font-semibold text-[#0F172A] truncate">
+                            <span className="text-[13px] font-semibold text-[var(--text)] truncate">
                               {m.displayName}
                               {isMe ? ' (You)' : ''}
                             </span>
                             <span
                               className={`pill ${
-                                m.status === 'ACTIVE' ? 'pill-owed' : 'pill-pending'
+                                m.status === 'ACTIVE' ? 'pill-neutral' : 'pill-warning'
                               }`}
                             >
                               {m.status === 'ACTIVE' ? 'Active' : 'Invited'}
                             </span>
                           </div>
-                          <div className="text-[12px] text-[#526277] truncate">{m.email}</div>
+                          <div className="text-[12px] text-[var(--text-muted)] truncate">{m.email}</div>
                         </div>
                       </div>
 
@@ -1384,8 +1379,8 @@ export function GroupWorkspace({
             </div>
 
             {/* Group Settings Form */}
-            <div className="pt-4 border-t border-[#E3E8EF]">
-              <h3 className="text-[14px] font-semibold text-[#0F172A] mb-3">
+            <div className="pt-4 border-t border-[var(--border)]">
+              <h3 className="text-[14px] font-semibold text-[var(--text)] mb-3">
                 Group settings
               </h3>
 
@@ -1396,7 +1391,7 @@ export function GroupWorkspace({
                 <div>
                   <label
                     htmlFor="settings-group-name"
-                    className="block text-[12px] font-medium text-[#334155] mb-1"
+                    className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1"
                   >
                     Group name
                   </label>
@@ -1408,14 +1403,14 @@ export function GroupWorkspace({
                     disabled={group.isArchived}
                     value={settingsName}
                     onChange={(e) => setSettingsName(e.target.value)}
-                    className="field-input disabled:bg-[#F9FAFC]"
+                    className="field-input disabled:bg-[var(--surface-subtle)]"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="settings-default-currency"
-                    className="block text-[12px] font-medium text-[#334155] mb-1"
+                    className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1"
                   >
                     Default currency
                   </label>
@@ -1424,7 +1419,7 @@ export function GroupWorkspace({
                     disabled={group.isArchived}
                     value={settingsCurrency}
                     onChange={(e) => setSettingsCurrency(e.target.value)}
-                    className="field-select disabled:bg-[#F9FAFC]"
+                    className="field-select disabled:bg-[var(--surface-subtle)]"
                   >
                     {CURATED_CURRENCIES.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -1448,20 +1443,20 @@ export function GroupWorkspace({
                 </button>
               </form>
               {settingsError && (
-                <div className="notice-conflict px-3 py-2 text-[12px] mt-2" role="alert">
+                <div className="notice-danger px-3 py-2 text-[12px] mt-2" role="alert">
                   {settingsError}
                 </div>
               )}
             </div>
 
             {/* Archive / Unarchive Section (FR-GRP-05) */}
-            <div className="pt-4 border-t border-[#E3E8EF]">
-              <div className="rounded-[8px] border border-[#E3E8EF] bg-[#F9FAFC] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="pt-4 border-t border-[var(--border)]">
+              <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-subtle)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <div className="text-[13px] font-semibold text-[#0F172A]">
+                  <div className="text-[13px] font-semibold text-[var(--text)]">
                     {group.isArchived ? 'Unarchive this group' : 'Archive this group'}
                   </div>
-                  <p className="text-[12px] text-[#526277] mt-0.5">
+                  <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
                     {group.isArchived
                       ? 'Restore write access so members can add expenses and record settlements again.'
                       : 'Archived groups become read-only while preserving complete expense history and balances.'}
@@ -1509,8 +1504,8 @@ export function GroupWorkspace({
               </div>
 
               {archiveConfirmOpen && hasUnsettled && !group.isArchived && (
-                <div className="notice-pending p-3 text-[12px] mt-2.5 flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+                <div className="notice-warning p-3 text-[12px] mt-2.5 flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-[var(--status-warning-icon)] shrink-0 mt-0.5" />
                   <span>
                     <strong>Unsettled balances remain:</strong> This group still has open balances or pending settlements. Archiving will make it read-only until unarchived.
                   </span>

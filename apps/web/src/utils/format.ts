@@ -1,6 +1,13 @@
 import type { GroupMember, SplitMode } from '@splitwiser/shared';
 
-const SERIES_COLORS = ['#2563EB', '#0F766E', '#4F46E5', '#D97706', '#64748B', '#0284C7'];
+const SERIES_COLORS = [
+  'var(--series-0)',
+  'var(--series-1)',
+  'var(--series-2)',
+  'var(--series-3)',
+  'var(--series-4)',
+  'var(--series-5)',
+];
 
 export function getMemberColor(userId: string, members: GroupMember[]): string {
   const idx = members.findIndex((m) => m.userId === userId);

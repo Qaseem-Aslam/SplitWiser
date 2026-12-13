@@ -63,7 +63,7 @@ function getAuthLinkMeta(kind: DevAuthLink['kind']): {
     case 'verify':
       return {
         pillLabel: 'Verify Email',
-        pillClass: 'pill pill-owed',
+        pillClass: 'pill pill-accent',
         buttonLabel: 'Verify email',
         busyLabel: 'Verifying...',
       };
@@ -77,7 +77,7 @@ function getAuthLinkMeta(kind: DevAuthLink['kind']): {
     case 'reset':
       return {
         pillLabel: 'Password Reset',
-        pillClass: 'pill pill-pending',
+        pillClass: 'pill pill-warning',
         buttonLabel: 'Reset password',
         busyLabel: 'Opening reset...',
       };
@@ -185,7 +185,7 @@ export function DevInboxDrawer({
   return (
     <div className="fixed inset-0 z-[70] flex justify-end">
       <div
-        className="fixed inset-0 bg-slate-900/45"
+        className="fixed inset-0 bg-[var(--scrim)]"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -193,18 +193,18 @@ export function DevInboxDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Dev Mail Inbox"
-        className="relative z-10 w-full max-w-[460px] h-full bg-white border-l border-[#E3E8EF] flex flex-col"
+        className="relative z-10 w-full max-w-[460px] h-full bg-[var(--surface)] border-l border-[var(--border)] flex flex-col"
       >
-        <div className="px-5 py-4 border-b border-[#E3E8EF] flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-[8px] bg-[#131A2B] text-[#E8EDF5] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-[8px] bg-[var(--rail-bg)] text-[var(--rail-text)] flex items-center justify-center shrink-0">
               <Mail className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-[15px] font-semibold text-[#0F172A] leading-tight">
+              <h2 className="text-[15px] font-semibold text-[var(--text)] leading-tight">
                 Dev Mail Inbox
               </h2>
-              <p className="text-[12px] text-[#526277] truncate">
+              <p className="text-[12px] text-[var(--text-muted)] truncate">
                 Local emails captured by SplitWiser API
               </p>
             </div>
@@ -231,7 +231,7 @@ export function DevInboxDrawer({
           </div>
         </div>
 
-        <div className="px-5 py-3 border-b border-[#E3E8EF] bg-[#F9FAFC] flex items-center gap-2">
+        <div className="px-5 py-3 border-b border-[var(--border)] bg-[var(--surface-subtle)] flex items-center gap-2">
           <input
             type="search"
             value={filterEmail}
@@ -253,20 +253,20 @@ export function DevInboxDrawer({
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto divide-y divide-[#E3E8EF]">
+        <div className="flex-1 overflow-y-auto divide-y divide-[var(--border)]">
           {error && (
             <div className="p-4">
-              <div className="notice-conflict p-3 text-[13px]">{error}</div>
+              <div className="notice-danger p-3 text-[13px]">{error}</div>
             </div>
           )}
 
           {!loading && messages.length === 0 && !error && (
             <div className="px-6 py-14 text-center">
-              <div className="w-10 h-10 rounded-[8px] bg-[#F1F5F9] border border-[#E2E8F0] text-[#526277] mx-auto flex items-center justify-center mb-3">
+              <div className="w-10 h-10 rounded-[8px] bg-[var(--neutral-bg)] border border-[var(--neutral-border)] text-[var(--text-muted)] mx-auto flex items-center justify-center mb-3">
                 <Mail className="w-5 h-5" />
               </div>
-              <p className="text-[14px] font-medium text-[#0F172A]">No emails captured yet</p>
-              <p className="text-[13px] text-[#526277] mt-1 max-w-xs mx-auto">
+              <p className="text-[14px] font-medium text-[var(--text)]">No emails captured yet</p>
+              <p className="text-[13px] text-[var(--text-muted)] mt-1 max-w-xs mx-auto">
                 Create an account, request a password reset, invite a group member, or record a settlement to inspect outgoing emails here.
               </p>
             </div>
@@ -280,11 +280,11 @@ export function DevInboxDrawer({
             const isCopied = copiedId === msg.id;
 
             return (
-              <div key={msg.id} className="p-4 hover:bg-[#F9FAFC] transition-colors">
+              <div key={msg.id} className="p-4 hover:bg-[var(--surface-subtle)] transition-colors">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[12px] font-medium text-[#0F172A] truncate">
+                      <span className="text-[12px] font-medium text-[var(--text)] truncate">
                         To: {msg.to}
                       </span>
                       {authLink && authMeta && (
@@ -300,16 +300,16 @@ export function DevInboxDrawer({
                         </span>
                       )}
                     </div>
-                    <h3 className="text-[13px] font-semibold text-[#0F172A] mt-1 leading-snug">
+                    <h3 className="text-[13px] font-semibold text-[var(--text)] mt-1 leading-snug">
                       {msg.subject}
                     </h3>
                   </div>
-                  <span className="text-[12px] text-[#526277] tabular shrink-0">
+                  <span className="text-[12px] text-[var(--text-muted)] tabular shrink-0">
                     {formatDateTime(msg.sentAt)}
                   </span>
                 </div>
 
-                <p className="text-[12px] text-[#334155] mt-2 whitespace-pre-line break-words leading-relaxed">
+                <p className="text-[12px] text-[var(--text-secondary)] mt-2 whitespace-pre-line break-words leading-relaxed">
                   {msg.body}
                 </p>
 
@@ -343,7 +343,7 @@ export function DevInboxDrawer({
                     >
                       {isCopied ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-[#047857]" />
+                          <Check className="w-3.5 h-3.5 text-[var(--status-success-fg)]" />
                           <span>Copied</span>
                         </>
                       ) : (

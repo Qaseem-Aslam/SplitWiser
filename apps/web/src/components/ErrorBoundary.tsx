@@ -53,18 +53,18 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           className="panel p-6 space-y-4"
         >
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-[8px] bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-[8px] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger-fg)] flex items-center justify-center shrink-0">
               <AlertTriangle className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-[16px] font-semibold text-[#0F172A] leading-snug">
+              <h2 className="text-[16px] font-semibold text-[var(--text)] leading-snug">
                 Unable to display this view
               </h2>
-              <p className="text-[13px] text-[#334155] mt-1 leading-relaxed">
+              <p className="text-[13px] text-[var(--text-secondary)] mt-1 leading-relaxed">
                 Something unexpected happened while rendering this section. Your ledger data is safe—try reloading this view or switching to another group.
               </p>
               {this.state.errorMessage && (
-                <p className="text-[12px] text-[#526277] mt-2 mono break-words">
+                <p className="text-[12px] text-[var(--text-muted)] mt-2 mono break-words">
                   {this.state.errorMessage}
                 </p>
               )}

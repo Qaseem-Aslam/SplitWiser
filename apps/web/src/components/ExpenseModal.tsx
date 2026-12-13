@@ -277,12 +277,14 @@ export function ExpenseModal({
         participants: [] as SplitParticipantInput[],
         preview: [] as Array<{ userId: string; amountOwed: number }>,
         statusText: 'Select at least one participant',
+        statusTone: 'danger' as 'neutral' | 'success' | 'warning' | 'danger',
         valid: false,
       };
     }
 
     const participants: SplitParticipantInput[] = [];
     let statusText = '';
+    let statusTone: 'neutral' | 'success' | 'warning' | 'danger' = 'neutral';
     let valid = parsedTotal.value > 0;
 
     if (splitMode === 'EQUAL') {
@@ -290,6 +292,7 @@ export function ExpenseModal({
         participants.push({ userId, inputValue: null });
       }
       statusText = `Split equally across ${activeIds.length} member${activeIds.length === 1 ? '' : 's'}`;
+      statusTone = 'neutral';
     } else if (splitMode === 'EXACT') {
       let sum = 0;
       for (const userId of activeIds) {
@@ -312,18 +315,29 @@ export function ExpenseModal({
               err instanceof Error && raw.includes(',')
                 ? `${memberLabel}: ${err.message}`
                 : `Invalid exact amount for ${memberLabel}`,
+            statusTone: 'danger' as const,
             valid: false,
           };
         }
       }
       const diff = parsedTotal.value - sum;
       valid = parsedTotal.value > 0 && diff === 0;
-      statusText =
-        diff === 0
-          ? `Exact total matched (${formatMinorUnits(sum, currencyCode)})`
-          : diff > 0
-            ? `${formatMinorUnits(diff, currencyCode)} left to assign`
-            : `Over by ${formatMinorUnits(Math.abs(diff), currencyCode)}`;
+      if (parsedTotal.value === 0) {
+        statusText =
+          sum > 0
+            ? `Entered ${formatMinorUnits(sum, currencyCode)} — enter total amount above`
+            : 'Enter total amount and exact shares';
+        statusTone = 'neutral';
+      } else if (diff === 0) {
+        statusText = `Exact total matched (${formatMinorUnits(sum, currencyCode)})`;
+        statusTone = 'success';
+      } else if (diff > 0) {
+        statusText = `${formatMinorUnits(diff, currencyCode)} left to assign`;
+        statusTone = 'warning';
+      } else {
+        statusText = `Over by ${formatMinorUnits(Math.abs(diff), currencyCode)}`;
+        statusTone = 'danger';
+      }
     } else if (splitMode === 'PERCENTAGE') {
       let bpsSum = 0;
       for (const userId of activeIds) {
@@ -333,6 +347,7 @@ export function ExpenseModal({
             participants: [],
             preview: [],
             statusText: 'Commas are not supported — use a dot (.) for decimals',
+            statusTone: 'danger' as const,
             valid: false,
           };
         }
@@ -342,6 +357,7 @@ export function ExpenseModal({
             participants: [],
             preview: [],
             statusText: 'Percentages support up to 2 decimal places',
+            statusTone: 'danger' as const,
             valid: false,
           };
         }
@@ -350,12 +366,16 @@ export function ExpenseModal({
       }
       const diffBps = 10000 - bpsSum;
       valid = parsedTotal.value > 0 && diffBps === 0;
-      statusText =
-        diffBps === 0
-          ? '100.00% allocated'
-          : diffBps > 0
-            ? `${(diffBps / 100).toFixed(2)}% remaining`
-            : `Over by ${(Math.abs(diffBps) / 100).toFixed(2)}%`;
+      if (diffBps === 0) {
+        statusText = '100.00% allocated';
+        statusTone = parsedTotal.value > 0 ? 'success' : 'neutral';
+      } else if (diffBps > 0) {
+        statusText = `${(diffBps / 100).toFixed(2)}% remaining`;
+        statusTone = parsedTotal.value === 0 ? 'neutral' : 'warning';
+      } else {
+        statusText = `Over by ${(Math.abs(diffBps) / 100).toFixed(2)}%`;
+        statusTone = 'danger';
+      }
     } else if (splitMode === 'SHARES') {
       let totalShares = 0;
       for (const userId of activeIds) {
@@ -365,6 +385,7 @@ export function ExpenseModal({
             participants: [],
             preview: [],
             statusText: 'Commas are not supported — use a dot (.) for decimals',
+            statusTone: 'danger' as const,
             valid: false,
           };
         }
@@ -374,6 +395,7 @@ export function ExpenseModal({
             participants: [],
             preview: [],
             statusText: 'Shares support up to 2 decimal places (e.g., 1, 1.5, 2)',
+            statusTone: 'danger' as const,
             valid: false,
           };
         }
@@ -385,6 +407,7 @@ export function ExpenseModal({
         totalShares > 0
           ? `${(totalShares / 100).toFixed(totalShares % 100 === 0 ? 0 : 2)} total shares`
           : 'Enter at least one positive share weight';
+      statusTone = totalShares > 0 ? 'neutral' : 'danger';
     }
 
     let preview: Array<{ userId: string; amountOwed: number }> = [];
@@ -398,10 +421,11 @@ export function ExpenseModal({
         });
       } catch {
         valid = false;
+        statusTone = 'danger';
       }
     }
 
-    return { participants, preview, statusText, valid };
+    return { participants, preview, statusText, statusTone, valid };
   }, [
     eligibleMembers,
     selectedParticipants,
@@ -526,12 +550,12 @@ export function ExpenseModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#E3E8EF] flex items-center justify-between gap-2 shrink-0">
+        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
           <div>
-            <h2 id="expense-modal-title" className="text-[16px] font-semibold text-[#0F172A]">
+            <h2 id="expense-modal-title" className="text-[16px] font-semibold text-[var(--text)]">
               {editingExpense ? 'Edit expense' : 'Add expense'}
             </h2>
-            <p className="text-[12px] text-[#526277] mt-0.5">
+            <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
               {editingExpense
                 ? `Editing revision v${expectedVersion ?? editingExpense.version} · all changes are logged`
                 : 'Defaults to paid by you and split equally'}
@@ -550,14 +574,14 @@ export function ExpenseModal({
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4">
           {/* 409 Optimistic Concurrency Conflict Banner (FR-SYNC-02) */}
           {conflict && (
-            <div className="notice-pending p-3.5 space-y-2.5" role="alert">
+            <div className="notice-warning p-3.5 space-y-2.5" role="alert">
               <div className="flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+                <AlertTriangle className="w-4 h-4 text-[var(--status-warning-icon)] shrink-0 mt-0.5" />
                 <div className="text-[13px]">
-                  <div className="font-semibold text-[#78350F]">
+                  <div className="font-semibold text-[var(--status-warning-text)]">
                     Updated by {conflict.lastEditorName} — reload latest changes
                   </div>
-                  <p className="text-[12px] text-[#78350F] mt-0.5">
+                  <p className="text-[12px] text-[var(--status-warning-text)] mt-0.5">
                     This expense is now on version v{conflict.currentExpense.version} (
                     {formatMinorUnits(
                       conflict.currentExpense.totalAmount,
@@ -583,7 +607,7 @@ export function ExpenseModal({
             <div>
               <label
                 htmlFor="exp-currency"
-                className="block text-[12px] font-medium text-[#334155] mb-1"
+                className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1"
               >
                 Currency
               </label>
@@ -604,7 +628,7 @@ export function ExpenseModal({
             <div>
               <label
                 htmlFor="exp-amount"
-                className="block text-[12px] font-medium text-[#334155] mb-1"
+                className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1"
               >
                 Total amount
               </label>
@@ -629,7 +653,7 @@ export function ExpenseModal({
                 autoFocus
               />
               {parsedTotal.error && (
-                <p className="text-[12px] text-[#BE123C] mt-1">{parsedTotal.error}</p>
+                <p className="text-[12px] text-[var(--status-danger-fg)] mt-1">{parsedTotal.error}</p>
               )}
             </div>
           </div>
@@ -639,7 +663,7 @@ export function ExpenseModal({
             <div>
               <label
                 htmlFor="exp-title"
-                className="block text-[12px] font-medium text-[#334155] mb-1"
+                className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1"
               >
                 Description
               </label>
@@ -658,7 +682,7 @@ export function ExpenseModal({
             <div>
               <label
                 htmlFor="exp-date"
-                className="block text-[12px] font-medium text-[#334155] mb-1"
+                className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1"
               >
                 Date
               </label>
@@ -674,13 +698,13 @@ export function ExpenseModal({
           </div>
 
           {/* Paid By Section (Single default + collapsible Multi-Payer) */}
-          <div className="rounded-[8px] border border-[#E3E8EF] bg-[#F9FAFC] p-3.5 space-y-3">
+          <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[13px] font-semibold text-[#0F172A]">Paid by</span>
+              <span className="text-[13px] font-semibold text-[var(--text)]">Paid by</span>
               <button
                 type="button"
                 onClick={handleToggleMultiPayer}
-                className="btn btn-ghost btn-sm text-[#2563EB]"
+                className="btn btn-ghost btn-sm text-[var(--accent)]"
               >
                 <Users className="w-3.5 h-3.5" />
                 <span>{multiPayerOpen ? 'Switch to single payer' : 'Multiple payers'}</span>
@@ -709,7 +733,7 @@ export function ExpenseModal({
                     key={m.userId}
                     className="grid grid-cols-[minmax(0,1fr)_130px] items-center gap-2"
                   >
-                    <span className="text-[13px] text-[#334155] truncate">
+                    <span className="text-[13px] text-[var(--text-secondary)] truncate">
                       {m.displayName}
                       {m.userId === currentUserId ? ' (You)' : ''}
                     </span>
@@ -732,14 +756,18 @@ export function ExpenseModal({
                     />
                   </div>
                 ))}
-                <div className="pt-1.5 border-t border-[#E3E8EF] flex items-center justify-between text-[12px] tabular">
-                  <span className="text-[#526277]">
+                <div className="pt-1.5 border-t border-[var(--border)] flex items-center justify-between text-[12px] tabular">
+                  <span className="text-[var(--text-muted)]">
                     Paid sum: {formatMinorUnits(payerValidation.sum, currencyCode)}
                   </span>
                   <span
-                    className={
-                      payerValidation.valid ? 'text-[#047857] font-medium' : 'text-[#BE123C] font-medium'
-                    }
+                    className={`font-medium ${
+                      payerValidation.valid
+                        ? 'text-[var(--status-success-fg)]'
+                        : payerValidation.error
+                          ? 'text-[var(--status-danger-fg)]'
+                          : 'text-[var(--text-muted)]'
+                    }`}
                   >
                     {payerValidation.valid
                       ? 'Matches total'
@@ -751,12 +779,18 @@ export function ExpenseModal({
           </div>
 
           {/* Split Mode Switcher & Participants */}
-          <div className="rounded-[8px] border border-[#E3E8EF] bg-[#F9FAFC] p-3.5 space-y-3">
+          <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-[13px] font-semibold text-[#0F172A]">Split</span>
+              <span className="text-[13px] font-semibold text-[var(--text)]">Split</span>
               <span
                 className={`text-[12px] tabular font-medium ${
-                  splitValidation.valid ? 'text-[#047857]' : 'text-[#B45309]'
+                  splitValidation.statusTone === 'success'
+                    ? 'text-[var(--status-success-fg)]'
+                    : splitValidation.statusTone === 'warning'
+                      ? 'text-[var(--status-warning-fg)]'
+                      : splitValidation.statusTone === 'danger'
+                        ? 'text-[var(--status-danger-fg)]'
+                        : 'text-[var(--text-muted)]'
                 }`}
               >
                 {splitValidation.statusText}
@@ -798,16 +832,16 @@ export function ExpenseModal({
                             [m.userId]: e.target.checked,
                           }))
                         }
-                        className="w-4 h-4 accent-[#2563EB] shrink-0"
+                        className="w-4 h-4 accent-[var(--accent)] shrink-0"
                       />
-                      <span className="text-[13px] text-[#0F172A] truncate">
+                      <span className="text-[13px] text-[var(--text)] truncate">
                         {m.displayName}
                         {m.userId === currentUserId ? ' (You)' : ''}
                       </span>
                     </label>
 
                     {splitMode === 'EQUAL' && (
-                      <span className="text-[13px] text-[#334155] tabular shrink-0">
+                      <span className="text-[13px] text-[var(--text-secondary)] tabular shrink-0">
                         {checked && computed
                           ? formatMinorUnits(computed.amountOwed, currencyCode)
                           : '—'}
@@ -849,9 +883,9 @@ export function ExpenseModal({
                           className="field-input tabular text-right w-[86px] disabled:opacity-40"
                           aria-label={`Percentage share for ${m.displayName}`}
                         />
-                        <span className="text-[12px] text-[#526277] w-4">%</span>
+                        <span className="text-[12px] text-[var(--text-muted)] w-4">%</span>
                         {checked && computed && (
-                          <span className="text-[12px] text-[#526277] tabular w-[72px] text-right">
+                          <span className="text-[12px] text-[var(--text-muted)] tabular w-[72px] text-right">
                             {formatMinorUnits(computed.amountOwed, currencyCode)}
                           </span>
                         )}
@@ -875,9 +909,9 @@ export function ExpenseModal({
                           className="field-input tabular text-right w-[76px] disabled:opacity-40"
                           aria-label={`Share weight for ${m.displayName}`}
                         />
-                        <span className="text-[12px] text-[#526277]">×</span>
+                        <span className="text-[12px] text-[var(--text-muted)]">×</span>
                         {checked && computed && (
-                          <span className="text-[12px] text-[#526277] tabular w-[72px] text-right">
+                          <span className="text-[12px] text-[var(--text-muted)] tabular w-[72px] text-right">
                             {formatMinorUnits(computed.amountOwed, currencyCode)}
                           </span>
                         )}
@@ -893,7 +927,7 @@ export function ExpenseModal({
           <div>
             <label
               htmlFor="exp-notes"
-              className="block text-[12px] font-medium text-[#334155] mb-1"
+              className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1"
             >
               Notes (optional)
             </label>
@@ -908,13 +942,13 @@ export function ExpenseModal({
           </div>
 
           {error && (
-            <div className="notice-conflict px-3 py-2.5 text-[13px]" role="alert">
+            <div className="notice-danger px-3 py-2.5 text-[13px]" role="alert">
               {error}
             </div>
           )}
 
           {/* Footer Buttons */}
-          <div className="pt-3 border-t border-[#E3E8EF] flex items-center justify-end gap-2">
+          <div className="pt-3 border-t border-[var(--border)] flex items-center justify-end gap-2">
             <button type="button" onClick={onClose} className="btn btn-secondary">
               Cancel
             </button>
