@@ -270,7 +270,7 @@ export function GroupWorkspace({
       setAddName('');
       onNotify(
         res.invited
-          ? `Invited ${res.member.displayName} (${res.member.email}) — Magic Link sent`
+          ? `Invited ${res.member.displayName} (${res.member.email}) — Invite link sent`
           : `Added ${res.member.displayName} to ${group.name}`,
         'success',
       );

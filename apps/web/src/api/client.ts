@@ -28,8 +28,16 @@ export interface LeaveBlockedDetails {
   pendingSettlementsCount: number;
 }
 
-export interface MagicLinkErrorDetails {
+export interface AuthTokenErrorDetails {
   email?: string;
+}
+
+export interface InvitePreviewResponse {
+  email: string;
+  displayName: string;
+  groupName: string | null;
+  groupId: string | null;
+  alreadyActive: boolean;
 }
 
 export class ApiClientError extends Error {
@@ -155,17 +163,64 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   // Auth
-  requestMagicLink(email: string): Promise<{ sent: true; email: string }> {
-    return request('/auth/magic-link', {
+  register(body: {
+    email: string;
+    password: string;
+    displayName?: string;
+  }): Promise<{ requiresVerification: true; email: string }> {
+    return request('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  login(body: { email: string; password: string }): Promise<{ user: User }> {
+    return request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  verifyEmail(token: string): Promise<{ verified: true; user: User; isNewUser: boolean }> {
+    return request('/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    });
+  },
+
+  resendVerification(email: string): Promise<{ sent: true; email: string }> {
+    return request('/auth/resend-verification', {
       method: 'POST',
       body: JSON.stringify({ email }),
     });
   },
 
-  verifyMagicLink(token: string): Promise<{ user: User; isNewUser: boolean; groupId?: string }> {
-    return request('/auth/verify', {
+  getInvitePreview(token: string): Promise<InvitePreviewResponse> {
+    return request(`/auth/invite-preview?token=${encodeURIComponent(token)}`);
+  },
+
+  acceptInvite(body: {
+    token: string;
+    password: string;
+    displayName?: string;
+  }): Promise<{ user: User; isNewUser: boolean; groupId?: string }> {
+    return request('/auth/accept-invite', {
       method: 'POST',
-      body: JSON.stringify({ token }),
+      body: JSON.stringify(body),
+    });
+  },
+
+  forgotPassword(email: string): Promise<{ sent: true; email: string }> {
+    return request('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  },
+
+  resetPassword(token: string, newPassword: string): Promise<{ reset: true; email: string }> {
+    return request('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, newPassword }),
     });
   },
 

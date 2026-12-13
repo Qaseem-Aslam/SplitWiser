@@ -9,23 +9,85 @@ import {
   Copy,
   Check,
   KeyRound,
+  ShieldCheck,
+  UserPlus,
 } from 'lucide-react';
 import { api, ApiClientError } from '../api/client.js';
 import { copyTextToClipboard, formatDateTime } from '../utils/format.js';
 
+export type DevAuthLink = {
+  kind: 'verify' | 'invite' | 'reset';
+  token: string;
+};
+
 interface DevInboxDrawerProps {
   open: boolean;
   onClose: () => void;
-  onUseMagicToken: (token: string) => Promise<void>;
+  onOpenAuthLink: (link: DevAuthLink) => Promise<void> | void;
   onNavigateGroup?: (groupId: string) => void;
   onNotify: (message: string, tone?: 'default' | 'success' | 'error') => void;
   onCountChange?: (count: number) => void;
 }
 
+function extractAuthLink(msg: DevEmailMessage): DevAuthLink | null {
+  if (msg.actionUrl) {
+    try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
+      const parsed = new URL(msg.actionUrl, origin);
+      const verifyToken = parsed.searchParams.get('verifyToken');
+      if (verifyToken) return { kind: 'verify', token: verifyToken };
+      const inviteToken = parsed.searchParams.get('inviteToken');
+      if (inviteToken) return { kind: 'invite', token: inviteToken };
+      const resetToken = parsed.searchParams.get('resetToken');
+      if (resetToken) return { kind: 'reset', token: resetToken };
+    } catch {
+      // Fallback to regex parsing below
+    }
+    const verifyMatch = msg.actionUrl.match(/[?&]verifyToken=([^&#]+)/);
+    if (verifyMatch?.[1]) return { kind: 'verify', token: decodeURIComponent(verifyMatch[1]) };
+    const inviteMatch = msg.actionUrl.match(/[?&]inviteToken=([^&#]+)/);
+    if (inviteMatch?.[1]) return { kind: 'invite', token: decodeURIComponent(inviteMatch[1]) };
+    const resetMatch = msg.actionUrl.match(/[?&]resetToken=([^&#]+)/);
+    if (resetMatch?.[1]) return { kind: 'reset', token: decodeURIComponent(resetMatch[1]) };
+  }
+  return null;
+}
+
+function getAuthLinkMeta(kind: DevAuthLink['kind']): {
+  pillLabel: string;
+  pillClass: string;
+  buttonLabel: string;
+  busyLabel: string;
+} {
+  switch (kind) {
+    case 'verify':
+      return {
+        pillLabel: 'Verify Email',
+        pillClass: 'pill pill-owed',
+        buttonLabel: 'Verify email',
+        busyLabel: 'Verifying...',
+      };
+    case 'invite':
+      return {
+        pillLabel: 'Group Invite',
+        pillClass: 'pill pill-accent',
+        buttonLabel: 'Accept invite',
+        busyLabel: 'Opening invite...',
+      };
+    case 'reset':
+      return {
+        pillLabel: 'Password Reset',
+        pillClass: 'pill pill-pending',
+        buttonLabel: 'Reset password',
+        busyLabel: 'Opening reset...',
+      };
+  }
+}
+
 export function DevInboxDrawer({
   open,
   onClose,
-  onUseMagicToken,
+  onOpenAuthLink,
   onNavigateGroup,
   onNotify,
   onCountChange,
@@ -70,19 +132,6 @@ export function DevInboxDrawer({
 
   if (!open) return null;
 
-  const extractToken = (msg: DevEmailMessage): string | null => {
-    if (msg.token) return msg.token;
-    if (msg.actionUrl) {
-      try {
-        const parsed = new URL(msg.actionUrl);
-        return parsed.searchParams.get('token');
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  };
-
   const extractGroupId = (msg: DevEmailMessage): string | null => {
     if (!msg.actionUrl) return null;
     const match = msg.actionUrl.match(/\/groups\/([^/?#]+)/);
@@ -90,11 +139,11 @@ export function DevInboxDrawer({
   };
 
   const handleOpenLink = async (msg: DevEmailMessage) => {
-    const token = extractToken(msg);
-    if (token) {
+    const authLink = extractAuthLink(msg);
+    if (authLink) {
       setBusyId(msg.id);
       try {
-        await onUseMagicToken(token);
+        await onOpenAuthLink(authLink);
         onClose();
       } finally {
         setBusyId(null);
@@ -218,13 +267,14 @@ export function DevInboxDrawer({
               </div>
               <p className="text-[14px] font-medium text-[#0F172A]">No emails captured yet</p>
               <p className="text-[13px] text-[#526277] mt-1 max-w-xs mx-auto">
-                Request a Magic Link, invite a group member, or record a settlement to inspect outgoing emails here.
+                Create an account, request a password reset, invite a group member, or record a settlement to inspect outgoing emails here.
               </p>
             </div>
           )}
 
           {messages.map((msg) => {
-            const token = extractToken(msg);
+            const authLink = extractAuthLink(msg);
+            const authMeta = authLink ? getAuthLinkMeta(authLink.kind) : null;
             const groupId = extractGroupId(msg);
             const isBusy = busyId === msg.id;
             const isCopied = copiedId === msg.id;
@@ -237,10 +287,16 @@ export function DevInboxDrawer({
                       <span className="text-[12px] font-medium text-[#0F172A] truncate">
                         To: {msg.to}
                       </span>
-                      {token && (
-                        <span className="pill pill-accent">
-                          <KeyRound className="w-3 h-3" />
-                          Magic Link
+                      {authLink && authMeta && (
+                        <span className={authMeta.pillClass}>
+                          {authLink.kind === 'verify' ? (
+                            <ShieldCheck className="w-3 h-3" />
+                          ) : authLink.kind === 'invite' ? (
+                            <UserPlus className="w-3 h-3" />
+                          ) : (
+                            <KeyRound className="w-3 h-3" />
+                          )}
+                          {authMeta.pillLabel}
                         </span>
                       )}
                     </div>
@@ -258,7 +314,7 @@ export function DevInboxDrawer({
                 </p>
 
                 <div className="mt-3 flex items-center gap-2 flex-wrap">
-                  {token && (
+                  {authLink && authMeta && (
                     <button
                       type="button"
                       onClick={() => void handleOpenLink(msg)}
@@ -266,10 +322,10 @@ export function DevInboxDrawer({
                       className="btn btn-primary btn-sm"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
-                      <span>{isBusy ? 'Signing in...' : 'Open Magic Link'}</span>
+                      <span>{isBusy ? authMeta.busyLabel : authMeta.buttonLabel}</span>
                     </button>
                   )}
-                  {!token && groupId && onNavigateGroup && (
+                  {!authLink && groupId && onNavigateGroup && (
                     <button
                       type="button"
                       onClick={() => void handleOpenLink(msg)}

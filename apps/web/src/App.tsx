@@ -4,12 +4,12 @@ import { Plus, WifiOff, Users } from 'lucide-react';
 import {
   api,
   ApiClientError,
+  type AuthTokenErrorDetails,
   type GroupDetailResponse,
-  type MagicLinkErrorDetails,
 } from './api/client.js';
 import { AuthScreen } from './components/AuthScreen.js';
 import { CreateGroupModal } from './components/CreateGroupModal.js';
-import { DevInboxDrawer } from './components/DevInboxDrawer.js';
+import { DevInboxDrawer, type DevAuthLink } from './components/DevInboxDrawer.js';
 import { ErrorBoundary } from './components/ErrorBoundary.js';
 import { ExpenseInspector } from './components/ExpenseInspector.js';
 import { ExpenseModal } from './components/ExpenseModal.js';
@@ -26,12 +26,14 @@ export function App() {
   const [authBootstrapping, setAuthBootstrapping] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const [verifyingToken, setVerifyingToken] = useState(false);
+  const [verifyingEmail, setVerifyingEmail] = useState(false);
   const [tokenError, setTokenError] = useState<{
     code: string;
     message: string;
     email?: string;
   } | null>(null);
+  const [pendingInviteToken, setPendingInviteToken] = useState<string | null>(null);
+  const [pendingResetToken, setPendingResetToken] = useState<string | null>(null);
 
   // Offline indicator (PRD Section 7)
   const [isOnline, setIsOnline] = useState(() =>
@@ -151,23 +153,50 @@ export function App() {
     [],
   );
 
-  // Verify a Magic Link token (from URL query param or Dev Mail Inbox 1-click)
-  const verifyMagicLinkToken = useCallback(
-    async (token: string) => {
-      setVerifyingToken(true);
+  const clearLocalSessionState = useCallback(() => {
+    setUser(null);
+    setGroups([]);
+    setSelectedGroupId(null);
+    setGroupDetail(null);
+    setSelectedExpenseId(null);
+    setShowOnboarding(false);
+  }, []);
+
+  const handleAuthenticated = useCallback(
+    async (
+      authedUser: User,
+      options?: { isNewUser?: boolean; groupId?: string | null; notifyMessage?: string },
+    ) => {
+      setUser(authedUser);
+      setShowOnboarding(Boolean(options?.isNewUser));
+      setActiveSection('group');
+      setSelectedExpenseId(null);
       setTokenError(null);
+      setPendingInviteToken(null);
+      setPendingResetToken(null);
+      await loadGroups(showArchived, options?.groupId ?? null);
+      await refreshDevInboxCount();
+      notify(options?.notifyMessage ?? `Signed in as ${authedUser.displayName}`, 'success');
+    },
+    [loadGroups, notify, refreshDevInboxCount, showArchived],
+  );
+
+  // Verify an email verification token (from /?verifyToken=... or Dev Mail Inbox 1-click)
+  const verifyEmailToken = useCallback(
+    async (token: string) => {
+      setVerifyingEmail(true);
+      setTokenError(null);
+      setPendingInviteToken(null);
+      setPendingResetToken(null);
       try {
-        const res = await api.verifyMagicLink(token);
-        setUser(res.user);
-        setShowOnboarding(res.isNewUser);
-        setActiveSection('group');
-        setSelectedExpenseId(null);
-        await loadGroups(showArchived, res.groupId ?? null);
-        await refreshDevInboxCount();
-        notify(`Signed in as ${res.user.displayName}`, 'success');
+        const res = await api.verifyEmail(token);
+        await handleAuthenticated(res.user, {
+          isNewUser: res.isNewUser,
+          notifyMessage: `Email verified — signed in as ${res.user.displayName}`,
+        });
       } catch (err) {
         if (err instanceof ApiClientError) {
-          const details = err.details as MagicLinkErrorDetails | undefined;
+          const details = err.details as AuthTokenErrorDetails | undefined;
           setTokenError({
             code: err.code,
             message: err.message,
@@ -176,33 +205,93 @@ export function App() {
         } else {
           setTokenError({
             code: 'UNKNOWN',
-            message: 'Unable to verify your login link. Please request a fresh one.',
+            message: 'Unable to verify your email link. Please request a fresh verification email.',
           });
         }
       } finally {
-        setVerifyingToken(false);
+        setVerifyingEmail(false);
       }
     },
-    [loadGroups, notify, refreshDevInboxCount, showArchived],
+    [handleAuthenticated],
   );
 
-  // Initial app bootstrap: check ?token= first, otherwise check /api/auth/me
+  // Handle opening verify / invite / reset links from the Dev Mail Inbox drawer
+  const handleOpenDevAuthLink = useCallback(
+    async (link: DevAuthLink) => {
+      if (user) {
+        try {
+          await api.logout();
+        } catch {
+          // Proceed even if session already expired
+        }
+        clearLocalSessionState();
+      }
+
+      if (link.kind === 'verify') {
+        await verifyEmailToken(link.token);
+        return;
+      }
+
+      setTokenError(null);
+      if (link.kind === 'invite') {
+        setPendingResetToken(null);
+        setPendingInviteToken(link.token);
+      } else {
+        setPendingInviteToken(null);
+        setPendingResetToken(link.token);
+      }
+    },
+    [clearLocalSessionState, user, verifyEmailToken],
+  );
+
+  // Initial app bootstrap: inspect verifyToken / inviteToken / resetToken first, else /api/auth/me
   useEffect(() => {
     let active = true;
 
     const bootstrap = async () => {
       const params = new URLSearchParams(window.location.search);
-      const token = params.get('token');
+      const verifyToken = params.get('verifyToken');
+      const inviteToken = params.get('inviteToken');
+      const resetToken = params.get('resetToken');
       const pathMatch = window.location.pathname.match(/^\/groups\/([^/?#]+)/);
       const urlGroupId = pathMatch?.[1] ?? null;
 
       void refreshDevInboxCount();
 
-      if (token) {
-        // Strip token from browser URL immediately so refresh won't re-submit a single-use token
+      if (verifyToken) {
         window.history.replaceState({}, '', '/');
-        await verifyMagicLinkToken(token);
+        await verifyEmailToken(verifyToken);
         if (active) setAuthBootstrapping(false);
+        return;
+      }
+
+      if (inviteToken) {
+        window.history.replaceState({}, '', '/');
+        try {
+          await api.logout();
+        } catch {
+          // Ignore if no existing session
+        }
+        if (active) {
+          clearLocalSessionState();
+          setPendingInviteToken(inviteToken);
+          setAuthBootstrapping(false);
+        }
+        return;
+      }
+
+      if (resetToken) {
+        window.history.replaceState({}, '', '/');
+        try {
+          await api.logout();
+        } catch {
+          // Ignore if no existing session
+        }
+        if (active) {
+          clearLocalSessionState();
+          setPendingResetToken(resetToken);
+          setAuthBootstrapping(false);
+        }
         return;
       }
 
@@ -272,14 +361,7 @@ export function App() {
 
   const handleDemoLogin = async (email: string) => {
     const res = await api.demoLogin(email);
-    setUser(res.user);
-    setShowOnboarding(false);
-    setActiveSection('group');
-    setSelectedExpenseId(null);
-    setTokenError(null);
-    await loadGroups(showArchived, null);
-    await refreshDevInboxCount();
-    notify(`Signed in as ${res.user.displayName}`, 'success');
+    await handleAuthenticated(res.user, { isNewUser: false });
   };
 
   const handleSignOut = async () => {
@@ -288,12 +370,7 @@ export function App() {
     } catch {
       // Clear local session regardless
     }
-    setUser(null);
-    setGroups([]);
-    setSelectedGroupId(null);
-    setGroupDetail(null);
-    setSelectedExpenseId(null);
-    setShowOnboarding(false);
+    clearLocalSessionState();
     notify('Signed out');
   };
 
@@ -417,18 +494,24 @@ export function App() {
           </div>
         )}
         <AuthScreen
-          verifyingToken={verifyingToken}
+          verifyingEmail={verifyingEmail}
           tokenError={tokenError}
           onClearTokenError={() => setTokenError(null)}
+          inviteToken={pendingInviteToken}
+          onClearInviteToken={() => setPendingInviteToken(null)}
+          resetToken={pendingResetToken}
+          onClearResetToken={() => setPendingResetToken(null)}
+          onAuthenticated={handleAuthenticated}
           onDemoLogin={handleDemoLogin}
           onOpenDevInbox={() => setDevInboxOpen(true)}
+          onRefreshDevInboxCount={() => void refreshDevInboxCount()}
           devInboxCount={devInboxCount}
           onNotify={notify}
         />
         <DevInboxDrawer
           open={devInboxOpen}
           onClose={() => setDevInboxOpen(false)}
-          onUseMagicToken={verifyMagicLinkToken}
+          onOpenAuthLink={handleOpenDevAuthLink}
           onNotify={notify}
           onCountChange={setDevInboxCount}
         />
@@ -661,7 +744,7 @@ export function App() {
       <DevInboxDrawer
         open={devInboxOpen}
         onClose={() => setDevInboxOpen(false)}
-        onUseMagicToken={verifyMagicLinkToken}
+        onOpenAuthLink={handleOpenDevAuthLink}
         onNavigateGroup={(gId) => {
           handleSelectGroup(gId);
           void loadGroups(showArchived, gId);

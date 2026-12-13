@@ -215,7 +215,7 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
               ))}
             </div>
             <p className="text-[12px] text-[#526277] mt-1.5">
-              Unregistered friends receive a 7-day Magic Link invite and can be included in expenses right away.
+              Unregistered friends receive a 7-day invite link to set their password and can be included in expenses right away.
             </p>
           </div>
 
