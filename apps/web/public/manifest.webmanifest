@@ -1,7 +1,7 @@
 {
-  "name": "SplitWiser — Shared Expense Ledger",
+  "name": "SplitWiser — Group Expenses",
   "short_name": "SplitWiser",
-  "description": "Fair, transparent group expense splitting with multi-currency isolation, full edit history, and two-sided settlements.",
+  "description": "Fair group expense splitting across currencies, with full edit history and confirmed repayments.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F6F8FB",

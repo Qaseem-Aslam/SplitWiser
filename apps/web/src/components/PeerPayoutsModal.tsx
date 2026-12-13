@@ -43,7 +43,7 @@ export function PeerPayoutsModal({
         setError(
           err instanceof ApiClientError
             ? err.message
-            : 'Unable to load payout details for this member.',
+            : 'Unable to load payment details for this member.',
         );
       })
       .finally(() => {
@@ -87,17 +87,17 @@ export function PeerPayoutsModal({
         <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div>
             <h2 id="peer-payouts-title" className="text-[16px] font-semibold text-[var(--text)]">
-              {displayName ? `${displayName}'s payout details` : 'Member payout details'}
+              {displayName ? `${displayName}'s payment details` : 'Member payment details'}
             </h2>
             <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
-              Receive-only details shared within your active groups
+              Receive-only payment details shared with your groups
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="btn btn-ghost btn-sm"
-            aria-label="Close modal"
+            aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
@@ -106,7 +106,7 @@ export function PeerPayoutsModal({
         <div className="p-5 overflow-y-auto">
           {loading && (
             <div className="py-8 text-center text-[13px] text-[var(--text-muted)]">
-              Loading payout details...
+              Loading payment details...
             </div>
           )}
 
@@ -122,7 +122,7 @@ export function PeerPayoutsModal({
                 <Landmark className="w-5 h-5" />
               </div>
               <p className="text-[14px] font-medium text-[var(--text)]">
-                No payout details saved yet
+                No payment details saved yet
               </p>
               <p className="text-[13px] text-[var(--text-muted)] mt-1">
                 {displayName || 'This member'} has not added any bank account or wallet details yet. You can still settle via Cash or ask them to add details in their profile.

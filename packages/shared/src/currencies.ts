@@ -119,12 +119,14 @@ export function parseToMinorUnits(input: string, currencyCode: string): number {
     throw new Error('Amount must be greater than zero.');
   }
   if (!/^\d+(\.\d+)?$/.test(trimmed)) {
-    throw new Error(`Invalid monetary amount: "${input}"`);
+    throw new Error(`Please enter a valid amount (got "${input}").`);
   }
   const [majorStr = '0', fracStr = ''] = trimmed.split('.');
   if (fracStr.length > currency.exponent) {
     throw new Error(
-      `Currency ${currency.code} supports at most ${currency.exponent} decimal place(s)`,
+      currency.exponent === 0
+        ? `${currency.code} doesn't use decimals.`
+        : `${currency.code} supports up to ${currency.exponent} decimal places.`,
     );
   }
   const paddedFrac = fracStr.padEnd(currency.exponent, '0');

@@ -103,7 +103,7 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
             type="button"
             onClick={onClose}
             className="btn btn-ghost btn-sm"
-            aria-label="Close modal"
+            aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
@@ -215,7 +215,7 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
               ))}
             </div>
             <p className="text-[12px] text-[var(--text-muted)] mt-1.5">
-              Existing SplitWiser users receive a group invitation to accept or decline (their payout details stay private until they accept). New emails receive a 7-day sign-up invite link.
+              Friends who already use SplitWiser will get an invite to accept or decline (their payment details stay private until they accept). Friends new to SplitWiser will get a 7-day invite link by email.
             </p>
           </div>
 

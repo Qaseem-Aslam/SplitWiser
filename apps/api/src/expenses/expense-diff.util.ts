@@ -5,7 +5,15 @@ import {
   type ExpenseSnapshot,
   type ExpenseSplit,
   type FieldDiff,
+  type SplitMode,
 } from '@splitwiser/shared';
+
+const SPLIT_MODE_LABELS: Record<SplitMode, string> = {
+  EQUAL: 'Equal',
+  EXACT: 'Exact amounts',
+  PERCENTAGE: 'Percentages',
+  SHARES: 'Shares',
+};
 
 export function buildExpenseSnapshot(expense: Expense): ExpenseSnapshot {
   return {
@@ -122,9 +130,9 @@ export function buildExpenseDiffs(
   if (before.splitMode !== after.splitMode) {
     diffs.push({
       field: 'splitMode',
-      label: 'Split Mode',
-      before: before.splitMode,
-      after: after.splitMode,
+      label: 'Split type',
+      before: SPLIT_MODE_LABELS[before.splitMode],
+      after: SPLIT_MODE_LABELS[after.splitMode],
     });
   }
 

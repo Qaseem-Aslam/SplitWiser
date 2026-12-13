@@ -1,3 +1,4 @@
+import { formatMinorUnits } from './currencies.js';
 import type {
   CurrencyBalanceBreakdown,
   Expense,
@@ -103,7 +104,7 @@ export function simplifyDebtsForCurrency(
 ): SuggestedTransfer[] {
   if (balances.some((b) => !Number.isSafeInteger(b.netMinor))) {
     throw new Error(
-      `Ledger invariant violated for ${currencyCode}: balances contain non-safe integer values`,
+      `Unable to calculate ${currencyCode} balances because one or more amounts are invalid.`,
     );
   }
 
@@ -117,7 +118,7 @@ export function simplifyDebtsForCurrency(
   const totalNet = nonZero.reduce((sum, b) => sum + b.netMinor, 0);
   if (totalNet !== 0) {
     throw new Error(
-      `Ledger invariant violated for ${currencyCode}: net balances sum to ${totalNet}, expected 0`,
+      `Unable to calculate ${currencyCode} balances because the totals do not balance.`,
     );
   }
 
@@ -325,7 +326,7 @@ export function computeGroupBalances(params: {
       hasCorruptNumber = rawMemberBalances.some((b) => !Number.isSafeInteger(b.netMinor));
       if (hasCorruptNumber) {
         throw new Error(
-          `Ledger data corruption detected for ${currencyCode}: invalid or non-safe integer balance values.`,
+          `Some ${currencyCode} expense amounts are invalid, so ${currencyCode} balances can't be calculated right now.`,
         );
       }
 
@@ -336,7 +337,7 @@ export function computeGroupBalances(params: {
       const totalNet = memberBalances.reduce((sum, b) => sum + b.netMinor, 0);
       if (totalNet !== 0) {
         throw new Error(
-          `Ledger imbalance detected for ${currencyCode}: member net balances sum to ${totalNet} minor units instead of 0.`,
+          `The ${currencyCode} expenses don't add up evenly (off by ${formatMinorUnits(Math.abs(totalNet), currencyCode)}).`,
         );
       }
 
@@ -367,7 +368,7 @@ export function computeGroupBalances(params: {
       const message =
         err instanceof Error
           ? err.message
-          : `Unexpected ledger integrity fault for ${currencyCode}.`;
+          : `Couldn't calculate ${currencyCode} balances right now.`;
       results.push({
         currencyCode,
         memberBalances: hasCorruptNumber ? [] : memberBalances,

@@ -558,7 +558,7 @@ test('computeGroupBalances isolates corrupted/imbalanced currencies so healthy c
 
   const eur = balances.find((b) => b.currencyCode === 'EUR')!;
   assert.ok(eur.integrityError && eur.integrityError.includes('EUR'));
-  assert.ok(eur.integrityError.includes('1000'));
+  assert.ok(eur.integrityError.includes('€10.00'));
   assert.equal(eur.isSettled, false);
   assert.deepEqual(eur.simplifiedTransfers, []);
   assert.deepEqual(eur.pairwiseTransfers, []);

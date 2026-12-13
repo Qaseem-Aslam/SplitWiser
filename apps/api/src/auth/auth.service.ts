@@ -129,7 +129,7 @@ export class AuthService {
       this.ipEmailActionTimestamps,
       clientIp,
       maxPerIp,
-      'Too many authentication requests from this network. Please wait 15 minutes and try again.',
+      'Too many attempts from this network. Please wait 15 minutes and try again.',
     );
   }
 
@@ -246,7 +246,7 @@ export class AuthService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_ERROR',
-        `${fieldName} must be a string.`,
+        `Please enter a valid ${fieldName.toLowerCase()}.`,
       );
     }
     if (rawPassword.length < 8 || rawPassword.length > 128) {
@@ -267,7 +267,7 @@ export class AuthService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_ERROR',
-        'Display name must be a string.',
+        'Please enter a valid display name.',
       );
     }
     const trimmed = rawDisplayName.trim();
@@ -465,7 +465,7 @@ export class AuthService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VERIFICATION_TOKEN_INVALID',
-        'Invalid or malformed verification token.',
+        'This verification link is not valid.',
       );
     }
 
@@ -651,7 +651,7 @@ export class AuthService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'INVITE_TOKEN_INVALID',
-        'Invalid or malformed invite link.',
+        'This invite link is not valid.',
       );
     }
 
@@ -713,7 +713,7 @@ export class AuthService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'INVITE_TOKEN_INVALID',
-        'Invalid or malformed invite token.',
+        'This invite link is not valid.',
       );
     }
     const password = this.validatePasswordInput(payload.password, 'Password');
@@ -896,7 +896,7 @@ export class AuthService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'RESET_TOKEN_INVALID',
-        'Invalid or malformed password reset token.',
+        'This password reset link is not valid.',
       );
     }
     const newPassword = this.validatePasswordInput(payload.newPassword, 'New password');
@@ -986,7 +986,7 @@ export class AuthService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_ERROR',
-        'Display name must be a string.',
+        'Please enter a valid display name.',
       );
     }
 

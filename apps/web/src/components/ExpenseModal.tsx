@@ -222,7 +222,7 @@ export function ExpenseModal({
     } catch (err) {
       return {
         value: 0,
-        error: err instanceof Error ? err.message : 'Invalid monetary amount.',
+        error: err instanceof Error ? err.message : 'Please enter a valid amount.',
       };
     }
   }, [amountInput, currencyCode]);
@@ -274,7 +274,7 @@ export function ExpenseModal({
           }
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Invalid monetary amount.';
+        const msg = err instanceof Error ? err.message : 'Please enter a valid amount.';
         fieldErrors[m.userId] = msg;
         if (!firstFieldError) firstFieldError = `${m.displayName}: ${msg}`;
       }
@@ -380,7 +380,7 @@ export function ExpenseModal({
         } catch (err) {
           const memberLabel =
             eligibleMembers.find((m) => m.userId === userId)?.displayName ?? 'member';
-          const msg = err instanceof Error ? err.message : 'Invalid monetary amount.';
+          const msg = err instanceof Error ? err.message : 'Please enter a valid amount.';
           fieldErrors[userId] = msg;
           if (!firstFieldError) {
             firstFieldError = `${memberLabel}: ${msg}`;
@@ -535,7 +535,7 @@ export function ExpenseModal({
           preview: [],
           fieldErrors,
           sumExceedsMax: true,
-          statusText: 'Share weights exceed maximum allowed value',
+          statusText: 'Shares are too large.',
           statusTone: 'danger' as const,
           valid: false,
         };
@@ -544,7 +544,7 @@ export function ExpenseModal({
       statusText =
         totalShares > 0
           ? `${(totalShares / 100).toFixed(totalShares % 100 === 0 ? 0 : 2)} total shares`
-          : 'Enter at least one positive share weight';
+          : 'Give at least one person a share greater than 0';
       statusTone = totalShares > 0 ? 'neutral' : 'danger';
     }
 
@@ -616,11 +616,11 @@ export function ExpenseModal({
       return;
     }
     if (parsedTotal.error || parsedTotal.value <= 0 || parsedTotal.value > MAX_AMOUNT_MINOR) {
-      setError(parsedTotal.error ?? 'Please enter a valid positive amount.');
+      setError(parsedTotal.error ?? 'Please enter an amount greater than zero.');
       return;
     }
     if (!payerValidation.valid) {
-      setError(payerValidation.error ?? 'Payer amounts must sum exactly to the total amount.');
+      setError(payerValidation.error ?? 'The amounts paid must add up to the total.');
       return;
     }
     if (!splitValidation.valid) {
@@ -695,7 +695,7 @@ export function ExpenseModal({
             </h2>
             <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
               {editingExpense
-                ? `Editing revision v${expectedVersion ?? editingExpense.version} · all changes are logged`
+                ? 'Changes are saved to edit history'
                 : 'Defaults to paid by you and split equally'}
             </p>
           </div>
@@ -703,7 +703,7 @@ export function ExpenseModal({
             type="button"
             onClick={onClose}
             className="btn btn-ghost btn-sm"
-            aria-label="Close modal"
+            aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
@@ -720,12 +720,12 @@ export function ExpenseModal({
                     Updated by {conflict.lastEditorName} — reload latest changes
                   </div>
                   <p className="text-[12px] text-[var(--status-warning-text)] mt-0.5">
-                    This expense is now on version v{conflict.currentExpense.version} (
+                    This expense was just updated to{' '}
                     {formatMinorUnits(
                       conflict.currentExpense.totalAmount,
                       conflict.currentExpense.currencyCode,
                     )}
-                    ). Reload the latest version to avoid overwriting their edits.
+                    . Reload the latest details so you don&apos;t overwrite their changes.
                   </p>
                 </div>
               </div>
@@ -913,7 +913,7 @@ export function ExpenseModal({
                 })}
                 <div className="pt-1.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12px] tabular">
                   <span className="text-[var(--text-muted)]">
-                    Paid sum:{' '}
+                    Total paid:{' '}
                     {payerValidation.sumSafe
                       ? formatMinorUnits(payerValidation.sum, currencyCode)
                       : `>${formatMinorUnits(MAX_AMOUNT_MINOR, currencyCode)}`}
@@ -1095,7 +1095,7 @@ export function ExpenseModal({
                               : undefined
                           }
                           className="field-input tabular text-right w-[76px] disabled:opacity-40"
-                          aria-label={`Share weight for ${m.displayName}`}
+                          aria-label={`Shares for ${m.displayName}`}
                         />
                         <span className="text-[12px] text-[var(--text-muted)]">×</span>
                         {checked && computed && (

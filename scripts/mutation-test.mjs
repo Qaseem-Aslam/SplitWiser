@@ -30,14 +30,10 @@ const MUTANTS = [
     description: 'Bypass multi-payer sum(paid) === totalAmount guard',
     file: 'packages/shared/src/math.ts',
     find: `  if (sum !== totalAmount) {
-    throw new Error(
-      \`Sum of payer amounts (\${sum}) must equal totalAmount (\${totalAmount})\`,
-    );
+    throw new Error('Payer amounts must add up to the expense total.');
   }`,
     replace: `  if (false && sum !== totalAmount) {
-    throw new Error(
-      \`Sum of payer amounts (\${sum}) must equal totalAmount (\${totalAmount})\`,
-    );
+    throw new Error('Payer amounts must add up to the expense total.');
   }`,
     testCmd: ['npm', 'run', 'test', '--workspace=@splitwiser/shared'],
   },

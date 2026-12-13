@@ -31,8 +31,8 @@ interface DemoAccount {
 
 const DEMO_ACCOUNTS: DemoAccount[] = [
   { name: 'Maya Lin', email: 'maya@splitwiser.app', role: 'Lisbon Trip, Flat 4B, Friday Club' },
-  { name: 'Bilal Ahmad', email: 'bilal@splitwiser.app', role: 'Pending settlement initiator' },
-  { name: 'Sara Costa', email: 'sara@splitwiser.app', role: 'Multi-currency payer & member' },
+  { name: 'Bilal Ahmad', email: 'bilal@splitwiser.app', role: 'Recorded a pending payment' },
+  { name: 'Sara Costa', email: 'sara@splitwiser.app', role: 'Splits expenses in EUR, USD & PKR' },
 ];
 
 type AuthPanelMode = 'signin' | 'register' | 'verify-sent' | 'forgot' | 'forgot-sent';
@@ -525,7 +525,7 @@ export function AuthScreen({
             <img src="/icon.svg" alt="" className="w-9 h-9 rounded-[8px]" />
             <div>
               <div className="text-[16px] font-semibold tracking-tight text-[var(--text-inverse)]">SplitWiser</div>
-              <div className="text-[12px] text-[var(--rail-muted)]">Shared expense ledger</div>
+              <div className="text-[12px] text-[var(--rail-muted)]">Group expense splitting</div>
             </div>
           </div>
 
@@ -533,21 +533,21 @@ export function AuthScreen({
             Clear balances, visible math, and confirmed settlements.
           </h1>
           <p className="text-[14px] text-[var(--rail-text-secondary)] mt-3 leading-relaxed">
-            Split multi-currency expenses without hidden conversions, review full edit histories on every entry, and settle up with two-sided confirmation.
+            Split expenses in any currency with no hidden conversions, see every change in edit history, and confirm repayments together.
           </p>
 
           <ul className="mt-7 space-y-3 text-[13px] text-[var(--rail-text)]">
             <li className="flex items-start gap-2.5">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--series-0)] mt-2 shrink-0" />
-              <span>Isolated per-currency ledgers with integer minor-unit precision</span>
+              <span>Each currency stays separate and adds up to the exact penny</span>
             </li>
             <li className="flex items-start gap-2.5">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--series-1)] mt-2 shrink-0" />
-              <span>Audit-grade before-and-after revision diffs on every edited expense</span>
+              <span>Clear before-and-after edit history on every changed expense</span>
             </li>
             <li className="flex items-start gap-2.5">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--series-2)] mt-2 shrink-0" />
-              <span>Two-sided settlement confirmation with receive-only payout details</span>
+              <span>Both people confirm every repayment, with receive-only payment details</span>
             </li>
           </ul>
         </div>
@@ -560,7 +560,7 @@ export function AuthScreen({
               className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--rail-text)] bg-[var(--rail-surface)] hover:bg-[var(--rail-active)] border border-[var(--rail-border)] rounded-[8px] px-3 py-2 cursor-pointer transition-colors"
             >
               <Inbox className="w-4 h-4 text-[var(--rail-info)]" />
-              <span>Dev Mail Inbox</span>
+              <span>Demo Inbox</span>
               {devInboxCount > 0 && (
                 <span className="px-1.5 py-0.5 text-[12px] rounded-full bg-[var(--accent)] text-[var(--text-inverse)] tabular leading-none">
                   {devInboxCount}
@@ -815,7 +815,7 @@ export function AuthScreen({
                   Set a new password
                 </h2>
                 <p className="text-[13px] text-[var(--text-muted)] mt-1 leading-relaxed">
-                  Choose a new password of at least 8 characters. All existing sessions will be signed out for security.
+                  Choose a new password of at least 8 characters. For security, you&apos;ll be signed out on all other devices.
                 </p>
 
                 {resetTokenFailure ? (
@@ -953,7 +953,7 @@ export function AuthScreen({
 
                 {devInboxAvailable && (
                   <div className="mt-4 notice-info p-3 text-[12px] leading-relaxed">
-                    Testing locally without SMTP? Open the <strong>Dev Mail Inbox</strong> to verify your email in one tap.
+                    Running in demo mode? Open the <strong>Demo Inbox</strong> to verify your email in one tap.
                   </div>
                 )}
 
@@ -971,7 +971,7 @@ export function AuthScreen({
                       className="btn btn-primary flex-1"
                     >
                       <Inbox className="w-4 h-4" />
-                      <span>Open Dev Mail Inbox</span>
+                      <span>Open Demo Inbox</span>
                     </button>
                   )}
                   <button
@@ -1080,7 +1080,7 @@ export function AuthScreen({
 
                 {devInboxAvailable && (
                   <div className="mt-4 notice-info p-3 text-[12px] leading-relaxed">
-                    Testing locally? Open the <strong>Dev Mail Inbox</strong> to open your reset link in one tap.
+                    Running in demo mode? Open the <strong>Demo Inbox</strong> to use your reset link in one tap.
                   </div>
                 )}
 
@@ -1092,7 +1092,7 @@ export function AuthScreen({
                       className="btn btn-primary flex-1"
                     >
                       <Inbox className="w-4 h-4" />
-                      <span>Open Dev Mail Inbox</span>
+                      <span>Open Demo Inbox</span>
                     </button>
                   )}
                   <button
@@ -1204,7 +1204,7 @@ export function AuthScreen({
                                   className="btn btn-secondary btn-sm"
                                 >
                                   <Inbox className="w-3.5 h-3.5" />
-                                  <span>Open Dev Mail Inbox</span>
+                                  <span>Open Demo Inbox</span>
                                 </button>
                               )}
                             </div>
@@ -1402,7 +1402,7 @@ export function AuthScreen({
                     Quick demo accounts
                   </h3>
                   <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
-                    One-tap sign-in for seeded groups and settlements{' '}
+                    One-tap sign-in to explore sample groups and expenses{' '}
                     <span className="mono text-[var(--text-secondary)]">(password: demo1234)</span>
                   </p>
                 </div>

@@ -137,7 +137,7 @@ export function NavRail({
           <div className="min-w-0">
             <div className="text-[14px] font-semibold text-[var(--text-inverse)] truncate leading-tight">
               {activeSection === 'profile'
-                ? 'My Payouts & Profile'
+                ? 'Payment Details & Profile'
                 : currentGroup?.name ?? 'SplitWiser'}
             </div>
             <div className="text-[12px] text-[var(--rail-muted)] truncate leading-tight">
@@ -145,7 +145,7 @@ export function NavRail({
                 ? user.email
                 : currentGroup
                   ? `${currentGroup.memberCount} members · ${currentGroup.defaultCurrency}`
-                  : 'Shared Ledger'}
+                  : 'Group Expenses'}
             </div>
           </div>
         </div>
@@ -183,7 +183,7 @@ export function NavRail({
                 SplitWiser
               </div>
               <div className="text-[12px] text-[var(--rail-muted)] leading-tight">
-                Shared Ledger
+                Group Expenses
               </div>
             </div>
           </div>
@@ -285,7 +285,7 @@ export function NavRail({
             >
               <span className="inline-flex items-center gap-2 text-[13px] font-medium">
                 <Landmark className="w-4 h-4 text-[var(--rail-muted)]" />
-                <span>My Payouts &amp; Profile</span>
+                <span>Payment Details &amp; Profile</span>
               </span>
             </button>
 
@@ -300,7 +300,7 @@ export function NavRail({
               >
                 <span className="inline-flex items-center gap-2 text-[13px] font-medium">
                   <Inbox className="w-4 h-4 text-[var(--rail-muted)]" />
-                  <span>Dev Mail Inbox</span>
+                  <span>Demo Inbox</span>
                 </span>
                 {devInboxCount > 0 && (
                   <span className="px-1.5 py-0.5 text-[12px] rounded-full bg-[var(--accent)] text-[var(--text-inverse)] tabular leading-none">
@@ -378,7 +378,7 @@ export function NavRail({
           }`}
         >
           <Wallet className="w-4 h-4" />
-          <span>Payouts</span>
+          <span>Payments</span>
         </button>
 
         {devInboxAvailable && (

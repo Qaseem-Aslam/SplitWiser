@@ -59,7 +59,7 @@ export class AuthGuard implements CanActivate {
       throw new AppHttpException(
         HttpStatus.UNAUTHORIZED,
         'UNAUTHORIZED',
-        'Authentication required. Please sign in.',
+        'Please sign in to continue.',
       );
     }
 
@@ -68,7 +68,7 @@ export class AuthGuard implements CanActivate {
       throw new AppHttpException(
         HttpStatus.UNAUTHORIZED,
         'SESSION_EXPIRED',
-        'Your session is invalid or has expired. Please sign in again.',
+        'You were signed out. Please sign in again.',
       );
     }
 
@@ -83,7 +83,7 @@ export class AuthGuard implements CanActivate {
         throw new AppHttpException(
           HttpStatus.UNAUTHORIZED,
           'SESSION_EXPIRED',
-          'Your session is invalid or has expired. Please sign in again.',
+          'You were signed out. Please sign in again.',
         );
       }
 
@@ -104,7 +104,7 @@ export class AuthGuard implements CanActivate {
         throw new AppHttpException(
           HttpStatus.UNAUTHORIZED,
           'SESSION_EXPIRED',
-          'Your session is invalid or has expired. Please sign in again.',
+          'You were signed out. Please sign in again.',
         );
       }
 
@@ -120,7 +120,7 @@ export class AuthGuard implements CanActivate {
       throw new AppHttpException(
         HttpStatus.UNAUTHORIZED,
         'SESSION_EXPIRED',
-        'Your session is invalid or has expired. Please sign in again.',
+        'You were signed out. Please sign in again.',
       );
     }
 

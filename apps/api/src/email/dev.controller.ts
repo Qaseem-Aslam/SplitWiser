@@ -82,7 +82,7 @@ export class DevController {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'USER_NOT_ACTIVE',
-        `User ${canonical} is INVITED — accept the invite link or register & verify email to activate and inherit ledgers.`,
+        `${canonical} hasn't set up their account yet. Open their invite link—or sign up and verify that email—to join their groups.`,
       );
     }
 

@@ -51,23 +51,23 @@ export class PayoutsService {
     const methodType = this.validateMethodType(payload.methodType);
     const accountHolderName = this.validateRequiredText(
       payload.accountHolderName,
-      'accountHolderName',
+      'Account holder name',
       1,
       100,
     );
     const accountIdentifier = this.validateRequiredText(
       payload.accountIdentifier,
-      'accountIdentifier',
+      'Account number or handle',
       1,
       120,
     );
     const institutionName = this.validateOptionalText(
       payload.institutionName,
-      'institutionName',
+      'Bank or provider name',
       100,
     );
-    const label = this.validateOptionalText(payload.label, 'label', 60);
-    const notes = this.validateOptionalText(payload.notes, 'notes', 250);
+    const label = this.validateOptionalText(payload.label, 'Short label', 60);
+    const notes = this.validateOptionalText(payload.notes, 'Transfer notes', 250);
 
     const existing = await this.db.repos.payoutMethods.listByUser(actor.id);
     const isPreferred =
@@ -99,14 +99,14 @@ export class PayoutsService {
       throw new AppHttpException(
         HttpStatus.NOT_FOUND,
         'PAYOUT_METHOD_NOT_FOUND',
-        'Payout method not found.',
+        'Payment method not found.',
       );
     }
     if (existing.userId !== actor.id) {
       throw new AppHttpException(
         HttpStatus.FORBIDDEN,
         'FORBIDDEN',
-        'You can only edit your own payout methods.',
+        'You can only edit your own payment methods.',
       );
     }
 
@@ -126,7 +126,7 @@ export class PayoutsService {
     if (payload.accountHolderName !== undefined) {
       patch.accountHolderName = this.validateRequiredText(
         payload.accountHolderName,
-        'accountHolderName',
+        'Account holder name',
         1,
         100,
       );
@@ -134,7 +134,7 @@ export class PayoutsService {
     if (payload.accountIdentifier !== undefined) {
       patch.accountIdentifier = this.validateRequiredText(
         payload.accountIdentifier,
-        'accountIdentifier',
+        'Account number or handle',
         1,
         120,
       );
@@ -142,22 +142,22 @@ export class PayoutsService {
     if (payload.institutionName !== undefined) {
       patch.institutionName = this.validateOptionalText(
         payload.institutionName,
-        'institutionName',
+        'Bank or provider name',
         100,
       );
     }
     if (payload.label !== undefined) {
-      patch.label = this.validateOptionalText(payload.label, 'label', 60);
+      patch.label = this.validateOptionalText(payload.label, 'Short label', 60);
     }
     if (payload.notes !== undefined) {
-      patch.notes = this.validateOptionalText(payload.notes, 'notes', 250);
+      patch.notes = this.validateOptionalText(payload.notes, 'Transfer notes', 250);
     }
     if (payload.isPreferred !== undefined) {
       if (typeof payload.isPreferred !== 'boolean') {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'isPreferred must be a boolean.',
+          'Invalid preferred payment method setting.',
         );
       }
       patch.isPreferred = payload.isPreferred;
@@ -168,7 +168,7 @@ export class PayoutsService {
       throw new AppHttpException(
         HttpStatus.NOT_FOUND,
         'PAYOUT_METHOD_NOT_FOUND',
-        'Payout method not found.',
+        'Payment method not found.',
       );
     }
 
@@ -184,14 +184,14 @@ export class PayoutsService {
       throw new AppHttpException(
         HttpStatus.NOT_FOUND,
         'PAYOUT_METHOD_NOT_FOUND',
-        'Payout method not found.',
+        'Payment method not found.',
       );
     }
     if (existing.userId !== actor.id) {
       throw new AppHttpException(
         HttpStatus.FORBIDDEN,
         'FORBIDDEN',
-        'You can only delete your own payout methods.',
+        'You can only remove your own payment methods.',
       );
     }
 
@@ -240,7 +240,7 @@ export class PayoutsService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_ERROR',
-        `Invalid payout methodType: "${String(raw ?? '')}".`,
+        'Please select a valid payment method type.',
       );
     }
     return raw as PayoutMethodType;
@@ -282,7 +282,7 @@ export class PayoutsService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_ERROR',
-        `${field} must be a string.`,
+        `Please enter valid text for ${field.toLowerCase()}.`,
       );
     }
     const trimmed = raw.trim();

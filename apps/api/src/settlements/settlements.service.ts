@@ -73,7 +73,7 @@ function resolveIdempotentReplay(
     throw new AppHttpException(
       HttpStatus.CONFLICT,
       'IDEMPOTENCY_KEY_MISMATCH',
-      'This idempotency key was already used with different settlement details. Please refresh the group balances and try again.',
+      'An earlier settlement attempt already went through with different details. Please refresh the group balances and check pending settlements before trying again.',
     );
   }
   return {
@@ -112,7 +112,7 @@ export class SettlementsService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_ERROR',
-        'fromUserId and toUserId are required.',
+        'Please choose both who paid and who received the payment.',
       );
     }
 
@@ -122,7 +122,7 @@ export class SettlementsService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_ERROR',
-        'fromUserId and toUserId must be two distinct users.',
+        'The payer and recipient must be two different people.',
       );
     }
 
@@ -130,7 +130,7 @@ export class SettlementsService {
       throw new AppHttpException(
         HttpStatus.FORBIDDEN,
         'FORBIDDEN',
-        'You must be either the payer or the payee to record a settlement.',
+        'You can only record a settlement if you paid or received the money.',
       );
     }
 
@@ -142,7 +142,7 @@ export class SettlementsService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_ERROR',
-        'Settlement amount must be a positive integer in minor units.',
+        'Settlement amount must be greater than zero.',
       );
     }
 
@@ -173,7 +173,7 @@ export class SettlementsService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_ERROR',
-        'paymentMethod must be CASH or BANK_TRANSFER.',
+        'Please choose Cash or Bank Transfer.',
       );
     }
     const paymentMethod = payload.paymentMethod as SettlementPaymentMethod;
@@ -184,7 +184,7 @@ export class SettlementsService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'payoutMethodLabel must be a string.',
+          'Please enter a valid payment method label.',
         );
       }
       const trimmed = payload.payoutMethodLabel.trim();
@@ -192,7 +192,7 @@ export class SettlementsService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'payoutMethodLabel must be at most 100 characters.',
+          'Payment method label can be at most 100 characters.',
         );
       }
       payoutMethodLabel = trimmed.length > 0 ? trimmed : null;
@@ -204,7 +204,7 @@ export class SettlementsService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'note must be a string.',
+          'Please enter valid text for the note.',
         );
       }
       note = payload.note.trim();
@@ -212,7 +212,7 @@ export class SettlementsService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'note must be at most 300 characters.',
+          'Note can be at most 300 characters.',
         );
       }
     }
@@ -223,7 +223,7 @@ export class SettlementsService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'idempotencyKey must be a string.',
+          'Invalid submission reference. Please refresh and try again.',
         );
       }
       const trimmed = payload.idempotencyKey.trim();
@@ -231,7 +231,7 @@ export class SettlementsService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'idempotencyKey must be at most 120 characters.',
+          'Invalid submission reference. Please refresh and try again.',
         );
       }
       idempotencyKey = trimmed.length > 0 ? trimmed : null;
@@ -246,7 +246,7 @@ export class SettlementsService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'INVALID_MEMBER',
-        'Both payer and payee must be active members of this group.',
+        'Both people must be active members of this group.',
       );
     }
 
@@ -422,7 +422,7 @@ export class SettlementsService {
       throw new AppHttpException(
         HttpStatus.FORBIDDEN,
         'CANNOT_SELF_CONFIRM',
-        'You cannot confirm a settlement you initiated. The counterparty must confirm it.',
+        "You can't confirm a settlement you recorded. The other person must confirm it.",
       );
     }
 
@@ -430,7 +430,7 @@ export class SettlementsService {
       throw new AppHttpException(
         HttpStatus.CONFLICT,
         'SETTLEMENT_ALREADY_RESOLVED',
-        `Settlement is already ${existing.status}.`,
+        `This settlement has already been ${existing.status.toLowerCase()}.`,
       );
     }
 
@@ -496,7 +496,7 @@ export class SettlementsService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'rejectionNote must be a string.',
+          'Please enter valid text for your note.',
         );
       }
       const trimmed = rawRejectionNote.trim();
@@ -504,7 +504,7 @@ export class SettlementsService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'rejectionNote must be at most 300 characters.',
+          'Note can be at most 300 characters.',
         );
       }
       rejectionNote = trimmed.length > 0 ? trimmed : null;
@@ -531,7 +531,7 @@ export class SettlementsService {
       throw new AppHttpException(
         HttpStatus.FORBIDDEN,
         'CANNOT_SELF_REJECT',
-        'You initiated this settlement — use cancel instead of reject.',
+        'You recorded this settlement — tap Cancel instead.',
       );
     }
 
@@ -539,7 +539,7 @@ export class SettlementsService {
       throw new AppHttpException(
         HttpStatus.CONFLICT,
         'SETTLEMENT_ALREADY_RESOLVED',
-        `Settlement is already ${existing.status}.`,
+        `This settlement has already been ${existing.status.toLowerCase()}.`,
       );
     }
 
@@ -616,7 +616,7 @@ export class SettlementsService {
       throw new AppHttpException(
         HttpStatus.FORBIDDEN,
         'FORBIDDEN',
-        'Only the user who initiated a settlement can cancel it.',
+        'Only the person who recorded this settlement can cancel it.',
       );
     }
 
@@ -624,7 +624,7 @@ export class SettlementsService {
       throw new AppHttpException(
         HttpStatus.CONFLICT,
         'SETTLEMENT_ALREADY_RESOLVED',
-        `Settlement is already ${existing.status}.`,
+        `This settlement has already been ${existing.status.toLowerCase()}.`,
       );
     }
 

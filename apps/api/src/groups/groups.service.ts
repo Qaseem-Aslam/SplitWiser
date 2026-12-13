@@ -106,7 +106,7 @@ export class GroupsService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'GROUP_ARCHIVED',
-        'This group is archived and read-only. Unarchive it to make changes.',
+        'This group is archived. Unarchive it to make changes.',
       );
     }
   }
@@ -202,7 +202,7 @@ export class GroupsService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'initialMembers must be an array.',
+          'Please provide a valid list of friends to invite.',
         );
       }
       const seenEmails = new Set<string>([canonicalizeEmail(actor.email)]);
@@ -211,7 +211,7 @@ export class GroupsService {
           throw new AppHttpException(
             HttpStatus.BAD_REQUEST,
             'VALIDATION_ERROR',
-            'Each initial member must be an object with an email.',
+            'Each invited friend must have an email address.',
           );
         }
         const candidate = item as { email?: unknown; displayName?: unknown };
@@ -234,7 +234,7 @@ export class GroupsService {
             throw new AppHttpException(
               HttpStatus.BAD_REQUEST,
               'VALIDATION_ERROR',
-              'Member displayName must be a string.',
+              'Please enter a valid name for this member.',
             );
           }
           const trimmedName = candidate.displayName.trim();
@@ -242,7 +242,7 @@ export class GroupsService {
             throw new AppHttpException(
               HttpStatus.BAD_REQUEST,
               'VALIDATION_ERROR',
-              'Member displayName must be at most 60 characters.',
+              'Member names can be at most 60 characters.',
             );
           }
           if (trimmedName.length > 0) {
@@ -429,7 +429,7 @@ export class GroupsService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'simplifyDebts must be a boolean.',
+          'Invalid Simplify Debts setting.',
         );
       }
       if (payload.simplifyDebts !== existing.simplifyDebts) {
@@ -518,7 +518,7 @@ export class GroupsService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'displayName must be a string.',
+          'Please enter a valid display name.',
         );
       }
       const trimmed = payload.displayName.trim();
@@ -526,7 +526,7 @@ export class GroupsService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'displayName must be at most 60 characters.',
+          'Display name can be at most 60 characters.',
         );
       }
       if (trimmed.length > 0) {
@@ -875,7 +875,7 @@ export class GroupsService {
       await this.emailProvider.sendEmail({
         to: input.to,
         subject: `${input.inviterName} invited you to join "${input.groupName}" on SplitWiser`,
-        body: `${input.inviterName} invited you to join "${input.groupName}" on SplitWiser.\n\nSign in to accept or decline the invitation — your payout details remain hidden until you accept.\n\n${input.actionUrl}`,
+        body: `${input.inviterName} invited you to join "${input.groupName}" on SplitWiser.\n\nSign in to accept or decline the invitation — your payment details stay hidden until you accept.\n\n${input.actionUrl}`,
         actionUrl: input.actionUrl,
       });
       return;

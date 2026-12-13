@@ -171,7 +171,7 @@ export function App() {
       return;
     }
     clearLocalSessionState();
-    notify('Your session expired. Please sign in again.', 'error');
+    notify('You were signed out. Please sign in again.', 'error');
   }, [clearLocalSessionState, notify]);
 
   const loadGroups = useCallback(
@@ -606,7 +606,7 @@ export function App() {
       ]);
     }
     notify(
-      wasEdit ? `Updated "${saved.title}" (v${saved.version})` : `Added "${saved.title}"`,
+      wasEdit ? `Updated "${saved.title}"` : `Added "${saved.title}"`,
       'success',
     );
   };
@@ -621,7 +621,7 @@ export function App() {
     notify(
       duplicateWarning
         ? 'Settlement recorded (note: another pending settlement already exists)'
-        : 'Settlement recorded — awaiting counterparty confirmation',
+        : 'Settlement recorded — waiting for the other person to confirm',
       'success',
     );
   };
@@ -634,7 +634,7 @@ export function App() {
           <img src="/icon.svg" alt="" className="w-7 h-7 rounded-[6px]" />
           <div>
             <div className="text-[14px] font-semibold text-[var(--text)]">SplitWiser</div>
-            <div className="text-[12px] text-[var(--text-muted)]">Loading your shared ledger...</div>
+            <div className="text-[12px] text-[var(--text-muted)]">Loading your groups...</div>
           </div>
         </div>
       </div>
@@ -648,7 +648,7 @@ export function App() {
         {!isOnline && (
           <div className="bg-[var(--status-warning-bg)] border-b border-[var(--status-warning-border)] px-4 py-2 text-[12px] text-[var(--status-warning-text)] flex items-center justify-center gap-2">
             <WifiOff className="w-3.5 h-3.5" />
-            <span>You are offline. Reconnect to sign in or sync your ledger.</span>
+            <span>You're offline. Reconnect to sign in or see the latest updates.</span>
           </div>
         )}
         <AuthScreen
@@ -730,7 +730,7 @@ export function App() {
             >
               <WifiOff className="w-3.5 h-3.5 shrink-0" />
               <span>
-                You are currently offline. Viewing cached state — reconnect to add expenses or confirm settlements.
+                You're offline. Showing saved info — reconnect to add expenses or confirm settlements.
               </span>
             </div>
           )}
@@ -763,7 +763,7 @@ export function App() {
                           </span>
                         </div>
                         <span className="text-[12px] text-[var(--text-muted)]">
-                          Your payout details stay hidden until you accept.
+                          Your payment details stay hidden until you accept.
                         </span>
                       </div>
 
@@ -855,7 +855,7 @@ export function App() {
                   </div>
                 ) : !groupDetail ? (
                   <div className="flex-1 flex items-center justify-center p-8 text-[13px] text-[var(--text-muted)]">
-                    Loading group ledger...
+                    Loading group expenses...
                   </div>
                 ) : (
                   <GroupWorkspace

@@ -30,7 +30,7 @@ export function stableTieBreakHash(expenseId: string, userId: string): number {
  */
 export function validatePayers(totalAmount: number, payers: ExpensePayer[]): void {
   if (!Number.isSafeInteger(totalAmount) || totalAmount <= 0) {
-    throw new Error('totalAmount must be a positive integer in minor units');
+    throw new Error('Total amount must be greater than zero.');
   }
   if (!Array.isArray(payers) || payers.length === 0) {
     throw new Error('At least one payer is required');
@@ -39,21 +39,19 @@ export function validatePayers(totalAmount: number, payers: ExpensePayer[]): voi
   let sum = 0;
   for (const p of payers) {
     if (!p.userId) {
-      throw new Error('Payer userId is required');
+      throw new Error('Please choose who paid.');
     }
     if (seen.has(p.userId)) {
-      throw new Error(`Duplicate payer: ${p.userId}`);
+      throw new Error('Each person can only be listed once as a payer.');
     }
     seen.add(p.userId);
     if (!Number.isSafeInteger(p.amountPaid) || p.amountPaid <= 0) {
-      throw new Error(`Payer ${p.userId} amountPaid must be a positive integer`);
+      throw new Error('Each payer amount must be greater than zero.');
     }
     sum += p.amountPaid;
   }
   if (sum !== totalAmount) {
-    throw new Error(
-      `Sum of payer amounts (${sum}) must equal totalAmount (${totalAmount})`,
-    );
+    throw new Error('Payer amounts must add up to the expense total.');
   }
 }
 
@@ -68,7 +66,7 @@ function allocateByWeights(
 ): ExpenseSplit[] {
   const totalWeight = weightedItems.reduce((acc, item) => acc + item.weight, 0);
   if (!Number.isSafeInteger(totalWeight) || totalWeight <= 0) {
-    throw new Error('Total split weight must be positive');
+    throw new Error('Total shares must be greater than zero.');
   }
 
   const totalBig = BigInt(totalAmount);
@@ -129,7 +127,7 @@ export function computeExpenseSplits(params: {
   const { expenseId, totalAmount, splitMode, participants } = params;
 
   if (!Number.isSafeInteger(totalAmount) || totalAmount <= 0) {
-    throw new Error('totalAmount must be a positive integer in minor units');
+    throw new Error('Total amount must be greater than zero.');
   }
   if (!Array.isArray(participants) || participants.length === 0) {
     throw new Error('At least one split participant is required');
@@ -138,10 +136,10 @@ export function computeExpenseSplits(params: {
   const seen = new Set<string>();
   for (const p of participants) {
     if (!p.userId) {
-      throw new Error('Participant userId is required');
+      throw new Error('Please select valid group members for the split.');
     }
     if (seen.has(p.userId)) {
-      throw new Error(`Duplicate split participant: ${p.userId}`);
+      throw new Error('Each person can only be included once in the split.');
     }
     seen.add(p.userId);
   }
@@ -161,17 +159,13 @@ export function computeExpenseSplits(params: {
       for (const p of participants) {
         const val = p.inputValue;
         if (val === null || val === undefined || !Number.isSafeInteger(val) || val < 0) {
-          throw new Error(
-            `Exact split amount for ${p.userId} must be a non-negative integer`,
-          );
+          throw new Error('Each exact share must be zero or more.');
         }
         sum += val;
         result.push({ userId: p.userId, amountOwed: val, inputValue: val });
       }
       if (sum !== totalAmount) {
-        throw new Error(
-          `Sum of exact splits (${sum}) must equal totalAmount (${totalAmount})`,
-        );
+        throw new Error('Exact shares must add up to the expense total.');
       }
       return result;
     }
@@ -181,16 +175,14 @@ export function computeExpenseSplits(params: {
       const items = participants.map((p) => {
         const bps = p.inputValue;
         if (bps === null || bps === undefined || !Number.isSafeInteger(bps) || bps < 0) {
-          throw new Error(
-            `Percentage (basis points) for ${p.userId} must be a non-negative integer`,
-          );
+          throw new Error('Each percentage must be zero or more.');
         }
         bpsSum += bps;
         return { userId: p.userId, weight: bps, inputValue: bps };
       });
       if (bpsSum !== 10000) {
         throw new Error(
-          `Percentages must sum to 100.00% (10000 bps), got ${bpsSum} bps`,
+          `Percentages must add up to 100% (currently ${(bpsSum / 100).toFixed(2)}%).`,
         );
       }
       return allocateByWeights(expenseId, totalAmount, items);
@@ -206,15 +198,13 @@ export function computeExpenseSplits(params: {
           !Number.isSafeInteger(weight) ||
           weight < 0
         ) {
-          throw new Error(
-            `Share weight for ${p.userId} must be a non-negative integer (scaled by 100)`,
-          );
+          throw new Error('Each share must be zero or more.');
         }
         if (weight > 0) anyPositive = true;
         return { userId: p.userId, weight, inputValue: weight };
       });
       if (!anyPositive) {
-        throw new Error('At least one participant must have a positive share weight');
+        throw new Error('Give at least one person a share greater than 0.');
       }
       return allocateByWeights(expenseId, totalAmount, items);
     }

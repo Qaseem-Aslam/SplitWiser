@@ -109,7 +109,7 @@ export function DevInboxDrawer({
         onCountChange?.(res.messages.length);
       }
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Unable to load Dev Mail Inbox.');
+      setError(err instanceof ApiClientError ? err.message : 'Unable to load Demo Inbox.');
     } finally {
       setLoading(false);
     }
@@ -173,7 +173,7 @@ export function DevInboxDrawer({
       await api.clearDevInbox();
       setMessages([]);
       onCountChange?.(0);
-      onNotify('Dev Mail Inbox cleared');
+      onNotify('Demo Inbox cleared');
     } catch (err) {
       onNotify(
         err instanceof ApiClientError ? err.message : 'Unable to clear inbox',
@@ -192,7 +192,7 @@ export function DevInboxDrawer({
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="Dev Mail Inbox"
+        aria-label="Demo Inbox"
         className="relative z-10 w-full max-w-[460px] h-full bg-[var(--surface)] border-l border-[var(--border)] flex flex-col"
       >
         <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
@@ -202,10 +202,10 @@ export function DevInboxDrawer({
             </div>
             <div className="min-w-0">
               <h2 className="text-[15px] font-semibold text-[var(--text)] leading-tight">
-                Dev Mail Inbox
+                Demo Inbox
               </h2>
               <p className="text-[12px] text-[var(--text-muted)] truncate">
-                Local emails captured by SplitWiser API
+                Sample emails sent by SplitWiser in demo mode
               </p>
             </div>
           </div>
@@ -224,7 +224,7 @@ export function DevInboxDrawer({
               type="button"
               onClick={onClose}
               className="btn btn-ghost btn-sm"
-              aria-label="Close Dev Mail Inbox"
+              aria-label="Close Demo Inbox"
             >
               <X className="w-4 h-4" />
             </button>
@@ -245,7 +245,7 @@ export function DevInboxDrawer({
               type="button"
               onClick={() => void handleClear()}
               className="btn btn-danger-outline btn-sm shrink-0"
-              title="Clear all captured emails"
+              title="Clear all demo emails"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Clear</span>
@@ -265,9 +265,9 @@ export function DevInboxDrawer({
               <div className="w-10 h-10 rounded-[8px] bg-[var(--neutral-bg)] border border-[var(--neutral-border)] text-[var(--text-muted)] mx-auto flex items-center justify-center mb-3">
                 <Mail className="w-5 h-5" />
               </div>
-              <p className="text-[14px] font-medium text-[var(--text)]">No emails captured yet</p>
+              <p className="text-[14px] font-medium text-[var(--text)]">No emails yet</p>
               <p className="text-[13px] text-[var(--text-muted)] mt-1 max-w-xs mx-auto">
-                Create an account, request a password reset, invite a group member, or record a settlement to inspect outgoing emails here.
+                Sign up, reset a password, invite a friend, or record a settlement to see the emails SplitWiser sends here.
               </p>
             </div>
           )}

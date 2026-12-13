@@ -155,7 +155,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiClientError(
       response.status,
       errObj?.code ?? `HTTP_${response.status}`,
-      errObj?.message ?? `Request failed with status ${response.status}.`,
+      errObj?.message ?? 'Something went wrong. Please try again.',
       errObj?.details,
     );
   }

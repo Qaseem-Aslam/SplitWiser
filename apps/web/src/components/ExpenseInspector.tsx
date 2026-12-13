@@ -154,18 +154,19 @@ export function ExpenseInspector({
 
   return (
     <aside
-      aria-label="Transaction details"
+      aria-label="Expense details"
       className="inspector-col"
     >
       {/* Inspector Header */}
       <div className="px-4 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
           <h2 className="text-[14px] font-semibold text-[var(--text)] truncate">
-            Transaction details
+            Expense details
           </h2>
           {expense && (
             <div className="text-[12px] text-[var(--text-muted)] tabular">
-              Version {expense.version} · {formatShortDate(expense.expenseDate)}
+              {expense.version > 1 ? 'Edited · ' : ''}
+              {formatShortDate(expense.expenseDate)}
             </div>
           )}
         </div>
@@ -173,7 +174,7 @@ export function ExpenseInspector({
           type="button"
           onClick={onClose}
           className="btn btn-ghost btn-sm"
-          aria-label="Close transaction details"
+          aria-label="Close expense details"
         >
           <X className="w-4 h-4" />
         </button>
@@ -183,7 +184,7 @@ export function ExpenseInspector({
       <div className="flex-1 overflow-y-auto p-4 space-y-5">
         {loading && (
           <div className="py-12 text-center text-[13px] text-[var(--text-muted)]">
-            Loading transaction details...
+            Loading expense details...
           </div>
         )}
 
@@ -223,7 +224,7 @@ export function ExpenseInspector({
             {expense.isDeleted && (
               <div className="notice-neutral p-3 text-[12px] flex items-center justify-between gap-2">
                 <span>
-                  This expense is soft-deleted and excluded from balances.
+                  This expense was deleted and isn&apos;t included in balances.
                 </span>
                 {!isArchived && (
                   <button
@@ -252,7 +253,7 @@ export function ExpenseInspector({
                   {expense.title}
                 </h3>
                 {expense.version > 1 && !expense.isDeleted && (
-                  <span className="pill pill-neutral shrink-0">Edited · v{expense.version}</span>
+                  <span className="pill pill-neutral shrink-0">Edited</span>
                 )}
               </div>
 
@@ -435,7 +436,7 @@ export function ExpenseInspector({
                   <span>Edit history</span>
                 </h4>
                 <span className="text-[12px] text-[var(--text-muted)] tabular">
-                  {revisions.length} revision{revisions.length === 1 ? '' : 's'}
+                  {revisions.length} {revisions.length === 1 ? 'entry' : 'entries'}
                 </span>
               </div>
 
@@ -455,7 +456,7 @@ export function ExpenseInspector({
                           </span>
                         </div>
                         <span className="text-[12px] text-[var(--text-muted)] tabular shrink-0">
-                          v{rev.revisionNumber}
+                          #{rev.revisionNumber}
                         </span>
                       </div>
 
@@ -483,7 +484,7 @@ export function ExpenseInspector({
                         </div>
                       ) : rev.eventType === 'CREATED' ? (
                         <p className="mt-2 text-[12px] text-[var(--text-muted)] tabular">
-                          Initial entry for{' '}
+                          Added for{' '}
                           {formatMinorUnits(
                             rev.snapshot.totalAmount,
                             rev.snapshot.currencyCode,

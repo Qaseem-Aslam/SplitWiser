@@ -82,7 +82,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const payload: ApiErrorPayload = {
         error: {
           code: 'CONFLICT',
-          message: exception.message || 'Resource already exists.',
+          message: exception.message || 'This item already exists.',
         },
       };
       response.status(HttpStatus.CONFLICT).json(payload);
@@ -110,7 +110,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const payload: ApiErrorPayload = {
       error: {
         code: 'INTERNAL_ERROR',
-        message: 'An unexpected error occurred.',
+        message: 'Something went wrong. Please try again.',
       },
     };
     response.status(HttpStatus.INTERNAL_SERVER_ERROR).json(payload);

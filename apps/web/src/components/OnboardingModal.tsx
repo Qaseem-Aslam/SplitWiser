@@ -95,7 +95,7 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
               className="btn btn-secondary w-full"
             >
               <Landmark className="w-4 h-4" />
-              <span>Add payout details now (optional)</span>
+              <span>Add payment details now (optional)</span>
             </button>
           </div>
         </form>

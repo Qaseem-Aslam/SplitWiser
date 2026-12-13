@@ -88,7 +88,7 @@ export class ExpensesService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'Expense id must match exp_<24 hex chars>.',
+          'Invalid expense reference. Please try again.',
         );
       }
       expenseId = payload.id;
@@ -109,7 +109,7 @@ export class ExpensesService {
         throw new AppHttpException(
           HttpStatus.CONFLICT,
           'EXPENSE_ID_CONFLICT',
-          'An expense with this id already exists.',
+          'This expense has already been saved.',
         );
       }
 
@@ -513,7 +513,7 @@ export class ExpensesService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_ERROR',
-        'expectedVersion is required and must be a positive integer.',
+        'Please refresh this expense and try again.',
       );
     }
     return parsed;
@@ -549,7 +549,7 @@ export class ExpensesService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_ERROR',
-        'totalAmount must be a positive integer in minor units.',
+        'Total amount must be greater than zero.',
       );
     }
 
@@ -582,7 +582,7 @@ export class ExpensesService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'expenseDate must be a valid YYYY-MM-DD date.',
+          'Please choose a valid expense date.',
         );
       }
       expenseDate = payload.expenseDate;
@@ -590,7 +590,7 @@ export class ExpensesService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_ERROR',
-        'expenseDate must be in YYYY-MM-DD format.',
+        'Please choose a valid expense date.',
       );
     }
 
@@ -600,7 +600,7 @@ export class ExpensesService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'notes must be a string.',
+          'Please enter valid text for notes.',
         );
       }
       notes = payload.notes.trim();
@@ -608,7 +608,7 @@ export class ExpensesService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_ERROR',
-          'notes must be at most 500 characters.',
+          'Notes can be at most 500 characters.',
         );
       }
     }
@@ -620,7 +620,7 @@ export class ExpensesService {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_ERROR',
-        'splitMode must be one of EQUAL, EXACT, PERCENTAGE, or SHARES.',
+        'Please choose Equal, Exact, Percentage, or Shares for the split.',
       );
     }
     const splitMode = payload.splitMode as SplitMode;
@@ -654,7 +654,7 @@ export class ExpensesService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'INVALID_MEMBER',
-          `Payer "${String(p.userId ?? '')}" is not an active member of this group.`,
+          'One of the selected payers is no longer in this group.',
         );
       }
       return {
@@ -694,7 +694,7 @@ export class ExpensesService {
         throw new AppHttpException(
           HttpStatus.BAD_REQUEST,
           'INVALID_MEMBER',
-          `Participant "${String(s.userId ?? '')}" is not an active member of this group.`,
+          'One of the selected people is no longer in this group.',
         );
       }
       const inputVal =

@@ -90,7 +90,7 @@ export function ProfileView({
       setMethods(sorted);
     } catch (err) {
       setMethodsError(
-        err instanceof ApiClientError ? err.message : 'Unable to load payout methods.',
+        err instanceof ApiClientError ? err.message : 'Unable to load payment methods.',
       );
     } finally {
       setLoadingMethods(false);
@@ -160,17 +160,17 @@ export function ProfileView({
     try {
       if (editingId) {
         await api.updatePayoutMethod(editingId, payload);
-        onNotify('Payout method updated', 'success');
+        onNotify('Payment method updated', 'success');
       } else {
         await api.createPayoutMethod(payload);
-        onNotify('Payout method added', 'success');
+        onNotify('Payment method added', 'success');
       }
       setFormOpen(false);
       setEditingId(null);
       await loadPayoutMethods();
     } catch (err) {
       setPayoutFormError(
-        err instanceof ApiClientError ? err.message : 'Unable to save payout method.',
+        err instanceof ApiClientError ? err.message : 'Unable to save payment method.',
       );
     } finally {
       setSavingPayout(false);
@@ -182,7 +182,7 @@ export function ProfileView({
     try {
       await api.updatePayoutMethod(m.id, { isPreferred: true });
       await loadPayoutMethods();
-      onNotify('Updated preferred payout method', 'success');
+      onNotify('Updated preferred payment method', 'success');
     } catch (err) {
       onNotify(
         err instanceof ApiClientError ? err.message : 'Unable to update preferred method.',
@@ -198,10 +198,10 @@ export function ProfileView({
     try {
       await api.deletePayoutMethod(m.id);
       await loadPayoutMethods();
-      onNotify('Payout method removed');
+      onNotify('Payment method removed');
     } catch (err) {
       onNotify(
-        err instanceof ApiClientError ? err.message : 'Unable to remove payout method.',
+        err instanceof ApiClientError ? err.message : 'Unable to remove payment method.',
         'error',
       );
     } finally {
@@ -213,7 +213,7 @@ export function ProfileView({
     const ok = await copyTextToClipboard(m.accountIdentifier);
     if (ok) {
       setCopiedId(m.id);
-      onNotify('Copied account identifier', 'success');
+      onNotify('Copied payment details', 'success');
       window.setTimeout(() => setCopiedId((prev) => (prev === m.id ? null : prev)), 1800);
     }
   };
@@ -224,10 +224,10 @@ export function ProfileView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] font-semibold text-[var(--text)] tracking-[-0.02em]">
-            My Payouts &amp; Profile
+            Payment Details &amp; Profile
           </h1>
           <p className="text-[13px] text-[var(--text-muted)] mt-0.5">
-            Manage your display name and receive-only payout details visible to your group members
+            Manage your display name and how friends can pay you back
           </p>
         </div>
         <button type="button" onClick={onSignOut} className="btn btn-danger-outline">
@@ -288,15 +288,15 @@ export function ProfileView({
         <div className="p-5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[15px] font-semibold text-[var(--text)]">
-              Receive-only payout methods
+              Receiving payment methods
             </h2>
             <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
-              Shown to fellow group members on the Settle Up screen for one-tap copying
+              Shown to your group friends in Settle Up so they can copy and pay you easily
             </p>
           </div>
           <button type="button" onClick={openCreateForm} className="btn btn-primary">
             <Plus className="w-4 h-4" />
-            <span>Add payout method</span>
+            <span>Add payment method</span>
           </button>
         </div>
 
@@ -313,7 +313,7 @@ export function ProfileView({
           <form onSubmit={handleSavePayout} className="p-5 bg-[var(--surface-subtle)] border-b border-[var(--border)] space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-[14px] font-semibold text-[var(--text)]">
-                {editingId ? 'Edit payout method' : 'New payout method'}
+                {editingId ? 'Edit payment method' : 'New payment method'}
               </h3>
               <button
                 type="button"
@@ -322,7 +322,7 @@ export function ProfileView({
                   setEditingId(null);
                 }}
                 className="btn btn-ghost btn-sm"
-                aria-label="Close payout form"
+                aria-label="Close payment method form"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -367,7 +367,7 @@ export function ProfileView({
 
               <div className="sm:col-span-2">
                 <label htmlFor="pm-identifier" className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-                  Account number / IBAN / handle / phone
+                  Account number, IBAN, username, or phone
                 </label>
                 <input
                   id="pm-identifier"
@@ -434,7 +434,7 @@ export function ProfileView({
                 onChange={(e) => setForm((f) => ({ ...f, isPreferred: e.target.checked }))}
                 className="w-4 h-4 accent-[var(--accent)]"
               />
-              <span>Mark as my preferred payout method</span>
+              <span>Mark as my preferred payment method</span>
             </label>
 
             {payoutFormError && (
@@ -455,7 +455,7 @@ export function ProfileView({
                 Cancel
               </button>
               <button type="submit" disabled={savingPayout} className="btn btn-primary">
-                {savingPayout ? 'Saving...' : editingId ? 'Save changes' : 'Save payout method'}
+                {savingPayout ? 'Saving...' : editingId ? 'Save changes' : 'Save payment method'}
               </button>
             </div>
           </form>
@@ -465,7 +465,7 @@ export function ProfileView({
         <div>
           {loadingMethods && (
             <div className="p-8 text-center text-[13px] text-[var(--text-muted)]">
-              Loading your payout methods...
+              Loading your payment methods...
             </div>
           )}
 
@@ -480,7 +480,7 @@ export function ProfileView({
               <div className="w-10 h-10 rounded-[8px] bg-[var(--neutral-bg)] border border-[var(--neutral-border)] text-[var(--text-muted)] mx-auto flex items-center justify-center mb-3">
                 <Landmark className="w-5 h-5" />
               </div>
-              <p className="text-[14px] font-medium text-[var(--text)]">No payout methods yet</p>
+              <p className="text-[14px] font-medium text-[var(--text)]">No payment methods yet</p>
               <p className="text-[13px] text-[var(--text-muted)] mt-1 max-w-sm mx-auto">
                 Add your IBAN, Venmo, GCash, Easypaisa, PayPal, Wise, UPI, or local wallet so friends can pay you back with one tap.
               </p>
@@ -517,7 +517,7 @@ export function ProfileView({
                           type="button"
                           onClick={() => void handleCopy(m)}
                           className="text-[var(--text-muted)] hover:text-[var(--text)] shrink-0 cursor-pointer"
-                          aria-label="Copy account identifier"
+                          aria-label="Copy payment details"
                         >
                           {copiedId === m.id ? (
                             <Check className="w-3.5 h-3.5 text-[var(--status-success-fg)]" />

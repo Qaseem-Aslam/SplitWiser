@@ -28,7 +28,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       errorMessage:
         error instanceof Error && error.message
           ? error.message
-          : 'An unexpected error occurred while rendering this view.',
+          : 'Something went wrong while loading this page.',
     };
   }
 
@@ -46,8 +46,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return null;
   }
 
-  override componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    // Error details are captured in state and rendered in the fallback UI
+  override componentDidCatch(error: Error, info: ErrorInfo): void {
+    console.error('ErrorBoundary caught an error:', error, info);
   }
 
   private handleReset = () => {
@@ -71,16 +71,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="text-[16px] font-semibold text-[var(--text)] leading-snug">
-                Unable to display this view
+                Something went wrong
               </h2>
               <p className="text-[13px] text-[var(--text-secondary)] mt-1 leading-relaxed">
-                Something unexpected happened while rendering this section. Your ledger data is safe—try reloading this view or switching to another group.
+                We couldn't load this page right now. Your group expenses and balances are safe—try again or switch to another group.
               </p>
-              {this.state.errorMessage && (
-                <p className="text-[12px] text-[var(--text-muted)] mt-2 mono break-words">
-                  {this.state.errorMessage}
-                </p>
-              )}
             </div>
           </div>
 

@@ -250,8 +250,8 @@ export function GroupWorkspace({
       await api.updateGroup(group.id, { simplifyDebts: !group.simplifyDebts });
       onNotify(
         !group.simplifyDebts
-          ? 'Simplify Debts enabled (suggested payments)'
-          : 'Simplify Debts disabled (exact pairwise balances)',
+          ? 'Simplify Debts turned on — showing the fewest repayments'
+          : 'Simplify Debts turned off — showing who owes whom directly',
         'success',
       );
       await onGroupMutated();
@@ -383,7 +383,7 @@ export function GroupWorkspace({
         onNotify(`Unarchived "${group.name}"`, 'success');
       } else {
         await api.archiveGroup(group.id);
-        onNotify(`Archived "${group.name}" — now read-only`);
+        onNotify(`Archived "${group.name}" — view only`);
       }
       setArchiveConfirmOpen(false);
       await onGroupMutated();
@@ -418,7 +418,7 @@ export function GroupWorkspace({
                 {group.name}
               </h1>
               <span className="pill pill-neutral tabular">{group.defaultCurrency}</span>
-              {group.isArchived && <span className="pill pill-neutral">Archived · Read-only</span>}
+              {group.isArchived && <span className="pill pill-neutral">Archived · View only</span>}
               {group.isArchived && hasUnsettled && (
                 <span className="pill pill-warning">Has unsettled balances</span>
               )}
@@ -477,8 +477,8 @@ export function GroupWorkspace({
                 group.isArchived
                   ? 'Unarchive group to change debt simplification'
                   : group.simplifyDebts
-                    ? 'Showing suggested simplified payments per currency — click to switch to pairwise balances'
-                    : 'Showing direct pairwise balances — click to enable simplified debts'
+                    ? 'Showing the fewest repayments per currency — click to see who owes whom directly'
+                    : 'Showing who owes whom directly — click to turn on Simplify Debts'
               }
               className={`simplify-toggle w-full sm:w-auto ${group.simplifyDebts ? 'is-on' : ''}`}
             >
@@ -549,7 +549,7 @@ export function GroupWorkspace({
               </h2>
             </div>
             <span className="text-[12px] text-[var(--status-warning-fg)]">
-              Balances update only after counterparty confirmation
+              Balances update once the other person confirms
             </span>
           </div>
 
@@ -895,7 +895,7 @@ export function GroupWorkspace({
                 <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
                   {group.simplifyDebts
                     ? 'Suggests simplified payments within each currency without changing anyone’s net balance.'
-                    : 'Shows exact pairwise debts between every pair of members per currency.'}
+                    : 'Shows who owes whom directly in each currency.'}
                 </p>
               </div>
               <button
@@ -931,12 +931,12 @@ export function GroupWorkspace({
                       <div className="px-4 py-3 bg-[var(--surface-subtle)] border-b border-[var(--border)] flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="text-[14px] font-semibold text-[var(--text)] tabular">
-                            {breakdown.currencyCode} ledger
+                            {breakdown.currencyCode} balances
                           </span>
                           {hasIntegrityError ? (
                             <span className="pill pill-danger">
                               <AlertTriangle className="w-3 h-3" />
-                              Data issue
+                              Balance issue
                             </span>
                           ) : breakdown.isSettled ? (
                             <span className="pill pill-settled">
@@ -979,14 +979,14 @@ export function GroupWorkspace({
                             <AlertTriangle className="w-4 h-4 text-[var(--status-danger-fg)] shrink-0 mt-0.5" />
                             <div className="space-y-1 text-[13px]">
                               <div className="font-semibold text-[var(--status-danger-text)]">
-                                Unable to reconcile {breakdown.currencyCode} balances
+                                Couldn&apos;t calculate {breakdown.currencyCode} balances
                               </div>
                               <p className="text-[12px] text-[var(--status-danger-text)] leading-relaxed">
                                 {breakdown.integrityError}
                               </p>
                               <p className="text-[12px] text-[var(--status-danger-text)] leading-relaxed">
-                                Other currencies in this group are unaffected. Review or edit recent{' '}
-                                {breakdown.currencyCode} expenses to resolve this discrepancy.
+                                Other currencies in this group still work normally. Check your recent{' '}
+                                {breakdown.currencyCode} expenses to fix the mismatch.
                               </p>
                             </div>
                           </div>
@@ -1084,9 +1084,7 @@ export function GroupWorkspace({
                           {mathExpanded && (
                             <div className="px-4 py-3.5 bg-[var(--surface-subtle)] border-t border-[var(--border)] space-y-3 text-[12px] text-[var(--text-secondary)]">
                               <p className="leading-relaxed">
-                                Each member’s net {breakdown.currencyCode} balance equals{' '}
-                                <strong>total paid − total owed + confirmed settlements paid − confirmed settlements received</strong>.
-                                Pending settlements are excluded until confirmed. Zero exchange-rate conversion is applied across currencies.
+                                Each person’s {breakdown.currencyCode} balance is what they paid minus their share, adjusted for confirmed repayments. Pending repayments aren’t counted until confirmed, and each currency stays separate (never converted).
                               </p>
 
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1111,11 +1109,11 @@ export function GroupWorkspace({
 
                                 <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-3">
                                   <div className="font-semibold text-[var(--text)] mb-1.5">
-                                    Exact pairwise debts ({breakdown.pairwiseTransfers.length})
+                                    Direct person-to-person balances ({breakdown.pairwiseTransfers.length})
                                     {!group.simplifyDebts && ' · Active'}
                                   </div>
                                   {breakdown.pairwiseTransfers.length === 0 ? (
-                                    <p className="text-[var(--text-muted)]">No pairwise debts.</p>
+                                    <p className="text-[var(--text-muted)]">No direct balances owed.</p>
                                   ) : (
                                     <ul className="space-y-1 tabular">
                                       {breakdown.pairwiseTransfers.map((t, i) => (
@@ -1386,7 +1384,7 @@ export function GroupWorkspace({
                           className="btn btn-secondary btn-sm"
                         >
                           <Landmark className="w-3.5 h-3.5" />
-                          <span>Payouts</span>
+                          <span>Payment details</span>
                         </button>
                         {!group.isArchived && (
                           <button
@@ -1413,7 +1411,7 @@ export function GroupWorkspace({
                   Pending group invitations ({pendingMembers.length})
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)] mt-0.5 mb-2.5">
-                  Payout details are hidden and pending invitees can&apos;t be added to expenses or settlements until they accept.
+                  Their payment details stay hidden, and they can&apos;t be added to expenses or settlements until they accept.
                 </p>
                 <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-[8px] overflow-hidden bg-[var(--surface)]">
                   {pendingMembers.map((m) => {
@@ -1543,8 +1541,8 @@ export function GroupWorkspace({
                   </div>
                   <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
                     {group.isArchived
-                      ? 'Restore write access so members can add expenses and record settlements again.'
-                      : 'Archived groups become read-only while preserving complete expense history and balances.'}
+                      ? 'Reopen this group so members can add expenses and record settlements again.'
+                      : 'Archived groups are locked from new edits while keeping all past expenses and balances visible.'}
                   </p>
                 </div>
 
@@ -1592,7 +1590,7 @@ export function GroupWorkspace({
                 <div className="notice-warning p-3 text-[12px] mt-2.5 flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 text-[var(--status-warning-icon)] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Unsettled balances remain:</strong> This group still has open balances or pending settlements. Archiving will make it read-only until unarchived.
+                    <strong>Unsettled balances remain:</strong> This group still has open balances or pending settlements. Archiving will lock it from edits until you unarchive it.
                   </span>
                 </div>
               )}

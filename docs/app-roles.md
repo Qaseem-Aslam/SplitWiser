@@ -1,21 +1,40 @@
 # App Roles — Who Uses SplitWiser
 
-SplitWiser serves **3 roles** representing three distinct real-world situations and needs. Inside any group, all joined members have **equal permissions** (there is no admin role): what separates a **Group Organizer** from a **Group Member** is their real-world situation and focus—the organizer sets up the group, invites everyone, often fronts shared costs up front, and wraps up the group at the end, whereas a Group Member participates to check shared bills, see edits transparently, and settle up cleanly. An **Invited Friend** has narrower permissions until they choose to join.
+SplitWiser has **3 everyday roles**. Once someone joins a group, **all joined members have equal permissions**—there is no admin or owner role.
 
 ---
 
 ## 1. Group Organizer
 
-A **Group Organizer** is a person coordinating a shared trip, group dinner, or household budget who wants to start tracking shared costs right away—even before every friend has signed up—carry upfront expenses without losing track, and close out the group cleanly once everyone is even. They can use the same full group permissions as any joined member: create groups with a default currency and Simplify Debts preference, invite both registered friends and unregistered friends by email, cancel pending invitations, add, edit, delete, and restore multi-currency expenses, toggle between Simplified Debts and Pairwise balances, view and copy accepted peers' receive-only payout details, record, confirm, reject, or cancel settlements, remove members whose balances are zero, and archive or unarchive completed groups. They must never access groups they have not joined, view the payout details of an existing user who has not accepted their group invitation or of anyone outside their shared groups, include a pending existing-user invitee in an expense or settlement before consent, edit an unregistered friend's email address in place, confirm a settlement they initiated themselves, leave or remove anyone who still has a non-zero balance or pending settlement, add or edit expenses or settlements in an archived group, or modify an expense without recording a permanent edit-history entry.
-
----
+- **Who & goal:** The friend, roommate, or trip planner starting a group who wants to track shared costs right away—even before everyone signs up—and close out the group once everyone is even.
+- **Can do:** Create a group (default currency and **Simplify Debts** setting), invite friends by email, cancel pending invites, remove settled members, and archive or reopen finished groups—plus everything a Group Member can do.
+- **Cannot do:** Edit an invited friend's email in place, remove anyone with an open balance or pending repayment, or edit an archived group.
 
 ## 2. Group Member
 
-A **Group Member** is a signed-in friend participating in one or more shared groups who wants clear visibility into what they owe, who edited each bill, what the simplest repayments are, and where to send money reliably. They can use equal full group permissions: add, edit, delete, and restore shared expenses in any supported currency, inspect the full field-level edit history of every transaction, switch between Simplified Debts and Pairwise balances, open the per-member net balance breakdown behind simplified repayments, manage their own receive-only payout methods, view and copy accepted group peers' payout details, initiate manual Cash or Bank Transfer settlements, confirm or reject settlements initiated by the other party, cancel settlements they initiated while pending, invite friends or archive a group when needed, and leave a group once their balances are zero. They must never confirm a settlement they initiated themselves, view payout details of users outside their mutually accepted groups, include a pending existing-user invitee in an expense or settlement before consent, leave or remove anyone while a non-zero balance or pending settlement remains, add or edit expenses or settlements inside an archived group, or modify an expense without recording a permanent edit-history entry.
-
----
+- **Who & goal:** A signed-in friend in a group who wants clear balances, transparent edit history, simple repayment suggestions, and easy settling up.
+- **Can do:** Add, edit, delete, and restore expenses in any currency; view edit history; toggle **Simplify Debts** vs. direct person-to-person balances; check how totals add up; save their own receiving payment details and copy details for accepted group friends; record, confirm, reject, or cancel Cash or Bank Transfer repayments; invite friends, archive groups, or leave once their balance is zero.
+- **Cannot do:** Confirm their own repayment (the other person must confirm), view payment details outside accepted groups, leave with an open balance or pending repayment, or change an expense without recording it in edit history.
 
 ## 3. Invited Friend
 
-An **Invited Friend** is a person whose email address was added to a group by someone else and who has not yet joined that group—either an existing SplitWiser user deciding whether to accept or decline an incoming group invitation, or an unregistered friend whose group started tracking shared costs under their email before they created an account. They can, if already registered, view their incoming pending invitations showing the group name and who invited them and accept or decline each invitation with a single action; or, if unregistered, activate their account through their 7-day invite link or by signing up and verifying the same email address to automatically inherit all groups, expenses, balances, and pending settlement requests tied to that email. They must never have their receive-only payout details exposed to the inviting group before accepting, be included in unsolicited expenses or settlements as an existing user while their invitation is still pending, read any group's expenses, balances, or member payout details before verifying their email or accepting the invitation, or manually claim, merge, or inherit a ledger belonging to a different email address.
+- **Who & goal:** Someone whose email was added to a group by a friend and who has not joined yet.
+- **Can do:**
+  - *Existing user:* See who invited them and accept or decline in one tap.
+  - *New user:* Open their 7-day invite link—or sign up and verify the same email—to automatically get all groups, expenses, balances, and pending repayments tied to that email.
+- **Privacy boundary & limits:**
+  - **Payment details stay private:** Existing users' payment details are hidden until they accept, and they cannot be added to expenses or repayments before consenting.
+  - **Pre-signup email tracking:** Friends without an account can have expenses tracked against their email, unlocking only once they verify it.
+  - No one can view a group before verifying their email or accepting, or claim expenses from another email address.
+
+---
+
+## Out of Scope
+
+- **No admin or owner role:** All joined members have equal permissions.
+- **No business or accounting roles:** Built for friends, roommates, and travelers—not accountants or company teams.
+- **No anonymous guest access:** Everyone must verify their email before viewing group details.
+
+
+
+

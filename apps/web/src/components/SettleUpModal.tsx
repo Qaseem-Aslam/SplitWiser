@@ -399,7 +399,7 @@ export function SettleUpModal({
             type="button"
             onClick={onClose}
             className="btn btn-ghost btn-sm"
-            aria-label="Close settle up modal"
+            aria-label="Close settle up"
           >
             <X className="w-4 h-4" />
           </button>
@@ -628,8 +628,8 @@ export function SettleUpModal({
                     <Landmark className="w-4 h-4 text-[var(--accent)]" />
                     <span>
                       {recipientMember?.userId === currentUserId
-                        ? 'Your payout details'
-                        : `${recipientMember?.displayName ?? 'Recipient'}'s payout details`}
+                        ? 'Your payment details'
+                        : `${recipientMember?.displayName ?? 'Recipient'}'s payment details`}
                     </span>
                   </span>
                   {loadingPayouts && (

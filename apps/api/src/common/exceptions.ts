@@ -62,7 +62,7 @@ export class PayoutForbiddenException extends AppHttpException {
     super(
       HttpStatus.FORBIDDEN,
       'FORBIDDEN_PAYOUT',
-      'You can only view payout details for users who share an active group with you.',
+      'You can only view payment details for members of your shared groups.',
     );
   }
 }
