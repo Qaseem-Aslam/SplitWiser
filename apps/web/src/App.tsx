@@ -568,7 +568,9 @@ export function App() {
             </div>
           )}
 
-          <ErrorBoundary resetKey={selectedGroupId ?? activeSection}>
+          <ErrorBoundary
+            resetKey={`${user.id}:${activeSection}:${activeSection === 'group' ? (selectedGroupId ?? '') : ''}`}
+          >
             {activeSection === 'profile' ? (
               <ProfileView
                 user={user}

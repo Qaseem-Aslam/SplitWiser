@@ -241,7 +241,7 @@ export function GroupWorkspace({
       await api.updateGroup(group.id, { simplifyDebts: !group.simplifyDebts });
       onNotify(
         !group.simplifyDebts
-          ? 'Simplify Debts enabled (minimum transfers)'
+          ? 'Simplify Debts enabled (suggested payments)'
           : 'Simplify Debts disabled (exact pairwise balances)',
         'success',
       );
@@ -449,7 +449,7 @@ export function GroupWorkspace({
                 group.isArchived
                   ? 'Unarchive group to change debt simplification'
                   : group.simplifyDebts
-                    ? 'Minimizing transfers per currency — click to switch to pairwise balances'
+                    ? 'Showing suggested simplified payments per currency — click to switch to pairwise balances'
                     : 'Showing direct pairwise balances — click to enable simplified debts'
               }
               className={`simplify-toggle w-full sm:w-auto ${group.simplifyDebts ? 'is-on' : ''}`}
@@ -866,7 +866,7 @@ export function GroupWorkspace({
                 </div>
                 <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
                   {group.simplifyDebts
-                    ? 'Minimizes the number of transfers within each currency without changing anyone’s net balance.'
+                    ? 'Suggests simplified payments within each currency without changing anyone’s net balance.'
                     : 'Shows exact pairwise debts between every pair of members per currency.'}
                 </p>
               </div>

@@ -9,15 +9,20 @@ interface ErrorBoundaryProps {
 interface ErrorBoundaryState {
   hasError: boolean;
   errorMessage: string | null;
+  prevResetKey: string | null | undefined;
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  override state: ErrorBoundaryState = {
-    hasError: false,
-    errorMessage: null,
-  };
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = {
+      hasError: false,
+      errorMessage: null,
+      prevResetKey: props.resetKey,
+    };
+  }
 
-  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
+  static getDerivedStateFromError(error: unknown): Partial<ErrorBoundaryState> {
     return {
       hasError: true,
       errorMessage:
@@ -27,14 +32,22 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     };
   }
 
-  override componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    // Error details are captured in state and rendered in the fallback UI
+  static getDerivedStateFromProps(
+    nextProps: ErrorBoundaryProps,
+    prevState: ErrorBoundaryState,
+  ): ErrorBoundaryState | null {
+    if (nextProps.resetKey !== prevState.prevResetKey) {
+      return {
+        hasError: false,
+        errorMessage: null,
+        prevResetKey: nextProps.resetKey,
+      };
+    }
+    return null;
   }
 
-  override componentDidUpdate(prevProps: ErrorBoundaryProps): void {
-    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
-      this.setState({ hasError: false, errorMessage: null });
-    }
+  override componentDidCatch(_error: Error, _info: ErrorInfo): void {
+    // Error details are captured in state and rendered in the fallback UI
   }
 
   private handleReset = () => {
