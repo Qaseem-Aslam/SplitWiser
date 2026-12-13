@@ -377,7 +377,7 @@ export function AuthScreen({
       setForgotSentEmail(res.email);
       setMode('forgot-sent');
       onRefreshDevInboxCount?.();
-      onNotify('Password reset link sent if account exists', 'success');
+      onNotify(`Password reset link sent to ${res.email}`, 'success');
     } catch (err) {
       setFormError(
         err instanceof ApiClientError
@@ -1004,7 +1004,7 @@ export function AuthScreen({
                   Reset your password
                 </h2>
                 <p className="text-[13px] text-[var(--text-muted)] mt-1 leading-relaxed">
-                  Enter your email address and we will send a single-use password reset link valid for 1 hour.
+                  Enter your email address and we will send a single-use password reset link valid for 15 minutes.
                 </p>
 
                 <form onSubmit={handleForgotSubmit} className="mt-5 space-y-4">
@@ -1065,9 +1065,9 @@ export function AuthScreen({
                   Check your inbox
                 </h2>
                 <p className="text-[13px] text-[var(--text-secondary)] mt-1.5 leading-relaxed">
-                  If an active account exists for{' '}
-                  <strong className="font-semibold text-[var(--text)]">{forgotSentEmail}</strong>, we
-                  sent a single-use password reset link. It expires in 1 hour.
+                  We&apos;ve sent a password reset link to{' '}
+                  <strong className="font-semibold text-[var(--text)]">{forgotSentEmail}</strong>.
+                  The link is single-use and expires in 15 minutes.
                 </p>
 
                 <div className="mt-4 notice-info p-3 text-[12px] leading-relaxed">
