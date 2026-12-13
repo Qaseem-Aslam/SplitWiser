@@ -254,7 +254,12 @@ stateDiagram-v2
 
 * **PWA Installability:** Valid `manifest.webmanifest`, app icons, viewport configuration, and service worker supporting clean home-screen installation and fast repeat shell loading (note: offline *write* queuing is out of scope for MVP; show a clean offline banner when network is unavailable).
 * **Performance Targets:** First Contentful Paint `< 1.5s` on 4G mobile; expense save & balance recalculation p95 API latency `< 400ms`.
-* **Accounting Precision:** 100% integer minor-unit persistence (`BIGINT` / 64-bit integer) across database, API payloads, and UI calculations; zero floating-point currency arithmetic.
+* **Accounting Precision, Bounds & Fault Isolation:**
+  * 100% integer minor-unit persistence (`BIGINT` / 64-bit integer) across database, API payloads, and UI calculations; zero floating-point currency arithmetic.
+  * Single-entry maximum cap `MAX_AMOUNT_MINOR = 1,000,000,000,000` minor units (e.g., `$10,000,000,000.00` USD, `¥1,000,000,000,000` JPY, `KD 1,000,000,000.000` KWD) enforced across `@splitwiser/shared`, `ExpensesService` (create & edit), `SettlementsService` (create), and live frontend inputs (`400 AMOUNT_TOO_LARGE` with `"Amount is too large. The maximum for a single entry is <formatted max>."`); negative amounts and comma decimals (`"4,05"`) are rejected explicitly rather than silently coerced.
+  * 64-bit `BigInt64Array` subset sums in exact debt-simplification DP so high-denomination currencies (`PKR`, `IDR`, `VND`) exceeding `Int32` (`2,147,483,647` minor units) never wrap or overflow.
+  * Preview-to-save Largest Remainder penny parity via client-generated canonical `draftExpenseId` (`exp_<24 hex chars>`) persisted verbatim on expense creation.
+  * Per-currency ledger fault isolation in `computeGroupBalances()` so a single corrupted/imbalanced currency surfaces an isolated integrity notice without breaking healthy currencies, paired with settlement `idempotencyKey` payload verification (`409 IDEMPOTENCY_KEY_MISMATCH`) and frontend `ErrorBoundary` `resetKey` (`userId:activeSection:selectedGroupId`) recovery.
 * **Authentication, Password & Token Security:**
   * **Password Hashing:** User passwords (min 8 characters) MUST be hashed with **bcrypt** (cost factor `>= 10`)—never stored or logged in plaintext.
   * **Single-Use Hashed Tokens:** All email verification (24-hour expiry), invite (7-day expiry), and password reset (15-minute expiry) tokens MUST be cryptographically random (`>= 256` bits), **SHA-256 hashed at rest**, and single-use (invalidated immediately upon consumption).
