@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
+import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module.js';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
 import { getWebOrigin } from './common/constants.js';
@@ -32,6 +33,10 @@ export async function createApp(options: CreateAppOptions = {}): Promise<INestAp
   }
 
   app.use(cookieParser());
+  app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
 
   const configuredOrigin = getWebOrigin();
   const allowedOrigins = new Set<string>([

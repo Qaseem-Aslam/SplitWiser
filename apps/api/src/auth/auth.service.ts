@@ -25,6 +25,11 @@ import {
 } from '../common/constants.js';
 import { AppHttpException, RateLimitException } from '../common/exceptions.js';
 import {
+  createSignedSessionToken,
+  markSessionTokenRevoked,
+  verifySignedSessionToken,
+} from '../common/session-token.js';
+import {
   DATABASE_PROVIDER,
   type IDatabaseProvider,
   type IRepositories,
@@ -432,8 +437,13 @@ export class AuthService {
       );
     }
 
-    const rawSessionToken = generateSecureToken();
-    const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
+    const expiresAtMs = Date.now() + SESSION_TTL_MS;
+    const rawSessionToken = createSignedSessionToken({
+      userId: authRecord.user.id,
+      expiresAtMs,
+      passwordHash: authRecord.passwordHash,
+    });
+    const expiresAt = new Date(expiresAtMs).toISOString();
     await this.db.repos.sessions.create({
       tokenHash: hashToken(rawSessionToken),
       userId: authRecord.user.id,
@@ -533,8 +543,13 @@ export class AuthService {
         isNewUser = false;
       }
 
-      const rawSessionToken = generateSecureToken();
-      const sessionExpiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
+      const expiresAtMs = Date.now() + SESSION_TTL_MS;
+      const rawSessionToken = createSignedSessionToken({
+        userId: user.id,
+        expiresAtMs,
+        passwordHash: authRecord.passwordHash,
+      });
+      const sessionExpiresAt = new Date(expiresAtMs).toISOString();
       await repos.sessions.create({
         tokenHash: hashToken(rawSessionToken),
         userId: user.id,
@@ -791,8 +806,13 @@ export class AuthService {
         });
       }
 
-      const rawSessionToken = generateSecureToken();
-      const sessionExpiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
+      const expiresAtMs = Date.now() + SESSION_TTL_MS;
+      const rawSessionToken = createSignedSessionToken({
+        userId: user.id,
+        expiresAtMs,
+        passwordHash,
+      });
+      const sessionExpiresAt = new Date(expiresAtMs).toISOString();
       await repos.sessions.create({
         tokenHash: hashToken(rawSessionToken),
         userId: user.id,
@@ -955,7 +975,10 @@ export class AuthService {
     if (!rawSessionToken) {
       return;
     }
-    await this.db.repos.sessions.deleteByTokenHash(hashToken(rawSessionToken));
+    const tokenHash = hashToken(rawSessionToken);
+    const verified = verifySignedSessionToken(rawSessionToken);
+    markSessionTokenRevoked(tokenHash, verified?.exp);
+    await this.db.repos.sessions.deleteByTokenHash(tokenHash);
   }
 
   async updateDisplayName(userId: string, rawDisplayName: unknown): Promise<User> {

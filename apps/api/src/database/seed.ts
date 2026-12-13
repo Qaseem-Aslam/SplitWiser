@@ -1,4 +1,3 @@
-import bcrypt from 'bcryptjs';
 import {
   computeExpenseSplits,
   type ExpenseSnapshot,
@@ -7,6 +6,15 @@ import {
 import type { IDatabaseProvider } from './interfaces/repositories.js';
 
 export const DEMO_USER_PASSWORD = 'demo1234';
+
+/**
+ * Deterministic precomputed bcrypt (cost 10) hash for DEMO_USER_PASSWORD ('demo1234').
+ * Keeping this constant ensures seeded demo users have identical `passwordHash` across
+ * serverless container cold starts (preserving signed session `pvh` parity) and removes
+ * ~100ms cold-start bcrypt CPU latency.
+ */
+export const DEMO_USER_PASSWORD_HASH =
+  '$2b$10$cyuD6E8wzm2lOhZfnYqubuSrCTqyjlW5AtTKT6kWZRwcR/tjk3CWy';
 
 export const SEED_IDS = {
   users: {
@@ -72,14 +80,6 @@ export async function seedDemoData(db: IDatabaseProvider): Promise<SeedResult> {
     // -------------------------------------------------------------------------
     // 1. Users
     // -------------------------------------------------------------------------
-    let cachedDemoPasswordHash: string | null = null;
-    const getDemoPasswordHash = (): string => {
-      if (cachedDemoPasswordHash === null) {
-        cachedDemoPasswordHash = bcrypt.hashSync(DEMO_USER_PASSWORD, 10);
-      }
-      return cachedDemoPasswordHash;
-    };
-
     const ensureUser = async (spec: {
       id: string;
       email: string;
@@ -94,7 +94,7 @@ export async function seedDemoData(db: IDatabaseProvider): Promise<SeedResult> {
           existingAuth.user.status === 'ACTIVE' &&
           existingAuth.passwordHash === null
         ) {
-          await repos.users.setPasswordHash(existingAuth.user.id, getDemoPasswordHash());
+          await repos.users.setPasswordHash(existingAuth.user.id, DEMO_USER_PASSWORD_HASH);
         }
         return existingAuth.user;
       }
@@ -104,7 +104,7 @@ export async function seedDemoData(db: IDatabaseProvider): Promise<SeedResult> {
             id: spec.id,
             email: spec.email,
             displayName: spec.displayName,
-            passwordHash: getDemoPasswordHash(),
+            passwordHash: DEMO_USER_PASSWORD_HASH,
             emailVerifiedAt: spec.createdAt,
             createdAt: spec.createdAt,
           })

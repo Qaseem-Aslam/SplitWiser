@@ -21,6 +21,21 @@ import { ProfileView } from './components/ProfileView.js';
 import { SettleUpModal, type SettlePreset } from './components/SettleUpModal.js';
 import { ToastHost, type ToastItem } from './components/ToastHost.js';
 
+const RESUME_REFRESH_THROTTLE_MS = 1500;
+
+function pickSelectedGroupId(
+  nextGroups: GroupSummary[],
+  preferredGroupId?: string | null,
+  currentGroupId?: string | null,
+): string | null {
+  const candidate = preferredGroupId ?? currentGroupId;
+  if (candidate && nextGroups.some((g) => g.id === candidate)) {
+    return candidate;
+  }
+  const firstActive = nextGroups.find((g) => !g.isArchived) ?? nextGroups[0];
+  return firstActive?.id ?? null;
+}
+
 export function App() {
   // Auth & Session state
   const [authBootstrapping, setAuthBootstrapping] = useState(true);
@@ -71,6 +86,13 @@ export function App() {
   const [devInboxAvailable, setDevInboxAvailable] = useState(false);
   const [devInboxOpen, setDevInboxOpen] = useState(false);
   const [devInboxCount, setDevInboxCount] = useState(0);
+  const devInboxUnavailableRef = useRef(false);
+
+  // Session & refresh guards
+  const hasActiveSessionRef = useRef(false);
+  const sessionGenerationRef = useRef(0);
+  const detailRequestSeqRef = useRef(0);
+  const lastResumeRefreshRef = useRef(0);
 
   // Toast feedback
   const [toast, setToast] = useState<ToastItem | null>(null);
@@ -103,93 +125,160 @@ export function App() {
 
   // Poll dev inbox count lightly so evaluators see badge immediately in local dev
   const refreshDevInboxCount = useCallback(async () => {
+    if (devInboxUnavailableRef.current) {
+      return;
+    }
     try {
       const res = await api.getDevInbox();
       setDevInboxAvailable(true);
       setDevInboxCount(res.messages.length);
     } catch (err) {
-      // Production mode disables /api/dev/inbox (404) — hide dev inbox UI cleanly
+      // Production mode disables /api/dev/inbox (404) — hide dev inbox UI cleanly and stop polling
       if (err instanceof ApiClientError && err.status === 404) {
+        devInboxUnavailableRef.current = true;
         setDevInboxAvailable(false);
         setDevInboxCount(0);
       }
     }
   }, []);
 
-  const loadGroups = useCallback(
-    async (archivedFlag: boolean, preferredGroupId?: string | null) => {
-      const res = await api.listGroups(archivedFlag);
-      setGroups(res.groups);
-      setInvitations(res.invitations ?? []);
-
-      setSelectedGroupId((current) => {
-        const candidate = preferredGroupId ?? current;
-        if (candidate && res.groups.some((g) => g.id === candidate)) {
-          return candidate;
-        }
-        const firstActive = res.groups.find((g) => !g.isArchived) ?? res.groups[0];
-        return firstActive?.id ?? null;
-      });
-      return res.groups;
-    },
-    [],
-  );
-
-  const loadGroupDetail = useCallback(
-    async (groupId: string, withDeleted: boolean, silent = false) => {
-      if (!silent) {
-        setLoadingGroup(true);
-      }
-      setGroupError(null);
-      try {
-        const detail = await api.getGroupDetail(groupId, withDeleted);
-        setGroupDetail(detail);
-        setLastSyncedAtMs(Date.now());
-      } catch (err) {
-        if (err instanceof ApiClientError && err.status === 401) {
-          setUser(null);
-          return;
-        }
-        setGroupError(
-          err instanceof ApiClientError ? err.message : 'Unable to load group details.',
-        );
-      } finally {
-        if (!silent) {
-          setLoadingGroup(false);
-        }
-      }
-    },
-    [],
-  );
-
   const clearLocalSessionState = useCallback(() => {
+    hasActiveSessionRef.current = false;
+    sessionGenerationRef.current += 1;
+    detailRequestSeqRef.current += 1;
     setUser(null);
     setGroups([]);
     setInvitations([]);
     setBusyInviteGroupId(null);
     setSelectedGroupId(null);
     setGroupDetail(null);
+    setGroupError(null);
+    setLoadingGroup(false);
+    setIncludeDeleted(false);
     setSelectedExpenseId(null);
     setShowOnboarding(false);
+    setCreateGroupOpen(false);
+    setExpenseModalOpen(false);
+    setEditingExpense(null);
+    setSettleModalOpen(false);
+    setSettlePreset(null);
+    setPeerPayoutTarget(null);
+    setMobileDrawerOpen(false);
   }, []);
+
+  const handleSessionExpired = useCallback(() => {
+    if (!hasActiveSessionRef.current) {
+      return;
+    }
+    clearLocalSessionState();
+    notify('Your session expired. Please sign in again.', 'error');
+  }, [clearLocalSessionState, notify]);
+
+  const loadGroups = useCallback(
+    async (archivedFlag: boolean, preferredGroupId?: string | null) => {
+      const requestGen = sessionGenerationRef.current;
+      try {
+        const res = await api.listGroups(archivedFlag);
+        if (requestGen !== sessionGenerationRef.current || !hasActiveSessionRef.current) {
+          return [];
+        }
+        setGroups(res.groups);
+        setInvitations(res.invitations ?? []);
+        setSelectedGroupId((current) =>
+          pickSelectedGroupId(res.groups, preferredGroupId, current),
+        );
+        return res.groups;
+      } catch (err) {
+        if (err instanceof ApiClientError && err.status === 401) {
+          if (requestGen === sessionGenerationRef.current) {
+            handleSessionExpired();
+          }
+          return [];
+        }
+        throw err;
+      }
+    },
+    [handleSessionExpired],
+  );
+
+  const loadGroupDetail = useCallback(
+    async (groupId: string, withDeleted: boolean, silent = false) => {
+      const requestGen = sessionGenerationRef.current;
+      const requestSeq = ++detailRequestSeqRef.current;
+      if (!silent) {
+        setLoadingGroup(true);
+      }
+      setGroupError(null);
+      try {
+        const detail = await api.getGroupDetail(groupId, withDeleted);
+        if (
+          requestGen !== sessionGenerationRef.current ||
+          requestSeq !== detailRequestSeqRef.current ||
+          !hasActiveSessionRef.current
+        ) {
+          return;
+        }
+        setGroupDetail(detail);
+        setLastSyncedAtMs(Date.now());
+      } catch (err) {
+        if (
+          requestGen !== sessionGenerationRef.current ||
+          requestSeq !== detailRequestSeqRef.current
+        ) {
+          return;
+        }
+        if (err instanceof ApiClientError && err.status === 401) {
+          handleSessionExpired();
+          return;
+        }
+        setGroupError(
+          err instanceof ApiClientError ? err.message : 'Unable to load group details.',
+        );
+      } finally {
+        if (
+          requestGen === sessionGenerationRef.current &&
+          requestSeq === detailRequestSeqRef.current
+        ) {
+          setLoadingGroup(false);
+        }
+      }
+    },
+    [handleSessionExpired],
+  );
 
   const handleAuthenticated = useCallback(
     async (
       authedUser: User,
       options?: { isNewUser?: boolean; groupId?: string | null; notifyMessage?: string },
     ) => {
-      setUser(authedUser);
-      setShowOnboarding(Boolean(options?.isNewUser));
+      // Fetch groups BEFORE setting authenticated state so failures keep AuthScreen visible
+      const res = await api.listGroups(showArchived);
+      const nextGroupId = pickSelectedGroupId(res.groups, options?.groupId ?? null, null);
+
+      sessionGenerationRef.current += 1;
+      detailRequestSeqRef.current += 1;
+      hasActiveSessionRef.current = true;
+      lastResumeRefreshRef.current = Date.now();
+
+      setGroups(res.groups);
+      setInvitations(res.invitations ?? []);
+      setBusyInviteGroupId(null);
+      setSelectedGroupId(nextGroupId);
+      setGroupDetail(null);
+      setGroupError(null);
+      setIncludeDeleted(false);
       setActiveSection('group');
       setSelectedExpenseId(null);
+      setShowOnboarding(Boolean(options?.isNewUser));
       setTokenError(null);
       setPendingInviteToken(null);
       setPendingResetToken(null);
-      await loadGroups(showArchived, options?.groupId ?? null);
-      await refreshDevInboxCount();
+      setUser(authedUser);
+
+      void refreshDevInboxCount();
       notify(options?.notifyMessage ?? `Signed in as ${authedUser.displayName}`, 'success');
     },
-    [loadGroups, notify, refreshDevInboxCount, showArchived],
+    [notify, refreshDevInboxCount, showArchived],
   );
 
   // Verify an email verification token (from /?verifyToken=... or Dev Mail Inbox 1-click)
@@ -230,6 +319,8 @@ export function App() {
   const handleOpenDevAuthLink = useCallback(
     async (link: DevAuthLink) => {
       if (user) {
+        hasActiveSessionRef.current = false;
+        sessionGenerationRef.current += 1;
         try {
           await api.logout();
         } catch {
@@ -309,11 +400,22 @@ export function App() {
       try {
         const me = await api.getMe();
         if (!active) return;
+        const res = await api.listGroups(false);
+        if (!active) return;
+        const nextGroupId = pickSelectedGroupId(res.groups, urlGroupId, null);
+        sessionGenerationRef.current += 1;
+        detailRequestSeqRef.current += 1;
+        hasActiveSessionRef.current = true;
+        lastResumeRefreshRef.current = Date.now();
+        setGroups(res.groups);
+        setInvitations(res.invitations ?? []);
+        setSelectedGroupId(nextGroupId);
+        setGroupDetail(null);
+        setGroupError(null);
         setUser(me.user);
-        await loadGroups(false, urlGroupId);
       } catch {
-        // Not signed in — show AuthScreen
-        if (active) setUser(null);
+        // Not signed in or session expired — show AuthScreen cleanly
+        if (active) clearLocalSessionState();
       } finally {
         if (active) setAuthBootstrapping(false);
       }
@@ -335,30 +437,21 @@ export function App() {
     void loadGroupDetail(selectedGroupId, includeDeleted);
   }, [user, activeSection, selectedGroupId, includeDeleted, loadGroupDetail]);
 
-  // Automatic refresh on tab visibilitychange & window focus (FR-SYNC-03)
-  useEffect(() => {
+  const triggerResumeRefresh = useCallback(() => {
     if (!user || activeSection !== 'group' || !selectedGroupId) return;
+    if (document.visibilityState !== 'visible' || !navigator.onLine) return;
 
-    const handleResume = () => {
-      if (document.visibilityState === 'visible' && navigator.onLine) {
-        void loadGroups(showArchived, selectedGroupId).catch(() => {});
-        void loadGroupDetail(selectedGroupId, includeDeleted, true);
-        void refreshDevInboxCount();
-      }
-    };
+    const now = Date.now();
+    if (now - lastResumeRefreshRef.current < RESUME_REFRESH_THROTTLE_MS) {
+      return;
+    }
+    lastResumeRefreshRef.current = now;
 
-    const handleFocus = () => {
-      if (navigator.onLine) {
-        void loadGroupDetail(selectedGroupId, includeDeleted, true);
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleResume);
-    window.addEventListener('focus', handleFocus);
-    return () => {
-      document.removeEventListener('visibilitychange', handleResume);
-      window.removeEventListener('focus', handleFocus);
-    };
+    void loadGroups(showArchived, selectedGroupId).catch(() => {});
+    void loadGroupDetail(selectedGroupId, includeDeleted, true);
+    if (!devInboxUnavailableRef.current) {
+      void refreshDevInboxCount();
+    }
   }, [
     user,
     activeSection,
@@ -370,12 +463,26 @@ export function App() {
     refreshDevInboxCount,
   ]);
 
+  // Automatic refresh on tab visibilitychange & window focus (FR-SYNC-03)
+  useEffect(() => {
+    if (!user || activeSection !== 'group' || !selectedGroupId) return;
+
+    document.addEventListener('visibilitychange', triggerResumeRefresh);
+    window.addEventListener('focus', triggerResumeRefresh);
+    return () => {
+      document.removeEventListener('visibilitychange', triggerResumeRefresh);
+      window.removeEventListener('focus', triggerResumeRefresh);
+    };
+  }, [user, activeSection, selectedGroupId, triggerResumeRefresh]);
+
   const handleDemoLogin = async (email: string) => {
     const res = await api.login({ email, password: 'demo1234' });
     await handleAuthenticated(res.user, { isNewUser: false });
   };
 
   const handleSignOut = async () => {
+    hasActiveSessionRef.current = false;
+    sessionGenerationRef.current += 1;
     try {
       await api.logout();
     } catch {

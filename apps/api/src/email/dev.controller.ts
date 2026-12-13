@@ -13,12 +13,12 @@ import {
 import { canonicalizeEmail } from '@splitwiser/shared';
 import type { Response } from 'express';
 import {
-  generateSecureToken,
   hashToken,
   SESSION_COOKIE_NAME,
   SESSION_TTL_MS,
 } from '../common/constants.js';
 import { AppHttpException } from '../common/exceptions.js';
+import { createSignedSessionToken } from '../common/session-token.js';
 import { DATABASE_PROVIDER, type IDatabaseProvider } from '../database/index.js';
 import { EMAIL_PROVIDER, type IEmailProvider } from './email.interface.js';
 
@@ -69,14 +69,15 @@ export class DevController {
     }
 
     const canonical = canonicalizeEmail(body.email);
-    const user = await this.db.repos.users.findByEmail(canonical);
-    if (!user) {
+    const authRecord = await this.db.repos.users.findAuthByEmail(canonical);
+    if (!authRecord) {
       throw new AppHttpException(
         HttpStatus.NOT_FOUND,
         'USER_NOT_FOUND',
         `No user found for ${canonical}.`,
       );
     }
+    const { user, passwordHash } = authRecord;
     if (user.status !== 'ACTIVE') {
       throw new AppHttpException(
         HttpStatus.BAD_REQUEST,
@@ -85,8 +86,13 @@ export class DevController {
       );
     }
 
-    const rawSessionToken = generateSecureToken();
-    const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
+    const expiresAtMs = Date.now() + SESSION_TTL_MS;
+    const rawSessionToken = createSignedSessionToken({
+      userId: user.id,
+      expiresAtMs,
+      passwordHash,
+    });
+    const expiresAt = new Date(expiresAtMs).toISOString();
     await this.db.repos.sessions.create({
       tokenHash: hashToken(rawSessionToken),
       userId: user.id,

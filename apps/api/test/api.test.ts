@@ -20,8 +20,13 @@ import {
   type User,
 } from '@splitwiser/shared';
 import { createApp } from '../src/app.factory.js';
-import { hashToken } from '../src/common/constants.js';
-import { DATABASE_PROVIDER, type IDatabaseProvider } from '../src/database/index.js';
+import { hashToken, SESSION_COOKIE_NAME } from '../src/common/constants.js';
+import { clearRevokedSessionTokensForTest } from '../src/common/session-token.js';
+import {
+  DATABASE_PROVIDER,
+  DEMO_USER_PASSWORD,
+  type IDatabaseProvider,
+} from '../src/database/index.js';
 
 /**
  * Lightweight stateful HTTP client with per-user cookie jar for real E2E tests.
@@ -87,6 +92,14 @@ class HttpClient {
 
   delete<T = unknown>(path: string, body?: unknown) {
     return this.request<T>('DELETE', path, body);
+  }
+
+  getCookie(name: string): string | undefined {
+    return this.cookies.get(name);
+  }
+
+  setCookie(name: string, value: string): void {
+    this.cookies.set(name, value);
   }
 }
 
@@ -1810,6 +1823,35 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     });
     assert.equal(dupRes.status, 409);
     assert.equal(dupRes.data.error.code, 'EXPENSE_ID_CONFLICT');
+
+    // Amounts above the single-entry maximum are rejected with a readable message
+    const tooLarge = 1_000_000_000_001;
+    const bigExpense = await u1Client.post<ApiErrorPayload>(`/api/groups/${groupId}/expenses`, {
+      id: generateExpenseId(),
+      title: 'Too Large',
+      totalAmount: tooLarge,
+      currencyCode: 'USD',
+      expenseDate: '2026-04-10',
+      splitMode: 'EQUAL',
+      payers: [{ userId: u1.id, amountPaid: tooLarge }],
+      participants,
+    });
+    assert.equal(bigExpense.status, 400);
+    assert.equal(bigExpense.data.error.code, 'AMOUNT_TOO_LARGE');
+    assert.equal(
+      bigExpense.data.error.message,
+      'Amount is too large. The maximum for a single entry is $10,000,000,000.00.',
+    );
+
+    const bigSettlement = await u2Client.post<ApiErrorPayload>(`/api/groups/${groupId}/settlements`, {
+      fromUserId: u2.id,
+      toUserId: u1.id,
+      amount: tooLarge,
+      currencyCode: 'USD',
+      paymentMethod: 'CASH',
+    });
+    assert.equal(bigSettlement.status, 400);
+    assert.equal(bigSettlement.data.error.code, 'AMOUNT_TOO_LARGE');
   });
 
   it('isolates corrupted currency ledger faults so healthy currencies keep loading across /groups, /groups/:id, and /groups/:id/balances (FR-BAL-01)', async () => {
@@ -1896,5 +1938,143 @@ describe('SplitWiser NestJS REST API — End-to-End Integration Suite', () => {
     assert.ok(balEur.integrityError && balEur.integrityError.includes('EUR'));
     assert.equal(balEur.isSettled, false);
     assert.deepEqual(balEur.activeTransfers, []);
+  });
+
+  it('survives ephemeral DB session loss via HMAC-signed stateless fallback while enforcing signature, logout revocation, and password-reset invalidation', async () => {
+    const prevFallback = process.env.STATELESS_SESSION_FALLBACK;
+    process.env.STATELESS_SESSION_FALLBACK = 'true';
+    clearRevokedSessionTokensForTest();
+
+    const containerA = await createApp({
+      dbConfig: { driver: 'sqlite', sqlitePath: ':memory:', autoMigrate: true },
+      seedDemo: true,
+      silent: true,
+    });
+    const containerB = await createApp({
+      dbConfig: { driver: 'sqlite', sqlitePath: ':memory:', autoMigrate: true },
+      seedDemo: true,
+      silent: true,
+    });
+
+    await containerA.listen(0, '127.0.0.1');
+    await containerB.listen(0, '127.0.0.1');
+    const urlA = `http://127.0.0.1:${(containerA.getHttpServer().address() as AddressInfo).port}`;
+    const urlB = `http://127.0.0.1:${(containerB.getHttpServer().address() as AddressInfo).port}`;
+    const dbA = containerA.get<IDatabaseProvider>(DATABASE_PROVIDER);
+
+    try {
+      // 1. Login as seeded demo user Maya on container A
+      const clientA = new HttpClient(urlA);
+      const loginRes = await clientA.post<{ user: User }>('/api/auth/login', {
+        email: 'maya@splitwiser.app',
+        password: DEMO_USER_PASSWORD,
+      });
+      assert.equal(loginRes.status, 200);
+      assert.equal(loginRes.headers.get('cache-control'), 'no-store');
+      const maya = loginRes.data.user;
+      const signedToken = clientA.getCookie(SESSION_COOKIE_NAME);
+      assert.ok(signedToken?.startsWith('sws1.'), 'Expected sws1-prefixed HMAC signed session cookie');
+
+      // 2. Simulate serverless cold start / empty sessions table on container A
+      const deletedCount = await dbA.repos.sessions.deleteAllForUser(maya.id);
+      assert.equal(deletedCount, 1);
+
+      const meAfterWipe = await clientA.get<{ user: User }>('/api/auth/me');
+      assert.equal(meAfterWipe.status, 200);
+      assert.equal(meAfterWipe.data.user.id, maya.id);
+      assert.equal(meAfterWipe.headers.get('cache-control'), 'no-store');
+
+      const groupsAfterWipe = await clientA.get<{ groups: GroupSummary[] }>('/api/groups');
+      assert.equal(groupsAfterWipe.status, 200);
+      assert.ok(
+        groupsAfterWipe.data.groups.some((g) => g.name === 'Lisbon Trip'),
+        'Expected seeded Lisbon Trip group after stateless fallback recovery',
+      );
+
+      // Verify best-effort re-hydration restored the session row into local DB
+      const rehydrated = await dbA.repos.sessions.findValidByTokenHash(hashToken(signedToken));
+      assert.ok(rehydrated, 'Expected session row to be re-hydrated into local DB');
+
+      // 3. Cross-container check: cookie from container A works on freshly seeded container B
+      const clientB = new HttpClient(urlB);
+      clientB.setCookie(SESSION_COOKIE_NAME, signedToken);
+      const crossContainerMe = await clientB.get<{ user: User }>('/api/auth/me');
+      assert.equal(crossContainerMe.status, 200);
+      assert.equal(crossContainerMe.data.user.id, maya.id);
+
+      const crossContainerGroups = await clientB.get<{ groups: GroupSummary[] }>('/api/groups');
+      assert.equal(crossContainerGroups.status, 200);
+      assert.ok(crossContainerGroups.data.groups.some((g) => g.name === 'Lisbon Trip'));
+
+      // 4. Tampered HMAC signature MUST be rejected with 401 SESSION_EXPIRED
+      const [prefix, payloadB64, sigB64] = signedToken.split('.');
+      assert.ok(prefix && payloadB64 && sigB64);
+      const flippedChar = sigB64[0] === 'A' ? 'B' : 'A';
+      const tamperedToken = `${prefix}.${payloadB64}.${flippedChar}${sigB64.slice(1)}`;
+      const tamperedClient = new HttpClient(urlA);
+      tamperedClient.setCookie(SESSION_COOKIE_NAME, tamperedToken);
+      const tamperedRes = await tamperedClient.get<ApiErrorPayload>('/api/auth/me');
+      assert.equal(tamperedRes.status, 401);
+      assert.equal(tamperedRes.data.error.code, 'SESSION_EXPIRED');
+
+      // 5. Explicit logout MUST immediately reject replay of the saved signed cookie
+      const logoutRes = await clientA.post<{ loggedOut: true }>('/api/auth/logout');
+      assert.equal(logoutRes.status, 200);
+      assert.equal(logoutRes.data.loggedOut, true);
+
+      const replayAfterLogout = new HttpClient(urlA);
+      replayAfterLogout.setCookie(SESSION_COOKIE_NAME, signedToken);
+      const replayRes = await replayAfterLogout.get<ApiErrorPayload>('/api/auth/me');
+      assert.equal(replayRes.status, 401);
+      assert.equal(replayRes.data.error.code, 'SESSION_EXPIRED');
+
+      // 6. Password reset changes passwordHash (rotating pvh) and invalidates old signed cookies
+      //    even when DB sessions are cleared in stateless fallback mode
+      const preResetClient = new HttpClient(urlA);
+      const preResetLogin = await preResetClient.post<{ user: User }>('/api/auth/login', {
+        email: 'maya@splitwiser.app',
+        password: DEMO_USER_PASSWORD,
+      });
+      assert.equal(preResetLogin.status, 200);
+      const preResetToken = preResetClient.getCookie(SESSION_COOKIE_NAME);
+      assert.ok(preResetToken?.startsWith('sws1.'));
+
+      const forgotRes = await new HttpClient(urlA).post<{ sent: true }>('/api/auth/forgot-password', {
+        email: 'maya@splitwiser.app',
+      });
+      assert.equal(forgotRes.status, 200);
+
+      const inboxRes = await new HttpClient(urlA).get<{ messages: DevEmailMessage[] }>(
+        '/api/dev/inbox?email=maya%40splitwiser.app',
+      );
+      assert.equal(inboxRes.status, 200);
+      const resetToken = inboxRes.data.messages[0]?.token;
+      assert.ok(resetToken, 'Expected password reset token in dev inbox');
+
+      const resetRes = await new HttpClient(urlA).post<{ reset: true }>('/api/auth/reset-password', {
+        token: resetToken,
+        newPassword: 'NewStrongPassword!2026',
+      });
+      assert.equal(resetRes.status, 200);
+      assert.equal(resetRes.data.reset, true);
+
+      // Ensure DB sessions are empty so verification hits stateless fallback + pvh check
+      await dbA.repos.sessions.deleteAllForUser(maya.id);
+
+      const replayPreReset = new HttpClient(urlA);
+      replayPreReset.setCookie(SESSION_COOKIE_NAME, preResetToken);
+      const replayPreResetRes = await replayPreReset.get<ApiErrorPayload>('/api/auth/me');
+      assert.equal(replayPreResetRes.status, 401);
+      assert.equal(replayPreResetRes.data.error.code, 'SESSION_EXPIRED');
+    } finally {
+      if (prevFallback === undefined) {
+        delete process.env.STATELESS_SESSION_FALLBACK;
+      } else {
+        process.env.STATELESS_SESSION_FALLBACK = prevFallback;
+      }
+      clearRevokedSessionTokensForTest();
+      await containerA.close();
+      await containerB.close();
+    }
   });
 });

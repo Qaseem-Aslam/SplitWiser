@@ -7,9 +7,19 @@ import {
 } from '@nestjs/common';
 import type { User } from '@splitwiser/shared';
 import type { Request } from 'express';
-import { DATABASE_PROVIDER, type IDatabaseProvider } from '../database/index.js';
+import {
+  DATABASE_PROVIDER,
+  type IDatabaseProvider,
+  type UserAuthRecord,
+} from '../database/index.js';
 import { hashToken, SESSION_COOKIE_NAME } from './constants.js';
 import { AppHttpException } from './exceptions.js';
+import {
+  computePasswordVersionHash,
+  isSessionTokenRevoked,
+  isStatelessSessionFallbackEnabled,
+  verifySignedSessionToken,
+} from './session-token.js';
 
 export interface AuthenticatedRequest extends Request {
   user?: User;
@@ -54,8 +64,7 @@ export class AuthGuard implements CanActivate {
     }
 
     const tokenHash = hashToken(rawToken);
-    const session = await this.db.repos.sessions.findValidByTokenHash(tokenHash);
-    if (!session) {
+    if (isSessionTokenRevoked(tokenHash)) {
       throw new AppHttpException(
         HttpStatus.UNAUTHORIZED,
         'SESSION_EXPIRED',
@@ -63,7 +72,58 @@ export class AuthGuard implements CanActivate {
       );
     }
 
-    const authRecord = await this.db.repos.users.findAuthById(session.userId);
+    const session = await this.db.repos.sessions.findValidByTokenHash(tokenHash);
+    let authRecord: UserAuthRecord | null = null;
+
+    if (session) {
+      authRecord = await this.db.repos.users.findAuthById(session.userId);
+    } else if (isStatelessSessionFallbackEnabled()) {
+      const payload = verifySignedSessionToken(rawToken);
+      if (!payload) {
+        throw new AppHttpException(
+          HttpStatus.UNAUTHORIZED,
+          'SESSION_EXPIRED',
+          'Your session is invalid or has expired. Please sign in again.',
+        );
+      }
+
+      authRecord = await this.db.repos.users.findAuthById(payload.uid);
+      if (
+        !authRecord ||
+        authRecord.user.status !== 'ACTIVE' ||
+        authRecord.emailVerifiedAt === null
+      ) {
+        throw new AppHttpException(
+          HttpStatus.UNAUTHORIZED,
+          'UNAUTHORIZED',
+          'Account is not active or email is not verified.',
+        );
+      }
+
+      if (computePasswordVersionHash(authRecord.passwordHash) !== payload.pvh) {
+        throw new AppHttpException(
+          HttpStatus.UNAUTHORIZED,
+          'SESSION_EXPIRED',
+          'Your session is invalid or has expired. Please sign in again.',
+        );
+      }
+
+      // Best-effort re-hydration into local DB so subsequent requests hit the DB fast path
+      await this.db.repos.sessions
+        .create({
+          tokenHash,
+          userId: authRecord.user.id,
+          expiresAt: new Date(payload.exp).toISOString(),
+        })
+        .catch(() => {});
+    } else {
+      throw new AppHttpException(
+        HttpStatus.UNAUTHORIZED,
+        'SESSION_EXPIRED',
+        'Your session is invalid or has expired. Please sign in again.',
+      );
+    }
+
     if (
       !authRecord ||
       authRecord.user.status !== 'ACTIVE' ||

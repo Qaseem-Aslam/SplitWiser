@@ -378,6 +378,16 @@ const MUTANTS = [
     );`,
     testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
   },
+  {
+    id: 'M30',
+    prd: 'FR-AUTH-01 / FR-AUTH-06',
+    layer: 'api',
+    description: 'Bypass HMAC-SHA256 signature verification in verifySignedSessionToken() (allows forged stateless session cookies)',
+    file: 'apps/api/src/common/session-token.ts',
+    find: '  if (providedBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(providedBuf, expectedBuf)) {',
+    replace: '  if (false && (providedBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(providedBuf, expectedBuf))) {',
+    testCmd: ['npm', 'run', 'test:api', '--workspace=@splitwiser/api'],
+  },
 ];
 
 function runCommand(args) {
