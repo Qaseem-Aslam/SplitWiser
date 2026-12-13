@@ -77,7 +77,7 @@ npm run build
 #   - 14 NestJS HTTP end-to-end integration tests
 npm run test
 
-# Targeted mutation testing suite (30 mutants M01-M30 across shared math, DB & API — 100% kill rate)
+# Targeted mutation testing suite (31 mutants M01-M31 across shared math, DB & API — 100% kill rate)
 npm run test:mutate
 ```
 
@@ -98,6 +98,7 @@ npm run test:mutate
   - Consent-based group invitations (`invite_status = PENDING`) so adding an existing user never exposes their payout details or traps them in unsolicited expenses before they accept.
   - Stateless HMAC-SHA256 signed session continuity (`sws1.` tokens bound to password-hash version + logout revocation) with `Cache-Control: no-store` and atomic post-login group loading so serverless cold starts and concurrent requests never log users out or bounce back to login.
   - Explicit mobile CSS Grid row placement (`grid-row: 1 / 2 / 3`) and safe-area sizing so the mobile bottom navigation bar stays pinned below the workspace.
+  - Single-entry `MAX_AMOUNT_MINOR` (`$10,000,000,000.00` / `10^12` minor units) cap with readable `400 AMOUNT_TOO_LARGE` errors enforced across shared currency parsing, expenses (create & edit), settlements, and live frontend amount validation.
 
 ---
 
@@ -132,4 +133,4 @@ npm run test:mutate
 - `apps/api/` — NestJS 11 REST API, authentication/rate limiting, domain services, and SQLite hexagonal repository adapter
 - `apps/web/` — React 19 + Vite + Tailwind CSS v4 mobile-first PWA frontend
 - `api/` — Vercel serverless entrypoint forwarding `/api/*` to the NestJS Express app
-- `scripts/` — Cross-platform dev launcher (`dev.mjs`) and 30-mutant mutation test runner (`mutation-test.mjs`)
+- `scripts/` — Cross-platform dev launcher (`dev.mjs`) and 31-mutant mutation test runner (`mutation-test.mjs`)

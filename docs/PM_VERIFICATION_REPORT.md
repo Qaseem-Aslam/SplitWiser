@@ -5,7 +5,7 @@
 | **Auditor** | Staff Product Manager (PRD Author) |
 | **Baseline Spec** | `docs/PRD.md` (v1.0 MVP Specification) |
 | **Audit Scope** | `packages/shared`, `apps/api` (Database Abstraction + NestJS REST API), `apps/web` (Signal Rail React PWA), `api/` (Vercel Serverless Entry), `scripts/mutation-test.mjs` |
-| **Final Verdict** | **PASS — Approved for Founder Review & Demo** (40/40 PRD functional requirements, 17/17 edge-case invariants, 8/8 key screens, 39/39 automated tests, 30/30 mutants killed — 100.0% kill rate) |
+| **Final Verdict** | **PASS — Approved for Founder Review & Demo** (40/40 PRD functional requirements, 17/17 edge-case invariants, 8/8 key screens, 39/39 automated tests, 31/31 mutants killed — 100.0% kill rate) |
 
 ---
 
@@ -23,7 +23,7 @@ All checks below reflect the verified production-ready codebase across all three
 ### 1.2 Automated Test Suites (39/39 Passing)
 - `npm run test --workspace=@splitwiser/shared` — **11 / 11 PASS (0 fail)** (`packages/shared/test/shared.test.ts`):
   1. `canonicalizeEmail trims whitespace and lowercases (FR-AUTH-02)`
-  2. `currency formatting and parsing obey ISO minor-unit exponents without floats` (including explicit comma-decimal rejection `"4,05"`, `"1,000"`, `"1,000.50"`, `",50"`)
+  2. `currency formatting and parsing obey ISO minor-unit exponents without floats` (including explicit comma-decimal rejection `"4,05"`, `"1,000"`, `"1,000.50"`, `",50"`, negative-value rejection, and single-entry `MAX_AMOUNT_MINOR = 10^12` minor-unit bounds across 0/2/3-decimal currencies)
   3. `Equal split of $10.00 / 3 distributes extra penny deterministically (FR-EXP-06)`
   4. `Exact, Percentage, and Shares split modes preserve exact integer sum` (including negative guards for invalid percentages, mismatched exact amounts, and all-zero shares)
   5. `validatePayers enforces sum(paid) === totalAmount and allows multi-payer`
@@ -66,7 +66,7 @@ All checks below reflect the verified production-ready codebase across all three
   13. `upgrades a Migration 001 SQLite database cleanly through Migrations 002 and 003 preserving rows & backfilling defaults`
   14. `enforces consent-based group invitations and blocks payout sharing until accepted by active users`
 
-### 1.3 Mutation Testing (`npm run test:mutate` — 30/30 KILLED, 100.0% Score)
+### 1.3 Mutation Testing (`npm run test:mutate` — 31/31 KILLED, 100.0% Score)
 
 | ID | PRD Ref | Layer | Mutation Injected | Result | Killing Suite |
 | :--- | :--- | :--- | :--- | :---: | :--- |
@@ -100,6 +100,7 @@ All checks below reflect the verified production-ready codebase across all three
 | **M28** | `FR-PAY-04` | database | Bypass `invite_status = 'ACCEPTED'` check in `usersShareActiveGroup()` | **KILLED** | `api.test.ts` #7 |
 | **M29** | `FR-PAY-04 / FR-GRP-03` | api | Allow `PENDING` group invitees into `ExpensesService.createExpense()` before consent | **KILLED** | `api.test.ts` #7 |
 | **M30** | `FR-AUTH-01 / FR-AUTH-06` | api | Bypass HMAC-SHA256 signature verification in `verifySignedSessionToken()` | **KILLED** | `api.test.ts` #14 |
+| **M31** | `FR-EXP-06 / PRD Sec 7` | api | Bypass single-entry `MAX_AMOUNT_MINOR` validation in `ExpensesService.validateAndComputeExpense()` | **KILLED** | `api.test.ts` #12 |
 
 ### 1.4 Database Abstraction Isolation Scan
 Recursive scan of `apps/api/src/**/*.ts` for `node:sqlite|DatabaseSync` returned matches **exclusively** inside `apps/api/src/database/adapters/sqlite/`:
@@ -116,7 +117,7 @@ Recursive scan of `apps/api/src/**/*.ts` for `node:sqlite|DatabaseSync` returned
 | :---: | :--- | :--- | :--- |
 | **1** | Accounting Math | Multi-payer pairwise rounding (`simplifyDebts = OFF`) drifted by `±1` minor unit on uneven splits (`P1=50, P2=50; A=33, B=33, C=34`). | **CLOSED** — `packages/shared/src/balances.ts` matches deterministic single-expense net deltas (`paid - owed`); locked by `shared.test.ts` #8 and Mutants `M17`, `M22`. |
 | **2** | Accounting Math | `Int32Array` subset sums in `simplifyDebtsForCurrency` risked 32-bit wraparound overflow above `2,147,483,647` minor units. | **CLOSED** — Upgraded to `BigInt64Array`; locked by `shared.test.ts` #9 and Mutant `M18`. |
-| **3** | Accounting Math | Preview vs. save penny tie-break drift on Largest Remainder splits and silent stripping of comma decimals (`"4,05"` → `$405.00`). | **CLOSED** — Client generates canonical `draftExpenseId` (`exp_<24 hex>`) persisted by API (`M19`), and `parseToMinorUnits()` explicitly rejects commas (`M20`). |
+| **3** | Accounting Math | Preview vs. save penny tie-break drift on Largest Remainder splits, silent stripping of comma decimals (`"4,05"` → `$405.00`), and unbounded single-entry amounts. | **CLOSED** — Client generates canonical `draftExpenseId` (`exp_<24 hex>`) persisted by API (`M19`), `parseToMinorUnits()` explicitly rejects commas (`M20`) and negatives, and single-entry `MAX_AMOUNT_MINOR` (`10^12` minor units) is enforced with readable `400 AMOUNT_TOO_LARGE` errors across `@splitwiser/shared`, `ExpensesService` (create & edit), `SettlementsService`, and live frontend validation (`M31`). |
 | **4** | Resilience & UI | A single corrupted currency row could crash healthy currencies; archived unsettled badge missing; `ErrorBoundary` did not reset on navigation; mobile bottom bar could overlap workspace; semantic CSS tokens needed consolidation. | **CLOSED** — Per-currency ledger fault isolation (`M21`), `"Has unsettled balances"` badge, `ErrorBoundary` `resetKey` (`userId:activeSection:selectedGroupId`), semantic Signal Rail CSS tokenization (green = owed to you, coral/red = you owe), and explicit mobile CSS Grid row placement (`grid-row: 1 / 2 / 3`) with safe-area sizing. |
 | **5** | Auth & Rate Limiting | Passwordless Magic Link-only auth caused cross-browser/PWA/incognito friction; login needed multi-dimensional brute-force protection and zero-enumeration Forgot Password. | **CLOSED** — Migrated (`002_password_auth.ts`) to Email + bcrypt Password, mandatory 24-hour Email Verification gate (`M23`, `M24`), 7-day `Accept Invite & Set Password`, zero-enumeration 15-minute Forgot/Reset Password with full session revocation (`M25`), and multi-dimensional `(email, ip, device)` rate limiting (`M27`). |
 | **6** | Privacy & Consent | Adding an existing `ACTIVE` user directly into a group could expose their payout details or trap them in unsolicited expenses before consent. | **CLOSED** — Added `003_group_member_invites.ts` (`invite_status = PENDING` / `ACCEPTED` / `DECLINED`) blocking payout access (`403 FORBIDDEN_PAYOUT`, `M28`) and expense/settlement participation (`400 MEMBER_INVITE_PENDING`, `M29`) until explicit acceptance. |
