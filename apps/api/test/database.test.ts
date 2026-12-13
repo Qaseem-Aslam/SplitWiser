@@ -906,7 +906,7 @@ describe('SplitWiser Persistence Layer Contract Tests', () => {
     assert.equal(await db.repos.magicLinks.consume(verifyHash), false);
   });
 
-  it('upgrades a Migration 001 SQLite database cleanly through Migration 002 preserving rows & backfilling verification', async () => {
+  it('upgrades a Migration 001 SQLite database cleanly through Migrations 002 and 003 preserving rows & backfilling defaults', async () => {
     const rawDb = new DatabaseSync(':memory:', { enableForeignKeyConstraints: true });
     try {
       rawDb.exec('PRAGMA foreign_keys = ON;');
@@ -923,7 +923,7 @@ describe('SplitWiser Persistence Layer Contract Tests', () => {
         .prepare('INSERT INTO _schema_migrations (version, name, applied_at) VALUES (1, ?, ?)')
         .run(migration001InitialSchema.name, '2026-03-01T00:00:00.000Z');
 
-      // Seed legacy Migration 001 rows: 1 ACTIVE user, 1 INVITED user, 1 existing magic link
+      // Seed legacy Migration 001 rows: 1 ACTIVE user, 1 INVITED user, 1 group, 1 membership, 1 activity, 1 magic link
       rawDb
         .prepare(
           `INSERT INTO users (id, email, display_name, status, created_at, updated_at)
@@ -952,6 +952,30 @@ describe('SplitWiser Persistence Layer Contract Tests', () => {
         );
       rawDb
         .prepare(
+          `INSERT INTO groups (id, name, default_currency, simplify_debts, is_archived, created_by, created_at, updated_at)
+           VALUES (?, ?, 'USD', 1, 0, ?, ?, ?)`,
+        )
+        .run(
+          'grp_legacy_1',
+          'Legacy Group',
+          'usr_legacy_active',
+          '2026-03-01T09:06:00.000Z',
+          '2026-03-01T09:06:00.000Z',
+        );
+      rawDb
+        .prepare(
+          `INSERT INTO group_members (group_id, user_id, joined_at, left_at)
+           VALUES (?, ?, ?, NULL)`,
+        )
+        .run('grp_legacy_1', 'usr_legacy_active', '2026-03-01T09:06:00.000Z');
+      rawDb
+        .prepare(
+          `INSERT INTO group_activities (id, group_id, event_type, actor_user_id, subject_expense_id, subject_settlement_id, summary, metadata_json, created_at)
+           VALUES (?, ?, 'GROUP_CREATED', ?, NULL, NULL, 'Created legacy group', '{}', ?)`,
+        )
+        .run('act_legacy_1', 'grp_legacy_1', 'usr_legacy_active', '2026-03-01T09:06:00.000Z');
+      rawDb
+        .prepare(
           `INSERT INTO magic_links (id, token_hash, email, purpose, group_id, expires_at, used_at, created_at)
            VALUES (?, ?, ?, 'LOGIN', NULL, ?, NULL, ?)`,
         )
@@ -963,9 +987,9 @@ describe('SplitWiser Persistence Layer Contract Tests', () => {
           '2026-03-01T09:10:00.000Z',
         );
 
-      // Run pending migrations (should apply Migration 002)
+      // Run pending migrations (should apply Migrations 002 & 003)
       const applied = runSqliteMigrations(rawDb);
-      assert.deepEqual(applied, [2]);
+      assert.deepEqual(applied, [2, 3]);
 
       // Idempotent second run applies nothing
       assert.deepEqual(runSqliteMigrations(rawDb), []);
@@ -988,6 +1012,37 @@ describe('SplitWiser Persistence Layer Contract Tests', () => {
       };
       assert.equal(invitedRow.password_hash, null);
       assert.equal(invitedRow.email_verified_at, null);
+
+      // Existing group_members row preserved with default invite_status = 'ACCEPTED'
+      const memberRow = rawDb
+        .prepare(
+          'SELECT invite_status, invited_by FROM group_members WHERE group_id = ? AND user_id = ?',
+        )
+        .get('grp_legacy_1', 'usr_legacy_active') as {
+        invite_status: string;
+        invited_by: string | null;
+      };
+      assert.equal(memberRow.invite_status, 'ACCEPTED');
+      assert.equal(memberRow.invited_by, null);
+
+      // Existing group_activities row preserved & new invite event types accepted
+      const preservedAct = rawDb
+        .prepare('SELECT id, event_type FROM group_activities WHERE id = ?')
+        .get('act_legacy_1') as { id: string; event_type: string } | undefined;
+      assert.equal(preservedAct?.event_type, 'GROUP_CREATED');
+
+      rawDb
+        .prepare(
+          `INSERT INTO group_activities (id, group_id, event_type, actor_user_id, subject_expense_id, subject_settlement_id, summary, metadata_json, created_at)
+           VALUES (?, ?, 'MEMBER_INVITE_ACCEPTED', ?, NULL, NULL, 'Accepted invite', '{}', ?)`,
+        )
+        .run('act_invite_acc', 'grp_legacy_1', 'usr_legacy_active', '2026-03-02T00:00:00.000Z');
+      rawDb
+        .prepare(
+          `INSERT INTO group_activities (id, group_id, event_type, actor_user_id, subject_expense_id, subject_settlement_id, summary, metadata_json, created_at)
+           VALUES (?, ?, 'MEMBER_INVITE_DECLINED', ?, NULL, NULL, 'Declined invite', '{}', ?)`,
+        )
+        .run('act_invite_dec', 'grp_legacy_1', 'usr_legacy_active', '2026-03-02T00:01:00.000Z');
 
       // Existing magic link row preserved
       const preservedLink = rawDb
@@ -1040,5 +1095,116 @@ describe('SplitWiser Persistence Layer Contract Tests', () => {
     const mayaAuthAfter = await db.repos.users.findAuthByEmail('maya@splitwiser.app');
     assert.ok(mayaAuthAfter?.passwordHash);
     assert.equal(bcrypt.compareSync(DEMO_USER_PASSWORD, mayaAuthAfter.passwordHash), true);
+  });
+
+  it('enforces consent-based group invitations and blocks payout sharing until accepted by active users', async () => {
+    const db = await createTestDb();
+    const alice = await db.repos.users.createActive({
+      email: 'alice@consent.app',
+      displayName: 'Alice',
+    });
+    const bob = await db.repos.users.createActive({
+      email: 'bob@consent.app',
+      displayName: 'Bob',
+    });
+    const carol = await db.repos.users.createActive({
+      email: 'carol@consent.app',
+      displayName: 'Carol',
+    });
+    const unverified = await db.repos.users.createInvited({
+      email: 'unverified@consent.app',
+      displayName: 'Unverified',
+    });
+
+    const group = await db.repos.groups.create({
+      name: 'Consent Trip',
+      defaultCurrency: 'EUR',
+      createdBy: alice.id,
+    });
+    const aliceMember = await db.repos.groups.addMember(group.id, alice.id);
+    assert.equal(aliceMember.inviteStatus, 'ACCEPTED');
+    assert.equal(aliceMember.invitedBy, null);
+
+    // Unverified INVITED user cannot satisfy usersShareActiveGroup even if membership is ACCEPTED
+    await db.repos.groups.addMember(group.id, unverified.id, {
+      inviteStatus: 'ACCEPTED',
+      invitedBy: alice.id,
+    });
+    assert.equal(await db.repos.groups.usersShareActiveGroup(alice.id, unverified.id), false);
+
+    // Invite existing ACTIVE user Bob with PENDING consent status
+    const pendingBob = await db.repos.groups.addMember(group.id, bob.id, {
+      inviteStatus: 'PENDING',
+      invitedBy: alice.id,
+      joinedAt: '2026-04-10T10:00:00.000Z',
+    });
+    assert.equal(pendingBob.inviteStatus, 'PENDING');
+    assert.equal(pendingBob.invitedBy, alice.id);
+
+    // While PENDING: Bob sees invitation, NOT in listForUser, NOT isActiveMember, NO payout visibility
+    const pendingInvites = await db.repos.groups.listPendingInvitationsForUser(bob.id);
+    assert.equal(pendingInvites.length, 1);
+    assert.equal(pendingInvites[0]?.groupId, group.id);
+    assert.equal(pendingInvites[0]?.groupName, 'Consent Trip');
+    assert.equal(pendingInvites[0]?.defaultCurrency, 'EUR');
+    assert.equal(pendingInvites[0]?.memberCount, 2); // alice + unverified ACCEPTED, excludes pending bob
+    assert.equal(pendingInvites[0]?.invitedBy, alice.id);
+    assert.equal(pendingInvites[0]?.invitedByName, 'Alice');
+    assert.equal(pendingInvites[0]?.invitedAt, '2026-04-10T10:00:00.000Z');
+
+    assert.equal((await db.repos.groups.listForUser(bob.id)).length, 0);
+    assert.equal(await db.repos.groups.isActiveMember(group.id, bob.id), false);
+    assert.equal(
+      (await db.repos.groups.getActiveMembership(group.id, bob.id))?.inviteStatus,
+      'PENDING',
+    );
+    assert.equal(await db.repos.groups.usersShareActiveGroup(alice.id, bob.id), false);
+    assert.equal(await db.repos.groups.usersShareActiveGroup(bob.id, alice.id), false);
+
+    // Bob accepts invitation -> becomes ACCEPTED active member & shares active group with Alice
+    const acceptedBob = await db.repos.groups.acceptInvitation(
+      group.id,
+      bob.id,
+      '2026-04-10T11:00:00.000Z',
+    );
+    assert.ok(acceptedBob);
+    assert.equal(acceptedBob.inviteStatus, 'ACCEPTED');
+    assert.equal(acceptedBob.joinedAt, '2026-04-10T11:00:00.000Z');
+
+    // Second acceptInvitation returns null (no longer PENDING)
+    assert.equal(await db.repos.groups.acceptInvitation(group.id, bob.id), null);
+
+    assert.equal((await db.repos.groups.listPendingInvitationsForUser(bob.id)).length, 0);
+    assert.equal((await db.repos.groups.listForUser(bob.id)).length, 1);
+    assert.equal(await db.repos.groups.isActiveMember(group.id, bob.id), true);
+    assert.equal(await db.repos.groups.usersShareActiveGroup(alice.id, bob.id), true);
+    assert.equal(await db.repos.groups.usersShareActiveGroup(bob.id, alice.id), true);
+
+    // Invite Carol -> Carol declines -> never shares active group; re-inviting resets to PENDING
+    await db.repos.groups.addMember(group.id, carol.id, {
+      inviteStatus: 'PENDING',
+      invitedBy: alice.id,
+    });
+    assert.equal(await db.repos.groups.usersShareActiveGroup(alice.id, carol.id), false);
+
+    assert.equal(await db.repos.groups.declineInvitation(group.id, carol.id), true);
+    assert.equal(await db.repos.groups.declineInvitation(group.id, carol.id), false);
+    assert.equal((await db.repos.groups.listPendingInvitationsForUser(carol.id)).length, 0);
+    assert.equal(await db.repos.groups.isActiveMember(group.id, carol.id), false);
+    assert.equal(await db.repos.groups.usersShareActiveGroup(alice.id, carol.id), false);
+
+    // Re-inviting Carol after decline resets left_at = NULL, invite_status = 'PENDING', invited_by = bob
+    const reInvitedCarol = await db.repos.groups.addMember(group.id, carol.id, {
+      inviteStatus: 'PENDING',
+      invitedBy: bob.id,
+      joinedAt: '2026-04-11T09:00:00.000Z',
+    });
+    assert.equal(reInvitedCarol.inviteStatus, 'PENDING');
+    assert.equal(reInvitedCarol.invitedBy, bob.id);
+    assert.equal(reInvitedCarol.leftAt, null);
+    assert.equal(await db.repos.groups.usersShareActiveGroup(bob.id, carol.id), false);
+    const carolInvites = await db.repos.groups.listPendingInvitationsForUser(carol.id);
+    assert.equal(carolInvites.length, 1);
+    assert.equal(carolInvites[0]?.invitedByName, 'Bob');
   });
 });

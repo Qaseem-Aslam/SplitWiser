@@ -44,14 +44,28 @@ export interface User {
   updatedAt: string;
 }
 
+export type GroupInviteStatus = 'PENDING' | 'ACCEPTED';
+
 export interface GroupMember {
   groupId: string;
   userId: string;
   email: string;
   displayName: string;
   status: UserStatus;
+  inviteStatus: GroupInviteStatus;
+  invitedBy: string | null;
   joinedAt: string;
   leftAt: string | null;
+}
+
+export interface GroupInvitation {
+  groupId: string;
+  groupName: string;
+  defaultCurrency: string;
+  memberCount: number;
+  invitedBy: string | null;
+  invitedByName: string;
+  invitedAt: string;
 }
 
 export interface Group {
@@ -178,6 +192,8 @@ export type ActivityEventType =
   | 'MEMBER_ADDED'
   | 'MEMBER_JOINED'
   | 'MEMBER_REMOVED'
+  | 'MEMBER_INVITE_ACCEPTED'
+  | 'MEMBER_INVITE_DECLINED'
   | 'GROUP_CREATED'
   | 'GROUP_UPDATED'
   | 'GROUP_ARCHIVED'

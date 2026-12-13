@@ -15,6 +15,7 @@ export {
   UniqueConstraintError,
 } from './interfaces/errors.js';
 export type {
+  AddGroupMemberOptions,
   AppendActivityInput,
   AppendExpenseRevisionInput,
   CreateActiveUserInput,

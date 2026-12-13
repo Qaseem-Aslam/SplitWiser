@@ -9,6 +9,8 @@ import type {
   FieldDiff,
   Group,
   GroupActivity,
+  GroupInvitation,
+  GroupInviteStatus,
   GroupMember,
   PayoutMethod,
   PayoutMethodType,
@@ -217,22 +219,59 @@ export interface GetGroupMembersOptions {
   includeDeparted?: boolean;
 }
 
+export interface AddGroupMemberOptions {
+  joinedAt?: string;
+  inviteStatus?: GroupInviteStatus;
+  invitedBy?: string | null;
+}
+
 export interface IGroupRepository {
   create(input: CreateGroupInput): Promise<Group>;
   findById(id: string): Promise<Group | null>;
+  /** Lists groups where `userId` is an active, accepted member (`left_at IS NULL AND invite_status = 'ACCEPTED'`). */
   listForUser(userId: string, options?: ListUserGroupsOptions): Promise<Group[]>;
   update(id: string, patch: UpdateGroupInput): Promise<Group | null>;
   setArchived(id: string, isArchived: boolean): Promise<Group | null>;
-  /** Adds a user to a group (or re-activates membership if they previously left). */
-  addMember(groupId: string, userId: string, joinedAt?: string): Promise<GroupMember>;
+  /**
+   * Adds a user to a group (or re-activates membership if they previously left).
+   * Defaults to `inviteStatus = 'ACCEPTED'` and `invitedBy = null` for backward compatibility.
+   */
+  addMember(
+    groupId: string,
+    userId: string,
+    optionsOrJoinedAt?: string | AddGroupMemberOptions,
+  ): Promise<GroupMember>;
+  /**
+   * Atomically accepts a pending group invitation (`PENDING -> ACCEPTED`) for `userId`.
+   * Returns updated `GroupMember` or `null` if no active pending invitation exists.
+   */
+  acceptInvitation(
+    groupId: string,
+    userId: string,
+    acceptedAt?: string,
+  ): Promise<GroupMember | null>;
+  /**
+   * Declines a pending group invitation by setting `left_at` where `invite_status = 'PENDING'`.
+   * Returns `true` if a pending invitation was declined.
+   */
+  declineInvitation(
+    groupId: string,
+    userId: string,
+    declinedAt?: string,
+  ): Promise<boolean>;
+  /** Lists all active pending group invitations for `userId` ordered newest first. */
+  listPendingInvitationsForUser(userId: string): Promise<GroupInvitation[]>;
   getMembers(groupId: string, options?: GetGroupMembersOptions): Promise<GroupMember[]>;
+  /** Returns non-departed membership (`left_at IS NULL`), including `inviteStatus` (`PENDING` or `ACCEPTED`). */
   getActiveMembership(groupId: string, userId: string): Promise<GroupMember | null>;
+  /** Returns `true` strictly when `left_at IS NULL AND invite_status = 'ACCEPTED'`. */
   isActiveMember(groupId: string, userId: string): Promise<boolean>;
   /** Marks an active member as departed by setting `left_at` (FR-GRP-04). */
   markMemberLeft(groupId: string, userId: string, leftAt?: string): Promise<boolean>;
   /**
-   * Enforces FR-PAY-04: returns true strictly if `viewerId` and `targetUserId`
-   * are both currently active members (`left_at IS NULL`) of at least one common group.
+   * Enforces FR-PAY-04 & consent privacy: returns true strictly if `viewerId` and `targetUserId`
+   * are BOTH `ACTIVE` users AND both hold `ACCEPTED`, non-departed (`left_at IS NULL`)
+   * memberships in at least one common group.
    */
   usersShareActiveGroup(viewerId: string, targetUserId: string): Promise<boolean>;
 }

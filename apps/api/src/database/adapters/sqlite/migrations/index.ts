@@ -1,11 +1,13 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { migration001InitialSchema } from './001_initial_schema.js';
 import { migration002PasswordAuth } from './002_password_auth.js';
+import { migration003GroupMemberInvites } from './003_group_member_invites.js';
 import type { SqliteMigration } from './types.js';
 
 export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
   migration001InitialSchema,
   migration002PasswordAuth,
+  migration003GroupMemberInvites,
 ];
 
 interface AppliedMigrationRow {

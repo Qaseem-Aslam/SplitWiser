@@ -133,6 +133,8 @@ erDiagram
   group_members {
     text group_id PK,FK
     text user_id PK,FK
+    text invite_status "PENDING | ACCEPTED (Migration 003)"
+    text invited_by FK "nullable inviter user_id (Migration 003)"
     text joined_at
     text left_at "nullable; preserves audit history"
   }
@@ -235,7 +237,7 @@ erDiagram
 | **FR-SYNC-02** | No silent concurrent overwrites | `expenses.updateWithOptimisticLock()` executes `UPDATE ... WHERE id = ? AND version = ? AND is_deleted = 0` and increments `version` atomically. On conflict, returns `{ updated: false, reason: 'VERSION_CONFLICT', currentExpense }` for HTTP `409 Conflict`. |
 | **FR-HIST-01** | Append-only audit history | `IExpenseRevisionRepository` exposes only `append()` and `listByExpenseId()`; SQLite `BEFORE UPDATE` / `BEFORE DELETE` triggers additionally abort any mutation attempt. |
 | **FR-SET-02 / FR-SET-06** | Settlement idempotency & immutability | Partial unique index `idx_settlements_group_idempotency` on `(group_id, idempotency_key) WHERE idempotency_key IS NOT NULL`. `transitionStatus()` atomically updates `WHERE id = ? AND status = 'PENDING_CONFIRMATION'`; DB triggers abort any mutation or deletion once resolved. |
-| **FR-PAY-01 / FR-PAY-04** | Single preferred method & group-peer privacy | Partial unique index `idx_payout_methods_one_preferred_per_user` guarantees at most one `is_preferred = 1` per user. `groups.usersShareActiveGroup(viewerId, targetUserId)` performs an indexed self-join on `group_members` where `left_at IS NULL` on both sides. |
+| **FR-PAY-01 / FR-PAY-04** | Single preferred method & consent-gated group-peer privacy | Partial unique index `idx_payout_methods_one_preferred_per_user` guarantees at most one `is_preferred = 1` per user. `groups.usersShareActiveGroup(viewerId, targetUserId)` performs an indexed self-join on `group_members` + `users` requiring BOTH users to have `status = 'ACTIVE'`, `left_at IS NULL`, and `invite_status = 'ACCEPTED'` in a common group—preventing unconsented payout exposure from pending invitations. |
 | **FR-GRP-04** | Preserve departed member audit names | `group_members.left_at` records soft departure instead of hard deletion; `getMembers(groupId, { includeDeparted: true })` retrieves historical member names for expenses and revisions. |
 
 ### Versioned Schema Migrations
@@ -244,6 +246,7 @@ erDiagram
 | :--- | :--- | :--- |
 | `1` | `migrations/001_initial_schema.ts` | Initial 12-table SplitWiser schema, minor-unit integer constraints, partial unique indexes, and append-only/immutability triggers. |
 | `2` | `migrations/002_password_auth.ts` | Adds `users.password_hash` (nullable bcrypt hash) and `users.email_verified_at` (backfilled to `created_at` for existing `ACTIVE` users), and rebuilds `magic_links` in-place (preserving rows and indexes) to expand `purpose` to `'LOGIN' \| 'INVITE' \| 'EMAIL_VERIFICATION' \| 'PASSWORD_RESET'`. |
+| `3` | `migrations/003_group_member_invites.ts` | Adds `group_members.invite_status` (`'PENDING' \| 'ACCEPTED'`, defaulting existing rows to `'ACCEPTED'`), `group_members.invited_by`, partial index `idx_group_members_user_invite_status`, and rebuilds `group_activities` (preserving rows and indexes) to allow `'MEMBER_INVITE_ACCEPTED'` and `'MEMBER_INVITE_DECLINED'`. |
 
 ---
 

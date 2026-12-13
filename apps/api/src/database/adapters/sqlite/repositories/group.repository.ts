@@ -1,6 +1,13 @@
 import type { SQLInputValue } from 'node:sqlite';
-import type { Group, GroupMember, UserStatus } from '@splitwiser/shared';
 import type {
+  Group,
+  GroupInvitation,
+  GroupInviteStatus,
+  GroupMember,
+  UserStatus,
+} from '@splitwiser/shared';
+import type {
+  AddGroupMemberOptions,
   CreateGroupInput,
   GetGroupMembersOptions,
   IGroupRepository,
@@ -27,8 +34,20 @@ interface GroupMemberRow {
   email: string;
   display_name: string;
   status: UserStatus;
+  invite_status: GroupInviteStatus;
+  invited_by: string | null;
   joined_at: string;
   left_at: string | null;
+}
+
+interface GroupInvitationRow {
+  group_id: string;
+  group_name: string;
+  default_currency: string;
+  member_count: number;
+  invited_by: string | null;
+  invited_by_name: string;
+  invited_at: string;
 }
 
 function mapGroupRow(row: GroupRow): Group {
@@ -51,10 +70,29 @@ function mapGroupMemberRow(row: GroupMemberRow): GroupMember {
     email: row.email,
     displayName: row.display_name,
     status: row.status,
+    inviteStatus: row.invite_status,
+    invitedBy: row.invited_by,
     joinedAt: row.joined_at,
     leftAt: row.left_at,
   };
 }
+
+function mapGroupInvitationRow(row: GroupInvitationRow): GroupInvitation {
+  return {
+    groupId: row.group_id,
+    groupName: row.group_name,
+    defaultCurrency: row.default_currency,
+    memberCount: Number(row.member_count),
+    invitedBy: row.invited_by,
+    invitedByName: row.invited_by_name,
+    invitedAt: row.invited_at,
+  };
+}
+
+const SELECT_MEMBER_COLUMNS = `
+  gm.group_id, gm.user_id, u.email, u.display_name, u.status,
+  gm.invite_status, gm.invited_by, gm.joined_at, gm.left_at
+`;
 
 export class SqliteGroupRepository implements IGroupRepository {
   constructor(private readonly conn: SqliteConnectionManager) {}
@@ -124,7 +162,10 @@ export class SqliteGroupRepository implements IGroupRepository {
                   g.created_by, g.created_at, g.updated_at
            FROM groups g
            INNER JOIN group_members gm ON gm.group_id = g.id
-           WHERE gm.user_id = ? AND gm.left_at IS NULL ${archiveFilter}
+           WHERE gm.user_id = ?
+             AND gm.left_at IS NULL
+             AND gm.invite_status = 'ACCEPTED'
+             ${archiveFilter}
            ORDER BY g.updated_at DESC, g.created_at DESC`,
         )
         .all(userId) as unknown as GroupRow[];
@@ -204,8 +245,16 @@ export class SqliteGroupRepository implements IGroupRepository {
   async addMember(
     groupId: string,
     userId: string,
-    joinedAt = new Date().toISOString(),
+    optionsOrJoinedAt?: string | AddGroupMemberOptions,
   ): Promise<GroupMember> {
+    const opts: AddGroupMemberOptions =
+      typeof optionsOrJoinedAt === 'string'
+        ? { joinedAt: optionsOrJoinedAt }
+        : (optionsOrJoinedAt ?? {});
+    const joinedAt = opts.joinedAt ?? new Date().toISOString();
+    const inviteStatus: GroupInviteStatus = opts.inviteStatus ?? 'ACCEPTED';
+    const invitedBy = opts.invitedBy ?? null;
+
     return this.conn.runTransaction(() => {
       const existing = this.conn.db
         .prepare('SELECT left_at FROM group_members WHERE group_id = ? AND user_id = ?')
@@ -214,23 +263,23 @@ export class SqliteGroupRepository implements IGroupRepository {
       if (!existing) {
         this.conn.db
           .prepare(
-            `INSERT INTO group_members (group_id, user_id, joined_at, left_at)
-             VALUES (?, ?, ?, NULL)`,
+            `INSERT INTO group_members (group_id, user_id, joined_at, left_at, invite_status, invited_by)
+             VALUES (?, ?, ?, NULL, ?, ?)`,
           )
-          .run(groupId, userId, joinedAt);
+          .run(groupId, userId, joinedAt, inviteStatus, invitedBy);
       } else if (existing.left_at !== null) {
         this.conn.db
           .prepare(
             `UPDATE group_members
-             SET joined_at = ?, left_at = NULL
+             SET joined_at = ?, left_at = NULL, invite_status = ?, invited_by = ?
              WHERE group_id = ? AND user_id = ?`,
           )
-          .run(joinedAt, groupId, userId);
+          .run(joinedAt, inviteStatus, invitedBy, groupId, userId);
       }
 
       const row = this.conn.db
         .prepare(
-          `SELECT gm.group_id, gm.user_id, u.email, u.display_name, u.status, gm.joined_at, gm.left_at
+          `SELECT ${SELECT_MEMBER_COLUMNS}
            FROM group_members gm
            INNER JOIN users u ON u.id = gm.user_id
            WHERE gm.group_id = ? AND gm.user_id = ?`,
@@ -238,6 +287,92 @@ export class SqliteGroupRepository implements IGroupRepository {
         .get(groupId, userId) as unknown as GroupMemberRow;
 
       return mapGroupMemberRow(row);
+    });
+  }
+
+  async acceptInvitation(
+    groupId: string,
+    userId: string,
+    acceptedAt = new Date().toISOString(),
+  ): Promise<GroupMember | null> {
+    return this.conn.runTransaction(() => {
+      const res = this.conn.db
+        .prepare(
+          `UPDATE group_members
+           SET invite_status = 'ACCEPTED', joined_at = ?
+           WHERE group_id = ?
+             AND user_id = ?
+             AND left_at IS NULL
+             AND invite_status = 'PENDING'`,
+        )
+        .run(acceptedAt, groupId, userId);
+
+      if (Number(res.changes) === 0) {
+        return null;
+      }
+
+      const row = this.conn.db
+        .prepare(
+          `SELECT ${SELECT_MEMBER_COLUMNS}
+           FROM group_members gm
+           INNER JOIN users u ON u.id = gm.user_id
+           WHERE gm.group_id = ? AND gm.user_id = ?`,
+        )
+        .get(groupId, userId) as unknown as GroupMemberRow | undefined;
+
+      return row ? mapGroupMemberRow(row) : null;
+    });
+  }
+
+  async declineInvitation(
+    groupId: string,
+    userId: string,
+    declinedAt = new Date().toISOString(),
+  ): Promise<boolean> {
+    return this.conn.runInConnection(() => {
+      const res = this.conn.db
+        .prepare(
+          `UPDATE group_members
+           SET left_at = ?
+           WHERE group_id = ?
+             AND user_id = ?
+             AND left_at IS NULL
+             AND invite_status = 'PENDING'`,
+        )
+        .run(declinedAt, groupId, userId);
+      return Number(res.changes) === 1;
+    });
+  }
+
+  async listPendingInvitationsForUser(userId: string): Promise<GroupInvitation[]> {
+    return this.conn.runInConnection(() => {
+      const rows = this.conn.db
+        .prepare(
+          `SELECT g.id AS group_id,
+                  g.name AS group_name,
+                  g.default_currency,
+                  (
+                    SELECT COUNT(*)
+                    FROM group_members m
+                    WHERE m.group_id = g.id
+                      AND m.left_at IS NULL
+                      AND m.invite_status = 'ACCEPTED'
+                  ) AS member_count,
+                  gm.invited_by,
+                  COALESCE(inv.display_name, creator.display_name, 'A friend') AS invited_by_name,
+                  gm.joined_at AS invited_at
+           FROM group_members gm
+           INNER JOIN groups g ON g.id = gm.group_id
+           LEFT JOIN users inv ON inv.id = gm.invited_by
+           LEFT JOIN users creator ON creator.id = g.created_by
+           WHERE gm.user_id = ?
+             AND gm.left_at IS NULL
+             AND gm.invite_status = 'PENDING'
+           ORDER BY gm.joined_at DESC`,
+        )
+        .all(userId) as unknown as GroupInvitationRow[];
+
+      return rows.map(mapGroupInvitationRow);
     });
   }
 
@@ -251,7 +386,7 @@ export class SqliteGroupRepository implements IGroupRepository {
       const activeClause = includeDeparted ? '' : 'AND gm.left_at IS NULL';
       const rows = this.conn.db
         .prepare(
-          `SELECT gm.group_id, gm.user_id, u.email, u.display_name, u.status, gm.joined_at, gm.left_at
+          `SELECT ${SELECT_MEMBER_COLUMNS}
            FROM group_members gm
            INNER JOIN users u ON u.id = gm.user_id
            WHERE gm.group_id = ? ${activeClause}
@@ -266,7 +401,7 @@ export class SqliteGroupRepository implements IGroupRepository {
     return this.conn.runInConnection(() => {
       const row = this.conn.db
         .prepare(
-          `SELECT gm.group_id, gm.user_id, u.email, u.display_name, u.status, gm.joined_at, gm.left_at
+          `SELECT ${SELECT_MEMBER_COLUMNS}
            FROM group_members gm
            INNER JOIN users u ON u.id = gm.user_id
            WHERE gm.group_id = ? AND gm.user_id = ? AND gm.left_at IS NULL`,
@@ -282,7 +417,10 @@ export class SqliteGroupRepository implements IGroupRepository {
         .prepare(
           `SELECT 1 AS ok
            FROM group_members
-           WHERE group_id = ? AND user_id = ? AND left_at IS NULL
+           WHERE group_id = ?
+             AND user_id = ?
+             AND left_at IS NULL
+             AND invite_status = 'ACCEPTED'
            LIMIT 1`,
         )
         .get(groupId, userId) as unknown as { ok: number } | undefined;
@@ -315,10 +453,16 @@ export class SqliteGroupRepository implements IGroupRepository {
            FROM group_members m1
            INNER JOIN group_members m2 ON m1.group_id = m2.group_id
            INNER JOIN groups g ON g.id = m1.group_id
+           INNER JOIN users u1 ON u1.id = m1.user_id
+           INNER JOIN users u2 ON u2.id = m2.user_id
            WHERE m1.user_id = ?
              AND m2.user_id = ?
              AND m1.left_at IS NULL
              AND m2.left_at IS NULL
+             AND m1.invite_status = 'ACCEPTED'
+             AND m2.invite_status = 'ACCEPTED'
+             AND u1.status = 'ACTIVE'
+             AND u2.status = 'ACTIVE'
            LIMIT 1`,
         )
         .get(viewerId, targetUserId) as unknown as { shared: number } | undefined;
