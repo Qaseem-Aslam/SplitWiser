@@ -19,8 +19,25 @@ export const LOGIN_EMAIL_DEVICE_MAX_PER_WINDOW = 15;
 export const LOGIN_EMAIL_GLOBAL_MAX_PER_WINDOW = 30;
 export const LOGIN_DEVICE_MAX_PER_WINDOW = 60;
 
+function normalizeOriginUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim().replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+}
+
 export function getWebOrigin(): string {
-  return (process.env.WEB_ORIGIN ?? 'http://localhost:5173').replace(/\/+$/, '');
+  if (process.env.WEB_ORIGIN?.trim()) {
+    return normalizeOriginUrl(process.env.WEB_ORIGIN);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()) {
+    return normalizeOriginUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+  }
+  if (process.env.VERCEL_URL?.trim()) {
+    return normalizeOriginUrl(process.env.VERCEL_URL);
+  }
+  return 'http://localhost:5173';
 }
 
 /**

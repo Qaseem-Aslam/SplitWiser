@@ -28,3 +28,6 @@ Thumbs.db
 
 # Coverage & test artifacts
 coverage/
+
+# Vercel local project metadata
+.vercel/

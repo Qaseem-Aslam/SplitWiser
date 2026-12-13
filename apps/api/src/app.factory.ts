@@ -25,6 +25,12 @@ export async function createApp(options: CreateAppOptions = {}): Promise<INestAp
     logger: isSilent ? false : ['error', 'warn', 'log'],
   });
 
+  const httpAdapter = app.getHttpAdapter();
+  const instance = httpAdapter.getInstance() as { set?: (setting: string, val: unknown) => void };
+  if (typeof instance.set === 'function') {
+    instance.set('trust proxy', 1);
+  }
+
   app.use(cookieParser());
 
   const configuredOrigin = getWebOrigin();
@@ -33,6 +39,17 @@ export async function createApp(options: CreateAppOptions = {}): Promise<INestAp
     'http://localhost:5173',
     'http://127.0.0.1:5173',
   ]);
+
+  for (const vercelHost of [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]) {
+    if (vercelHost?.trim()) {
+      const normalized = vercelHost.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+      allowedOrigins.add(`https://${normalized}`);
+    }
+  }
 
   app.enableCors({
     origin: (

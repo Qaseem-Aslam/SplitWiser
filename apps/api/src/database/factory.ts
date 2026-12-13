@@ -7,6 +7,7 @@ import type {
 } from './interfaces/repositories.js';
 
 const DEFAULT_SQLITE_PATH = './data/splitwiser.db';
+const VERCEL_DEFAULT_SQLITE_PATH = '/tmp/splitwiser.db';
 
 /**
  * Resolves database configuration from environment variables with optional programmatic overrides.
@@ -29,7 +30,9 @@ export function resolveDatabaseConfig(
     );
   }
 
-  const rawSqlitePath = overrides.sqlitePath ?? process.env.DB_PATH ?? DEFAULT_SQLITE_PATH;
+  const defaultSqlitePath =
+    process.env.VERCEL === '1' ? VERCEL_DEFAULT_SQLITE_PATH : DEFAULT_SQLITE_PATH;
+  const rawSqlitePath = overrides.sqlitePath ?? process.env.DB_PATH ?? defaultSqlitePath;
   const sqlitePath =
     rawSqlitePath === ':memory:' ? ':memory:' : resolve(process.cwd(), rawSqlitePath);
 
