@@ -646,11 +646,25 @@ export function SettleUpModal({
                   <div className="space-y-2">
                     {recipientPayouts.map((pm) => {
                       const pmName = pm.label || PAYOUT_METHOD_LABELS[pm.methodType];
-                      const isPicked = selectedPayoutLabel === pmName;
+                      const isPicked =
+                        paymentMethod === 'BANK_TRANSFER' && selectedPayoutLabel === pmName;
+                      const selectBankMethod = () => {
+                        setSelectedPayoutLabel(pmName);
+                        setPaymentMethod('BANK_TRANSFER');
+                      };
                       return (
                         <div
                           key={pm.id}
-                          onClick={() => setSelectedPayoutLabel(pmName)}
+                          role="button"
+                          tabIndex={0}
+                          aria-pressed={isPicked}
+                          onClick={selectBankMethod}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              selectBankMethod();
+                            }
+                          }}
                           className={`rounded-[8px] border p-3 bg-[var(--surface)] cursor-pointer transition-colors ${
                             isPicked ? 'border-[var(--accent)]' : 'border-[var(--border)]'
                           }`}
@@ -681,6 +695,7 @@ export function SettleUpModal({
                                 e.stopPropagation();
                                 void handleCopy(pm.id, pm.accountIdentifier, pmName);
                               }}
+                              onKeyDown={(e) => e.stopPropagation()}
                               className="btn btn-secondary btn-sm shrink-0"
                             >
                               {copiedKey === pm.id ? (

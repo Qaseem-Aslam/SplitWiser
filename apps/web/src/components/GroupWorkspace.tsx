@@ -59,6 +59,7 @@ interface GroupWorkspaceProps {
   onToggleIncludeDeleted: (next: boolean) => void;
   refreshing: boolean;
   lastSyncedAtMs: number;
+  devInboxAvailable?: boolean;
   onRefresh: () => Promise<void>;
   onSelectExpense: (expenseId: string) => void;
   onOpenAddExpense: () => void;
@@ -76,6 +77,7 @@ export function GroupWorkspace({
   onToggleIncludeDeleted,
   refreshing,
   lastSyncedAtMs,
+  devInboxAvailable = false,
   onRefresh,
   onSelectExpense,
   onOpenAddExpense,
@@ -896,31 +898,6 @@ export function GroupWorkspace({
         {/* TAB 2: BALANCES */}
         {activeTab === 'balances' && (
           <div className="p-3.5 sm:p-5 space-y-5">
-            {/* Simplify Debts Toggle Bar */}
-            <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5 flex items-center justify-between gap-4">
-              <div>
-                <div className="text-[13px] font-semibold text-[var(--text)]">
-                  Simplify Debts ({group.simplifyDebts ? 'ON' : 'OFF'})
-                </div>
-                <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
-                  {group.simplifyDebts
-                    ? 'Suggests simplified payments within each currency without changing anyone’s net balance.'
-                    : 'Shows who owes whom directly in each currency.'}
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={group.simplifyDebts}
-                aria-label="Toggle Simplify Debts"
-                disabled={togglingSimplify || group.isArchived}
-                onClick={() => void handleToggleSimplifyDebts()}
-                className="switch-track"
-              >
-                <span className="switch-thumb" />
-              </button>
-            </div>
-
             {balances.length === 0 ? (
               <div className="py-10 text-center">
                 <p className="text-[14px] font-medium text-[var(--text)]">No balances to display</p>
@@ -1091,53 +1068,229 @@ export function GroupWorkspace({
                           </div>
 
                           {/* Expandable "How is this calculated?" Breakdown (FR-BAL-05) */}
-                          {mathExpanded && (
-                            <div className="px-4 py-3.5 bg-[var(--surface-subtle)] border-t border-[var(--border)] space-y-3 text-[12px] text-[var(--text-secondary)]">
-                              <p className="leading-relaxed">
-                                Each person’s {breakdown.currencyCode} balance is what they paid minus their share, adjusted for confirmed repayments. Pending repayments aren’t counted until confirmed, and each currency stays separate (never converted).
-                              </p>
+                          {mathExpanded && (() => {
+                            const paidByUser = new Map<string, number>();
+                            const shareByUser = new Map<string, number>();
+                            const repaymentsByUser = new Map<string, number>();
 
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-3">
-                                  <div className="font-semibold text-[var(--text)] mb-1.5">
-                                    Simplified transfers ({breakdown.simplifiedTransfers.length})
-                                    {group.simplifyDebts && ' · Active'}
-                                  </div>
-                                  {breakdown.simplifiedTransfers.length === 0 ? (
-                                    <p className="text-[var(--text-muted)]">No transfers needed.</p>
-                                  ) : (
-                                    <ul className="space-y-1 tabular">
-                                      {breakdown.simplifiedTransfers.map((t, i) => (
-                                        <li key={i}>
-                                          {memberName(t.fromUserId)} pays {memberName(t.toUserId)}{' '}
-                                          <strong>{formatMinorUnits(t.amount, t.currencyCode)}</strong>
-                                        </li>
+                            for (const e of expenses) {
+                              if (e.isDeleted || e.currencyCode !== breakdown.currencyCode) continue;
+                              for (const p of e.payers) {
+                                paidByUser.set(
+                                  p.userId,
+                                  (paidByUser.get(p.userId) ?? 0) + p.amountPaid,
+                                );
+                              }
+                              for (const sp of e.splits) {
+                                shareByUser.set(
+                                  sp.userId,
+                                  (shareByUser.get(sp.userId) ?? 0) + sp.amountOwed,
+                                );
+                              }
+                            }
+
+                            for (const s of settlements) {
+                              if (
+                                s.status !== 'CONFIRMED' ||
+                                s.currencyCode !== breakdown.currencyCode
+                              ) {
+                                continue;
+                              }
+                              repaymentsByUser.set(
+                                s.fromUserId,
+                                (repaymentsByUser.get(s.fromUserId) ?? 0) + s.amount,
+                              );
+                              repaymentsByUser.set(
+                                s.toUserId,
+                                (repaymentsByUser.get(s.toUserId) ?? 0) - s.amount,
+                              );
+                            }
+
+                            const mathRows = breakdown.memberBalances.map((mb) => {
+                              const paidMinor = paidByUser.get(mb.userId) ?? 0;
+                              const shareMinor = shareByUser.get(mb.userId) ?? 0;
+                              const repaymentsMinor = repaymentsByUser.get(mb.userId) ?? 0;
+                              const netMinor = paidMinor - shareMinor + repaymentsMinor;
+                              return {
+                                userId: mb.userId,
+                                paidMinor,
+                                shareMinor,
+                                repaymentsMinor,
+                                netMinor,
+                              };
+                            });
+
+                            const totalPaidMinor = mathRows.reduce((sum, r) => sum + r.paidMinor, 0);
+                            const totalShareMinor = mathRows.reduce((sum, r) => sum + r.shareMinor, 0);
+                            const totalRepaymentsMinor = mathRows.reduce(
+                              (sum, r) => sum + r.repaymentsMinor,
+                              0,
+                            );
+                            const totalNetMinor = mathRows.reduce((sum, r) => sum + r.netMinor, 0);
+
+                            return (
+                              <div className="px-3.5 sm:px-4 py-3.5 bg-[var(--surface-subtle)] border-t border-[var(--border)] space-y-3 text-[12px] text-[var(--text-secondary)]">
+                                <p className="leading-relaxed">
+                                  Each person’s {breakdown.currencyCode} balance is what they paid minus their share, adjusted for confirmed repayments. Pending repayments aren’t counted until confirmed, and each currency stays separate (never converted).
+                                </p>
+
+                                {/* Per-Person Exact Integer Math Table */}
+                                <div className="overflow-x-auto border border-[var(--border)] rounded-[8px] bg-[var(--surface)]">
+                                  <table className="w-full border-collapse text-[12px]">
+                                    <thead>
+                                      <tr className="bg-[var(--surface-subtle)] border-b border-[var(--border)] text-[var(--text-muted)]">
+                                        <th scope="col" className="text-left font-medium px-2.5 py-1.5 whitespace-nowrap">
+                                          Member
+                                        </th>
+                                        <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">
+                                          Paid
+                                        </th>
+                                        <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">
+                                          Share
+                                        </th>
+                                        <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">
+                                          Repayments
+                                        </th>
+                                        <th scope="col" className="text-right font-medium px-2.5 py-1.5 whitespace-nowrap">
+                                          Net
+                                        </th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-[var(--border)]">
+                                      {mathRows.map((row) => (
+                                        <tr key={row.userId}>
+                                          <td className="px-2.5 py-1.5 font-medium text-[var(--text)] whitespace-nowrap">
+                                            <span className="inline-flex items-center gap-1.5">
+                                              <span
+                                                className="w-2 h-2 rounded-full shrink-0"
+                                                style={{
+                                                  backgroundColor: getMemberColor(
+                                                    row.userId,
+                                                    allMembers,
+                                                  ),
+                                                }}
+                                                aria-hidden="true"
+                                              />
+                                              <span>{memberName(row.userId)}</span>
+                                            </span>
+                                          </td>
+                                          <td className="px-2 py-1.5 text-right tabular whitespace-nowrap text-[var(--text-secondary)]">
+                                            {formatMinorUnits(row.paidMinor, breakdown.currencyCode)}
+                                          </td>
+                                          <td className="px-2 py-1.5 text-right tabular whitespace-nowrap text-[var(--text-secondary)]">
+                                            {formatMinorUnits(row.shareMinor, breakdown.currencyCode)}
+                                          </td>
+                                          <td
+                                            className={`px-2 py-1.5 text-right tabular whitespace-nowrap ${
+                                              row.repaymentsMinor === 0
+                                                ? 'text-[var(--text-muted)]'
+                                                : 'text-[var(--text-secondary)]'
+                                            }`}
+                                          >
+                                            {row.repaymentsMinor === 0
+                                              ? '—'
+                                              : formatMinorUnits(
+                                                  row.repaymentsMinor,
+                                                  breakdown.currencyCode,
+                                                  { signed: true },
+                                                )}
+                                          </td>
+                                          <td
+                                            className={`px-2.5 py-1.5 text-right tabular font-semibold whitespace-nowrap ${
+                                              row.netMinor > 0
+                                                ? 'text-[var(--fin-credit-fg)]'
+                                                : row.netMinor < 0
+                                                  ? 'text-[var(--fin-debt-fg)]'
+                                                  : 'text-[var(--text-muted)]'
+                                            }`}
+                                          >
+                                            {row.netMinor === 0
+                                              ? formatMinorUnits(0, breakdown.currencyCode)
+                                              : formatMinorUnits(
+                                                  row.netMinor,
+                                                  breakdown.currencyCode,
+                                                  { signed: true },
+                                                )}
+                                          </td>
+                                        </tr>
                                       ))}
-                                    </ul>
-                                  )}
+                                    </tbody>
+                                    <tfoot>
+                                      <tr className="bg-[var(--surface-subtle)] border-t border-[var(--border)] font-semibold text-[var(--text)]">
+                                        <td className="px-2.5 py-1.5 whitespace-nowrap">
+                                          Total
+                                        </td>
+                                        <td className="px-2 py-1.5 text-right tabular whitespace-nowrap">
+                                          {formatMinorUnits(totalPaidMinor, breakdown.currencyCode)}
+                                        </td>
+                                        <td className="px-2 py-1.5 text-right tabular whitespace-nowrap">
+                                          {formatMinorUnits(totalShareMinor, breakdown.currencyCode)}
+                                        </td>
+                                        <td className="px-2 py-1.5 text-right tabular whitespace-nowrap text-[var(--text-muted)]">
+                                          {totalRepaymentsMinor === 0
+                                            ? formatMinorUnits(0, breakdown.currencyCode)
+                                            : formatMinorUnits(
+                                                totalRepaymentsMinor,
+                                                breakdown.currencyCode,
+                                                { signed: true },
+                                              )}
+                                        </td>
+                                        <td className="px-2.5 py-1.5 text-right tabular whitespace-nowrap text-[var(--text-muted)]">
+                                          {totalNetMinor === 0
+                                            ? formatMinorUnits(0, breakdown.currencyCode)
+                                            : formatMinorUnits(
+                                                totalNetMinor,
+                                                breakdown.currencyCode,
+                                                { signed: true },
+                                              )}
+                                        </td>
+                                      </tr>
+                                    </tfoot>
+                                  </table>
                                 </div>
 
-                                <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-3">
-                                  <div className="font-semibold text-[var(--text)] mb-1.5">
-                                    Direct person-to-person balances ({breakdown.pairwiseTransfers.length})
-                                    {!group.simplifyDebts && ' · Active'}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                  <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-3">
+                                    <div className="font-semibold text-[var(--text)] mb-1.5">
+                                      Simplified transfers ({breakdown.simplifiedTransfers.length})
+                                      {group.simplifyDebts && ' · Active'}
+                                    </div>
+                                    {breakdown.simplifiedTransfers.length === 0 ? (
+                                      <p className="text-[var(--text-muted)]">No transfers needed.</p>
+                                    ) : (
+                                      <ul className="space-y-1 tabular">
+                                        {breakdown.simplifiedTransfers.map((t, i) => (
+                                          <li key={i}>
+                                            {memberName(t.fromUserId)} pays {memberName(t.toUserId)}{' '}
+                                            <strong>{formatMinorUnits(t.amount, t.currencyCode)}</strong>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    )}
                                   </div>
-                                  {breakdown.pairwiseTransfers.length === 0 ? (
-                                    <p className="text-[var(--text-muted)]">No direct balances owed.</p>
-                                  ) : (
-                                    <ul className="space-y-1 tabular">
-                                      {breakdown.pairwiseTransfers.map((t, i) => (
-                                        <li key={i}>
-                                          {memberName(t.fromUserId)} owes {memberName(t.toUserId)}{' '}
-                                          <strong>{formatMinorUnits(t.amount, t.currencyCode)}</strong>
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  )}
+
+                                  <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-3">
+                                    <div className="font-semibold text-[var(--text)] mb-1.5">
+                                      Direct person-to-person balances ({breakdown.pairwiseTransfers.length})
+                                      {!group.simplifyDebts && ' · Active'}
+                                    </div>
+                                    {breakdown.pairwiseTransfers.length === 0 ? (
+                                      <p className="text-[var(--text-muted)]">No direct balances owed.</p>
+                                    ) : (
+                                      <ul className="space-y-1 tabular">
+                                        {breakdown.pairwiseTransfers.map((t, i) => (
+                                          <li key={i}>
+                                            {memberName(t.fromUserId)} owes {memberName(t.toUserId)}{' '}
+                                            <strong>{formatMinorUnits(t.amount, t.currencyCode)}</strong>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          )}
+                            );
+                          })()}
                         </>
                       )}
                     </div>
@@ -1333,6 +1486,15 @@ export function GroupWorkspace({
                     <span>{addingMember ? 'Adding...' : 'Add member'}</span>
                   </button>
                 </form>
+                {!devInboxAvailable && (
+                  <p className="text-[12px] text-[var(--text-muted)] mt-1.5 leading-relaxed">
+                    Note: Real email delivery isn&apos;t enabled in this hosted preview — existing users will still see invitations in-app, and you can test new-user email invite links locally with{' '}
+                    <code className="mono px-1 py-0.5 rounded-[4px] bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text-secondary)]">
+                      npm run dev
+                    </code>
+                    .
+                  </p>
+                )}
                 {addMemberError && (
                   <div className="notice-danger px-3 py-2 text-[12px] mt-2" role="alert">
                     {addMemberError}

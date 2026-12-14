@@ -866,6 +866,7 @@ export function App() {
                     onToggleIncludeDeleted={(next) => setIncludeDeleted(next)}
                     refreshing={loadingGroup}
                     lastSyncedAtMs={lastSyncedAtMs}
+                    devInboxAvailable={devInboxAvailable}
                     onRefresh={handleRefreshAll}
                     onSelectExpense={(expenseId) => setSelectedExpenseId(expenseId)}
                     onOpenAddExpense={() => {
@@ -932,6 +933,7 @@ export function App() {
       {/* Create Group Modal */}
       <CreateGroupModal
         open={createGroupOpen}
+        devInboxAvailable={devInboxAvailable}
         onClose={() => setCreateGroupOpen(false)}
         onCreated={(g) => void handleGroupCreated(g)}
       />

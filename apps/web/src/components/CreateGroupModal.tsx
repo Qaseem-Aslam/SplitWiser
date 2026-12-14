@@ -5,6 +5,7 @@ import { api, ApiClientError } from '../api/client.js';
 
 interface CreateGroupModalProps {
   open: boolean;
+  devInboxAvailable?: boolean;
   onClose: () => void;
   onCreated: (group: Group) => void;
 }
@@ -14,7 +15,12 @@ interface MemberDraft {
   displayName: string;
 }
 
-export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalProps) {
+export function CreateGroupModal({
+  open,
+  devInboxAvailable = false,
+  onClose,
+  onCreated,
+}: CreateGroupModalProps) {
   const [name, setName] = useState('');
   const [defaultCurrency, setDefaultCurrency] = useState('USD');
   const [simplifyDebts, setSimplifyDebts] = useState(true);
@@ -218,9 +224,18 @@ export function CreateGroupModal({ open, onClose, onCreated }: CreateGroupModalP
                 </div>
               ))}
             </div>
-            <p className="text-[12px] text-[var(--text-muted)] mt-1.5">
+            <p className="text-[12px] text-[var(--text-muted)] mt-1.5 leading-relaxed">
               Friends who already use SplitWiser will get an invite to accept or decline (their payment details stay private until they accept). Friends new to SplitWiser will get a 7-day invite link by email.
             </p>
+            {!devInboxAvailable && (
+              <p className="text-[12px] text-[var(--text-muted)] mt-1 leading-relaxed">
+                Note: Real email delivery isn&apos;t enabled in this hosted preview — existing users will still see invitations in-app, and you can test new-user email invite links locally with{' '}
+                <code className="mono px-1 py-0.5 rounded-[4px] bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text-secondary)]">
+                  npm run dev
+                </code>
+                .
+              </p>
+            )}
           </div>
 
           {error && (

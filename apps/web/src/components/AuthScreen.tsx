@@ -516,6 +516,13 @@ export function AuthScreen({
 
   const isSpecialTokenView = Boolean(inviteToken || resetToken);
 
+  const scrollToDemoAccounts = () => {
+    const section = document.getElementById('quick-demo-accounts');
+    section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const firstBtn = section?.querySelector<HTMLButtonElement>('button:not(:disabled)');
+    firstBtn?.focus({ preventScroll: true });
+  };
+
   return (
     <div className="min-h-screen bg-[var(--bg)] flex flex-col lg:grid lg:grid-cols-[380px_minmax(0,1fr)]">
       {/* Committed Slate-Navy Brand Rail */}
@@ -953,9 +960,26 @@ export function AuthScreen({
                   Once verified — even on another browser or device — return here and sign in with your email and password.
                 </p>
 
-                {devInboxAvailable && (
+                {devInboxAvailable ? (
                   <div className="mt-4 notice-info p-3 text-[12px] leading-relaxed">
                     Running in demo mode? Open the <strong>Demo Inbox</strong> to verify your email in one tap.
+                  </div>
+                ) : (
+                  <div className="mt-4 notice-info p-3 text-[12px] leading-relaxed space-y-2.5">
+                    <p>
+                      Email delivery isn&apos;t enabled in this hosted preview, so no email will arrive. To explore right away, sign in with one of the demo accounts below — or run{' '}
+                      <code className="mono px-1 py-0.5 rounded-[4px] bg-[var(--surface)] border border-[var(--status-info-border)] text-[var(--status-info-text)]">
+                        npm run dev
+                      </code>{' '}
+                      locally to verify new accounts using the built-in Demo Inbox.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={scrollToDemoAccounts}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      <span>Use a demo account</span>
+                    </button>
                   </div>
                 )}
 
@@ -1082,9 +1106,17 @@ export function AuthScreen({
                   . The link is single-use and expires in 15 minutes.
                 </p>
 
-                {devInboxAvailable && (
+                {devInboxAvailable ? (
                   <div className="mt-4 notice-info p-3 text-[12px] leading-relaxed">
                     Running in demo mode? Open the <strong>Demo Inbox</strong> to use your reset link in one tap.
+                  </div>
+                ) : (
+                  <div className="mt-4 notice-info p-3 text-[12px] leading-relaxed">
+                    Email delivery isn&apos;t enabled in this hosted preview, so no reset email will arrive. Run{' '}
+                    <code className="mono px-1 py-0.5 rounded-[4px] bg-[var(--surface)] border border-[var(--status-info-border)] text-[var(--status-info-text)]">
+                      npm run dev
+                    </code>{' '}
+                    locally to test password resets in the built-in Demo Inbox, or sign in with a demo account below.
                   </div>
                 )}
 
@@ -1115,6 +1147,19 @@ export function AuthScreen({
             ) : (
               /* SIGN IN / CREATE ACCOUNT SEGMENTED TABS */
               <div>
+                <div className="notice-info flex items-center justify-between gap-2 flex-wrap px-3 py-2 text-[12px] mb-4">
+                  <span>
+                    {devInboxAvailable ? 'Just exploring?' : 'Exploring the hosted preview?'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={scrollToDemoAccounts}
+                    className="min-h-[44px] lg:min-h-0 -my-2 lg:my-0 px-1 inline-flex items-center font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline bg-transparent border-0 cursor-pointer"
+                  >
+                    {devInboxAvailable ? 'Try a demo account ↓' : 'Jump to demo accounts ↓'}
+                  </button>
+                </div>
+
                 <div
                   role="tablist"
                   aria-label="Account access"
@@ -1187,6 +1232,15 @@ export function AuthScreen({
                               must be verified before signing in. Click the verification link in your
                               email first.
                             </p>
+                            {!devInboxAvailable && (
+                              <p className="text-[12px] text-[var(--status-warning-text)] mt-1.5 leading-relaxed">
+                                Email delivery isn&apos;t enabled in this hosted preview — use a demo account below or run{' '}
+                                <code className="mono px-1 py-0.5 rounded-[4px] bg-[var(--surface)] border border-[var(--status-warning-border)] text-[var(--status-warning-text)]">
+                                  npm run dev
+                                </code>{' '}
+                                locally to test verification in the Demo Inbox.
+                              </p>
+                            )}
                             <div className="mt-3 flex flex-wrap items-center gap-2">
                               <button
                                 type="button"
@@ -1401,7 +1455,7 @@ export function AuthScreen({
 
           {/* Local Demo Accounts Switcher */}
           {!isSpecialTokenView && (
-            <section className="panel p-5">
+            <section id="quick-demo-accounts" className="panel p-5">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div>
                   <h3 className="text-[14px] font-semibold text-[var(--text)]">
