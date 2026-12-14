@@ -27,7 +27,7 @@ A hosted preview is available at:
 
 **https://splitwiser-sand.vercel.app**
 
-> **Note:** This public URL is provided **in addition to** the local setup below, not as a replacement. On Vercel, authenticated sessions remain continuous across serverless cold starts and multi-container scaling via HMAC-SHA256 signed `HttpOnly` cookies (`SESSION_SECRET`, `Cache-Control: no-store`), while the API's ephemeral `/tmp/splitwiser.db` (`SEED_DEMO=true`) resets ledger mutations to the seeded demo data on cold start and disables `/api/dev/*` in production. To explore immediately on the live URL without needing email delivery, sign in with any seeded demo account:
+> **Note:** This public URL is provided **in addition to** the local setup below, not as a replacement. On Vercel, authenticated sessions remain continuous across serverless cold starts and multi-container scaling via HMAC-SHA256 signed `HttpOnly` cookies (`SESSION_SECRET`, `Cache-Control: no-store`), while the API's ephemeral `/tmp/splitwiser.db` (`SEED_DEMO=true`) resets expense and settlement changes to the seeded demo data on cold start and disables `/api/dev/*` in production. To explore immediately on the live URL without needing email delivery, sign in with any seeded demo account:
 >
 > | Email | Password | Seeded Role & Groups |
 > | :--- | :--- | :--- |
@@ -91,11 +91,11 @@ npm run test:mutate
   - Live preview vs. server save penny parity on Largest Remainder splits (unified client-generated canonical `draftExpenseId`).
   - Strict rejection of comma decimals (`"4,05"`) instead of silently stripping commas into `$405.00`.
   - 64-bit `BigInt64Array` subset sums to prevent 32-bit overflow on high-denomination currencies (`PKR`, `IDR`, `VND`).
-  - Per-currency ledger fault isolation so a corrupted currency never breaks healthy currencies in the same group.
+  - Per-currency balance fault isolation so a corrupted currency never breaks healthy currencies in the same group.
   - Settlement `idempotencyKey` payload verification (`409 IDEMPOTENCY_KEY_MISMATCH`) with automatic client refresh and key rotation.
   - Semantic balance color alignment (green = owed to you, coral/red = you owe) and `ErrorBoundary` route/profile/user reset via `resetKey`.
   - Multi-dimensional login rate limiting across email, device, and IP (`(email, ip, device)`, `(email, ip)`, `(email, device)`, per-device, per-IP, and a higher global per-email ceiling) plus zero-enumeration Forgot Password.
-  - Consent-based group invitations (`invite_status = PENDING`) so adding an existing user never exposes their payout details or traps them in unsolicited expenses before they accept.
+  - Consent-based group invitations (`invite_status = PENDING`) so adding an existing user never exposes their payment details or traps them in unsolicited expenses before they accept.
   - Stateless HMAC-SHA256 signed session continuity (`sws1.` tokens bound to password-hash version + logout revocation) with `Cache-Control: no-store` and atomic post-login group loading so serverless cold starts and concurrent requests never log users out or bounce back to login.
   - Explicit mobile CSS Grid row placement (`grid-row: 1 / 2 / 3`) and safe-area sizing so the mobile bottom navigation bar stays pinned below the workspace.
   - Single-entry `MAX_AMOUNT_MINOR` (`$10,000,000,000.00` / `10^12` minor units) cap with readable `400 AMOUNT_TOO_LARGE` errors enforced across shared currency parsing, expenses (create & edit), settlements, and live frontend amount validation.
@@ -103,6 +103,7 @@ npm run test:mutate
   - Removed silent `onKeyDown` comma suppression across all 6 numeric inputs (`ExpenseModal` and `SettleUpModal`) so typing `"4,05"` stays visible and immediately triggers inline comma validation instead of silently saving `$405.00`.
   - Wrapped custom styles in [`apps/web/src/index.css`](./apps/web/src/index.css) inside Tailwind CSS v4 `@layer base` / `@layer components` to fix checkbox/input overlaps while editing expenses and password eye-toggle overlaps, plus comprehensive small-screen QA fixes (4-column non-overflowing mobile tabs, iOS safe-area insets, 44px mobile touch targets, and non-clipping cards/modals down to 320px).
   - Enforced `Node.js >=22.13.0` for unflagged built-in `node:sqlite` via `apps/api/package.json` and runtime startup guards while keeping `"22.x"` in root `package.json` for Vercel compatibility.
+  - Final pre-submission audit polish: added honest hosted-preview email notices and a quick demo-account jump on Sign In, upgraded *"How is this calculated?"* with a per-person `Paid − Share ± Confirmed Repayments = Net` table, removed the duplicate Simplify Debts toggle, enabled Bank Transfer auto-selection when clicking a payment card, and aligned rubric phrasing and UI labels across [`docs/app-roles.md`](./docs/app-roles.md) and [`docs/user-stories.md`](./docs/user-stories.md).
 
 ---
 
